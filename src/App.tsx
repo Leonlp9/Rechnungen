@@ -1,28 +1,32 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import Dashboard from "@/pages/Dashboard";
-import AllInvoices from "@/pages/AllInvoices";
-import SettingsPage from "@/pages/Settings";
-import InvoiceDetail from "@/components/invoices/InvoiceDetail";
-import WriteInvoice from "@/pages/WriteInvoice";
-import InvoiceDesigner from "@/pages/InvoiceDesigner";
-import HelpPage from "@/pages/Help";
-import ListsPage from "@/pages/Lists";
-import GmailPage from "@/pages/Gmail";
-import CalendarPage from "@/pages/Calendar";
-import FahrtenbuchPage from "@/pages/Fahrtenbuch";
-import CustomersPage from "@/pages/Customers";
-import BankImportPage from "@/pages/BankImport";
-import SteuerbrichtPage from "@/pages/Steuerbericht";
-import GehaltPage from "@/pages/Gehalt";
-import SteuerberichtAngestelltPage from "@/pages/SteuerberichtAngestellt";
-import ProjectsPage from "@/pages/Projects";
-import ProjectDetailPage from "@/pages/ProjectDetail";
-import RevisionsprotokollPage from "@/pages/Revisionsprotokoll";
-import KrankenkassePage from "@/pages/Krankenkasse";
-import MobileScanPage from "@/pages/MobileScan";
+
+// Die Übersicht ist die Startseite und gehört ins Startpaket. Alle anderen
+// Seiten werden erst geladen, wenn man sie öffnet – das Startpaket war mit
+// allen zwanzig Seiten und ihren Bibliotheken 4,6 MB groß.
+const AllInvoices = lazy(() => import("@/pages/AllInvoices"));
+const SettingsPage = lazy(() => import("@/pages/Settings"));
+const InvoiceDetail = lazy(() => import("@/components/invoices/InvoiceDetail"));
+const WriteInvoice = lazy(() => import("@/pages/WriteInvoice"));
+const InvoiceDesigner = lazy(() => import("@/pages/InvoiceDesigner"));
+const HelpPage = lazy(() => import("@/pages/Help"));
+const ListsPage = lazy(() => import("@/pages/Lists"));
+const GmailPage = lazy(() => import("@/pages/Gmail"));
+const CalendarPage = lazy(() => import("@/pages/Calendar"));
+const FahrtenbuchPage = lazy(() => import("@/pages/Fahrtenbuch"));
+const CustomersPage = lazy(() => import("@/pages/Customers"));
+const BankImportPage = lazy(() => import("@/pages/BankImport"));
+const SteuerbrichtPage = lazy(() => import("@/pages/Steuerbericht"));
+const GehaltPage = lazy(() => import("@/pages/Gehalt"));
+const SteuerberichtAngestelltPage = lazy(() => import("@/pages/SteuerberichtAngestellt"));
+const ProjectsPage = lazy(() => import("@/pages/Projects"));
+const ProjectDetailPage = lazy(() => import("@/pages/ProjectDetail"));
+const RevisionsprotokollPage = lazy(() => import("@/pages/Revisionsprotokoll"));
+const KrankenkassePage = lazy(() => import("@/pages/Krankenkasse"));
+const MobileScanPage = lazy(() => import("@/pages/MobileScan"));
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { UpdateDialog } from "@/components/UpdateDialog";
@@ -34,8 +38,9 @@ import { importBackup } from "@/lib/backup";
 import { toast } from "sonner";
 import { migrateSecretsToKeychain } from "@/lib/keyring-migration";
 import { GeminiConsentProvider } from "@/components/GeminiConsentProvider";
-import { verifyAuditIntegrity, getAllInvoices } from "@/lib/db";
+import { verifyAuditIntegrity, getAllInvoices, getDb } from "@/lib/db";
 import { countPendingConversions, ensureCurrencyConversions } from "@/lib/currency";
+import { wendeAkzentAn, wendeTextgroesseAn } from "@/lib/akzent";
 import "./App.css";
 
 /**
@@ -80,10 +85,18 @@ function App() {
     open: false, version: '', phase: 'confirm', progress: 0,
   });
   const [pendingBackupPath, setPendingBackupPath] = useState<string | null>(null);
+  // Lässt sich die Datenbank nicht öffnen, zeigte die App bisher einfach leere
+  // Listen – als wären alle Daten weg. Jetzt steht da, was los ist.
+  const [dbFehler, setDbFehler] = useState<string | null>(null);
+  useEffect(() => {
+    getDb().catch((e) => setDbFehler(String((e as { message?: string })?.message ?? e)));
+  }, []);
   const darkMode = useAppStore((s) => s.darkMode);
   const themeMode = useAppStore((s) => s.themeMode);
   const theme = useAppStore((s) => s.theme);
   const animations = useAppStore((s) => s.animations);
+  const akzent = useAppStore((s) => s.akzent);
+  const textgroesse = useAppStore((s) => s.textgroesse);
 
 
   // Migrate secrets from DB to OS Keychain (one-time)
@@ -99,7 +112,7 @@ function App() {
         if (hashMismatches > 0) detail += `${hashMismatches} Hash-Fehler`;
         if (chainBreaks > 0) detail += `${detail ? ', ' : ''}${chainBreaks} Kettenbrüche`;
         toast.warning(
-          `⚠️ Audit-Log: ${result.brokenEntries} von ${result.total} Einträgen beschädigt (${detail}). Details in Einstellungen → Daten.`,
+          `Änderungsprotokoll: ${result.brokenEntries} von ${result.total} Einträgen sind beschädigt (${detail}). Mehr dazu unter Einstellungen → Daten.`,
           { duration: 12000 }
         );
       }
@@ -172,6 +185,12 @@ function App() {
     return () => media.removeEventListener('change', apply);
   }, [themeMode]);
 
+  // Eigene Akzentfarbe – je nach Farbgebung in der hellen oder dunklen Fassung
+  useEffect(() => { wendeAkzentAn(akzent, darkMode); }, [akzent, darkMode]);
+
+  // Textgröße
+  useEffect(() => { wendeTextgroesseAn(textgroesse); }, [textgroesse]);
+
   // Animationen-Klasse synchronisieren
   useEffect(() => {
     document.documentElement.classList.toggle('animations-enabled', animations);
@@ -197,13 +216,26 @@ function App() {
             onCancel={() => setUpdateState((s) => ({ ...s, open: false }))}
           />
         )}
+        {dbFehler && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-background p-6">
+            <div role="alertdialog" aria-labelledby="dbfehler-titel" className="max-w-lg space-y-3">
+              <h2 id="dbfehler-titel" className="text-xl font-semibold">Deine Daten ließen sich nicht öffnen</h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Die Datenbank konnte nicht geladen werden. Deine Daten wurden nicht verändert.
+                Starte die App neu; hilft das nicht, spiel eine Sicherung ein oder melde den Fehler mit dem Text unten.
+              </p>
+              <p className="rounded-lg bg-muted px-3 py-2 font-mono text-xs break-words select-text">{dbFehler}</p>
+              <Button onClick={() => window.location.reload()}>Erneut versuchen</Button>
+            </div>
+          </div>
+        )}
         {pendingBackupPath && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
             <div className="bg-background border border-border rounded-2xl shadow-2xl p-6 max-w-md w-full space-y-4 mx-4">
-              <h2 className="text-lg font-bold">Backup wiederherstellen?</h2>
+              <h2 className="text-lg font-semibold">Sicherung einspielen?</h2>
               <p className="text-sm text-muted-foreground">
-                Du hast eine <span className="font-mono font-medium">.rmbackup</span>-Datei geöffnet. Soll das Backup eingespielt werden?<br />
-                <span className="text-destructive font-medium">Alle aktuellen Daten werden überschrieben.</span>
+                Alle Daten in der App werden durch den Stand aus dieser Datei ersetzt.{' '}
+                <span className="font-medium text-destructive">Das lässt sich nicht rückgängig machen.</span>
               </p>
               <p className="text-xs text-muted-foreground break-all font-mono bg-muted px-2 py-1 rounded">{pendingBackupPath}</p>
               <div className="flex gap-3 justify-end">
@@ -218,14 +250,14 @@ function App() {
                     setPendingBackupPath(null);
                     const result = await importBackup(path);
                     if (result.success) {
-                      toast.success('Backup erfolgreich eingespielt! Die App wird neu geladen…');
+                      toast.success('Sicherung eingespielt. Die App lädt neu …');
                       setTimeout(() => window.location.reload(), 1500);
                     } else if (result.error) {
-                      toast.error('Import fehlgeschlagen: ' + result.error);
+                      toast.error('Die Sicherung ließ sich nicht einspielen: ' + result.error);
                     }
                   }}
                 >
-                  Backup einspielen
+                  Einspielen
                 </Button>
               </div>
             </div>

@@ -20,7 +20,6 @@ import {
   FileStack,
   Search,
   Bot,
-  Plus,
   Coins,
   FileSearch,
 } from 'lucide-react';
@@ -41,12 +40,13 @@ import { normalizeCurrency } from '@/lib/currency';
 interface Props {
   open: boolean;
   onClose: () => void;
-  onNewInvoice: () => void;
+  /** Nicht mehr verwendet – „Beleg hinzufügen" steht im „Neu"-Blatt. */
+  onNewInvoice?: () => void;
   onDrafts: () => void;
   onExport: () => void;
 }
 
-export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExport }: Props) {
+export function MobileMoreSheet({ open, onClose, onDrafts, onExport }: Props) {
   const navigate = useNavigate();
   const [version, setVersion] = useState('');
   const hiddenNavItems = useAppStore((s) => s.hiddenNavItems);
@@ -111,12 +111,12 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
               icon={
                 <SyncIcon className={cn(syncTone === 'running' && 'animate-spin')} />
               }
-              label={sync.kind === 'none' ? 'Cloud-Sync einrichten' : `Cloud-Sync · ${PROVIDER_LABELS[sync.kind]}`}
+              label={sync.kind === 'none' ? 'Abgleich einrichten' : `Abgleich über ${PROVIDER_LABELS[sync.kind]}`}
               hint={
                 sync.kind === 'none'
-                  ? 'Belege auf allen Geräten verfügbar machen'
+                  ? 'Dieselben Belege auf allen Geräten'
                   : sync.running
-                    ? sync.message || 'Synchronisiere …'
+                    ? sync.message || 'Gleiche ab …'
                     : sync.lastError
                       ? sync.lastError
                       : `Zuletzt ${lastSyncText}`
@@ -142,7 +142,7 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
               title="Hinweise"
               footer={
                 issues.errors.length > 0 || issues.pendingFx.length > 0
-                  ? 'Diese Punkte verfälschen die Auswertung, solange sie offen sind.'
+                  ? 'Solange diese Punkte offen sind, stimmen die Auswertungen nicht ganz.'
                   : undefined
               }
             >
@@ -161,11 +161,11 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
                 <ListRow
                   tint="orange"
                   icon={issues.indexing ? <RefreshCw className="animate-spin" /> : <FileSearch />}
-                  label={issues.indexing ? 'Indiziere …' : 'PDFs durchsuchbar machen'}
+                  label={issues.indexing ? 'Lese PDFs ein …' : 'PDFs durchsuchbar machen'}
                   hint={
                     issues.indexProgress
-                      ? `${issues.indexProgress.current} von ${issues.indexProgress.total} indiziert`
-                      : `${issues.unindexedCount} von ${issues.withPdfCount} PDFs sind noch nicht im Volltext erfasst`
+                      ? `${issues.indexProgress.current} von ${issues.indexProgress.total} eingelesen`
+                      : `Bei ${issues.unindexedCount} von ${issues.withPdfCount} PDFs findet die Suche den Inhalt noch nicht`
                   }
                   onClick={() => { void issues.startIndexing(); }}
                   noChevron
@@ -209,7 +209,7 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
             />
             <QuickAction
               icon={privacyMode ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              label={privacyMode ? 'Beträge an' : 'Beträge aus'}
+              label={privacyMode ? 'Beträge zeigen' : 'Beträge verbergen'}
               active={privacyMode}
               onClick={togglePrivacyMode}
             />
@@ -227,11 +227,6 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
               icon={<Download className="h-5 w-5" />}
               label="Export"
               onClick={() => { onClose(); onExport(); }}
-            />
-            <QuickAction
-              icon={<Plus className="h-5 w-5" />}
-              label="Beleg (PDF)"
-              onClick={() => { onClose(); onNewInvoice(); }}
             />
           </div>
 
@@ -267,7 +262,7 @@ export function MobileMoreSheet({ open, onClose, onNewInvoice, onDrafts, onExpor
             );
           })}
 
-          <p className="pt-1 text-center text-[11px] text-muted-foreground">Klevr v{version}</p>
+          <p className="pt-1 text-center text-[13px] text-muted-foreground">Klevr {version}</p>
         </div>
       </SheetContent>
     </Sheet>
@@ -300,7 +295,7 @@ function QuickAction({
       >
         {icon}
       </span>
-      <span className="text-[11px] leading-tight text-muted-foreground">{label}</span>
+      <span className="text-[12px] leading-tight text-muted-foreground">{label}</span>
     </button>
   );
 }

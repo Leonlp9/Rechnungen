@@ -70,10 +70,15 @@ interface Props {
    * eingerichtet wird der Abgleich in den Einstellungen.
    */
   hideWhenOff?: boolean;
+  /**
+   * `row` ist die Fassung für die Seitenleiste: eine Zeile über die volle
+   * Breite, das Detailfenster öffnet sich rechts daneben.
+   */
+  variant?: 'button' | 'row';
   className?: string;
 }
 
-export function SyncIndicator({ compact = false, hideWhenOff = false, className }: Props) {
+export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 'button', className }: Props) {
   const status = useSyncStatus();
   const tone = useTone();
   const navigate = useNavigate();
@@ -92,22 +97,22 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
     tone === 'running' ? 'text-primary'
     : tone === 'off' ? 'text-muted-foreground/60'
     : tone === 'error' ? 'text-destructive'
-    : tone === 'fresh' ? 'text-emerald-500'
+    : tone === 'fresh' ? 'text-positive'
     : 'text-muted-foreground';
 
   const shortLabel =
-    tone === 'running' ? (status.message || 'Synchronisiere …')
-    : tone === 'off' ? 'Sync aus'
-    : tone === 'error' ? 'Sync-Fehler'
-    : tone === 'fresh' ? 'Neue Daten'
-    : lastSyncRel ?? 'Bereit';
+    tone === 'running' ? (status.message || 'Gleiche ab …')
+    : tone === 'off' ? 'Abgleich aus'
+    : tone === 'error' ? 'Abgleich fehlgeschlagen'
+    : tone === 'fresh' ? 'Neue Daten empfangen'
+    : lastSyncRel ? `Abgeglichen ${lastSyncRel}` : 'Abgleich bereit';
 
   if (hideWhenOff && tone === 'off') return null;
 
   const title =
     tone === 'off'
-      ? 'Cloud-Sync ist nicht eingerichtet – tippen zum Einrichten'
-      : `Cloud-Sync (${PROVIDER_LABELS[status.kind]}) – ${shortLabel}`;
+      ? 'Der Abgleich zwischen Geräten ist nicht eingerichtet'
+      : `Abgleich über ${PROVIDER_LABELS[status.kind]} – ${shortLabel}`;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -116,8 +121,10 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
           title={title}
           aria-label={title}
           className={cn(
-            'relative flex shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors hover:bg-muted',
-            compact ? 'h-9 w-9 justify-center px-0' : 'h-9',
+            'relative flex shrink-0 items-center gap-2.5 transition-colors',
+            variant === 'row'
+              ? cn('h-8 w-full rounded-md text-left hover:bg-sidebar-accent/70', compact ? 'justify-center px-0' : 'px-2.5')
+              : cn('rounded-md border border-border bg-background px-2 hover:bg-muted', compact ? 'h-9 w-9 justify-center px-0' : 'h-9'),
             className,
           )}
         >
@@ -130,14 +137,20 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
             )}
           />
           {!compact && (
-            <span className="hidden max-w-[9rem] truncate text-xs text-muted-foreground lg:inline">
+            <span
+              className={cn(
+                'truncate text-muted-foreground',
+                variant === 'row' ? 'min-w-0 flex-1 text-[12.5px]' : 'hidden max-w-[9rem] text-xs lg:inline',
+              )}
+            >
               {shortLabel}
             </span>
           )}
           {/* Statuspunkt – auch im Kompaktmodus sofort erkennbar */}
           <span
             className={cn(
-              'absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-background',
+              'h-2 w-2 rounded-full',
+              variant === 'row' && !compact ? 'shrink-0' : 'absolute -top-0.5 -right-0.5 ring-2 ring-background',
               tone === 'running' && 'bg-primary animate-pulse',
               tone === 'error' && 'bg-destructive',
               tone === 'fresh' && 'bg-emerald-500 animate-pulse',
@@ -147,16 +160,21 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent
+        align="end"
+        side={variant === 'row' ? 'right' : 'bottom'}
+        sideOffset={variant === 'row' ? 10 : 4}
+        className="w-80 p-0"
+      >
         <div className="flex items-start gap-3 border-b px-4 py-3">
           <Icon className={cn('mt-0.5 h-5 w-5 shrink-0', toneClass, tone === 'running' && 'animate-spin')} />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">
-              {status.kind === 'none' ? 'Cloud-Sync ist aus' : 'Cloud-Sync'}
+              {status.kind === 'none' ? 'Abgleich ist aus' : 'Abgleich zwischen Geräten'}
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
               {status.kind === 'none'
-                ? 'Richte den Sync ein, um Rechnungen, Belege und Einstellungen auf allen Geräten zu haben.'
+                ? 'Mit dem Abgleich hast du Belege, Rechnungen und Einstellungen auf allen Geräten.'
                 : `${PROVIDER_LABELS[status.kind]}${status.encrypted ? ' · Ende-zu-Ende-verschlüsselt' : ''}`}
             </p>
           </div>
@@ -166,11 +184,11 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
           <div className="space-y-2.5 px-4 py-3 text-xs">
             <Row
               icon={<CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />}
-              label="Zuletzt synchronisiert"
+              label="Zuletzt abgeglichen"
               value={status.running ? (status.message || 'läuft …') : (lastSyncRel ?? 'noch nie')}
             />
             <Row
-              icon={<ArrowDownToLine className="h-3.5 w-3.5 text-emerald-500" />}
+              icon={<ArrowDownToLine className="h-3.5 w-3.5 text-positive" />}
               label="Von anderen Geräten"
               value={
                 status.lastIncoming
@@ -180,7 +198,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
             />
             {status.lastResult && (
               <Row
-                icon={<ArrowUpFromLine className="h-3.5 w-3.5 text-blue-500" />}
+                icon={<ArrowUpFromLine className="h-3.5 w-3.5 text-primary" />}
                 label="Letzter Lauf"
                 value={`${status.lastResult.pulledRows + status.lastResult.pulledFiles} empfangen · ${
                   status.lastResult.pushedRows + status.lastResult.pushedFiles
@@ -215,7 +233,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
               </div>
             )}
             {status.lastResult && status.lastResult.conflicts > 0 && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+              <p className="text-[11px] text-warning">
                 {status.lastResult.conflicts} Einträge konnten nicht automatisch zusammengeführt
                 werden – nichts ist verloren, Details in den Einstellungen.
               </p>
@@ -232,7 +250,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
               onClick={() => void syncNow()}
             >
               <RefreshCw className={cn('h-3.5 w-3.5', status.running && 'animate-spin')} />
-              {status.running ? 'Läuft …' : 'Jetzt syncen'}
+              {status.running ? 'Läuft …' : 'Jetzt abgleichen'}
             </Button>
           )}
           <Button
@@ -245,7 +263,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, className 
             }}
           >
             <Settings className="h-3.5 w-3.5" />
-            {status.kind === 'none' ? 'Sync einrichten' : 'Einstellungen'}
+            {status.kind === 'none' ? 'Abgleich einrichten' : 'Einstellungen'}
           </Button>
         </div>
       </PopoverContent>
@@ -268,7 +286,7 @@ function Row({
     <div className="flex items-center gap-2">
       {icon}
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn('ml-auto truncate text-right font-medium', mono && 'font-mono text-[10px]')}>
+      <span className={cn('ml-auto truncate text-right font-medium', mono && 'font-mono text-[11px]')}>
         {value}
       </span>
     </div>

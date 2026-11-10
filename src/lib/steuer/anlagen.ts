@@ -274,14 +274,21 @@ export function berechneAnlagegueter(
   return alleInvoices
     .filter((i) => i.type === 'ausgabe' && (i.category === 'anlagevermoegen_afa' || i.category === 'gwg'))
     .map((inv) => {
-      const assetType = guessAssetType(inv.description, inv.partner);
-      const bemessung = euerBetrag(inv, regelung);
+      // Was am Beleg gespeichert ist, gilt. Nur ohne Angabe wird die Art aus
+      // dem Text erkannt – vorher änderte eine umformulierte Beschreibung die
+      // Nutzungsdauer und damit die Abschreibung.
+      const assetType = inv.asset_kind || guessAssetType(inv.description, inv.partner);
+      // Privat genutzter Anteil mindert die Bemessungsgrundlage.
+      const betrieblich = 1 - Math.min(100, Math.max(0, inv.private_share ?? 0)) / 100;
+      const bemessung = Math.round(euerBetrag(inv, regelung) * betrieblich * 100) / 100;
       const pruefBetrag = gwgPruefBetrag(inv);
       const selbstaendig = istSelbstaendigNutzbar(assetType);
       const nutzungsdauer = istDigitalesWirtschaftsgut(assetType) ? 1 : getNutzungsdauer(assetType);
 
       const kaufJahr = new Date(inv.date).getFullYear();
-      const gewaehlt = methodenWahl[inv.id];
+      const erlaubt = moeglicheMethoden(pruefBetrag, inv.date, assetType, kaufJahr);
+      const gespeichert = erlaubt.includes(inv.asset_method as AfaMethode) ? (inv.asset_method as AfaMethode) : undefined;
+      const gewaehlt = methodenWahl[inv.id] ?? gespeichert;
       const methode = gewaehlt ?? empfohleneMethode(pruefBetrag, inv.date, assetType, kaufJahr);
 
       const plan = abschreibungsplan(bemessung, inv.date, nutzungsdauer, methode, assetType);

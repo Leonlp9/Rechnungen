@@ -60,10 +60,10 @@ export function KleinunternehmerCard({ status, privacyMode = false, loading }: P
       : ampel === 'achtung' ? AlertTriangle
         : CheckCircle2;
 
-  const statusColor = regelbesteuert ? 'text-blue-500'
+  const statusColor = regelbesteuert ? 'text-primary'
     : ampel === 'kritisch' ? 'text-destructive'
-      : ampel === 'achtung' ? 'text-amber-500'
-        : 'text-emerald-500';
+      : ampel === 'achtung' ? 'text-warning'
+        : 'text-positive';
 
   const barColor = regelbesteuert ? 'bg-blue-500'
     : ampel === 'kritisch' ? 'bg-destructive'
@@ -144,13 +144,13 @@ export function KleinunternehmerCard({ status, privacyMode = false, loading }: P
                 Umsatzsteuer ausweisen und voranmelden.
               </p>
             ) : status.folge === 'ab_folgejahr' ? (
-              <p className="text-xs text-amber-600 font-medium">
+              <p className="text-xs text-warning font-medium">
                 Über {fmtCurrency(status.grenzeVorjahr, false)}: Dieses Jahr bleibst du Kleinunternehmer,
                 aber ab dem 1. Januar {status.jahr + 1} giltst du als regelbesteuert. Bis dahin Rechnungen
                 und Preise umstellen.
               </p>
             ) : status.vorjahrUeberschritten ? (
-              <p className="text-xs text-amber-600 font-medium">
+              <p className="text-xs text-warning font-medium">
                 Der Vorjahresumsatz lag über {fmtCurrency(status.grenzeVorjahr, false)} – für {status.jahr}
                 {' '}gilt eigentlich die Regelbesteuerung. Prüf die Einstellung unter Profil und Steuer.
               </p>
@@ -161,7 +161,7 @@ export function KleinunternehmerCard({ status, privacyMode = false, loading }: P
               </p>
             )}
 
-            <p className="text-[10px] text-muted-foreground/60 leading-tight border-t pt-1.5">
+            <p className="text-[11px] text-muted-foreground/60 leading-tight border-t pt-1.5">
               Maßgeblich ist der <strong>Gesamtumsatz</strong>, nicht der Gewinn – Ausgaben senken ihn nicht.
               Verkäufe von Anlagevermögen und durchlaufende Posten bleiben außen vor. § 19 UStG, kein
               Steuerberaterersatz.

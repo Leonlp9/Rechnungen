@@ -188,34 +188,34 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
           </div>
         ) : !settings.partner ? (
           <p className="text-sm text-muted-foreground pt-1">
-            Wähle über ⚙ einen Partner aus, um dessen Umsätze zu sehen.
+            Wähle über einen Partner aus, um dessen Umsätze zu sehen.
           </p>
         ) : (
           <div className="space-y-3 pt-1">
             {/* Saldo */}
             <div>
               <p className="text-xs text-muted-foreground">Saldo</p>
-              <p className={cn('text-2xl font-bold', saldo > 0 ? 'text-green-600' : saldo < 0 ? 'text-red-600' : '')}>
+              <p className={cn('text-2xl font-bold', saldo > 0 ? 'text-positive' : saldo < 0 ? 'text-destructive' : '')}>
                 {fmtCurrency(saldo, privacyMode ?? false)}
               </p>
             </div>
             {/* Einnahmen / Ausgaben */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-green-50 dark:bg-green-950/30 px-3 py-2">
+              <div className="rounded-lg bg-green-50 px-3 py-2">
                 <div className="flex items-center gap-1 mb-0.5">
-                  <TrendingUp className="h-3 w-3 text-green-600" />
-                  <span className="text-[11px] text-green-700 dark:text-green-400">Einnahmen</span>
+                  <TrendingUp className="h-3 w-3 text-positive" />
+                  <span className="text-[11px] text-positive">Einnahmen</span>
                 </div>
-                <p className="text-sm font-semibold text-green-700 dark:text-green-400">
+                <p className="text-sm font-semibold text-positive">
                   {fmtCurrency(einnahmen, privacyMode ?? false)}
                 </p>
               </div>
-              <div className="rounded-lg bg-red-50 dark:bg-red-950/30 px-3 py-2">
+              <div className="rounded-lg bg-red-50 px-3 py-2">
                 <div className="flex items-center gap-1 mb-0.5">
-                  <TrendingDown className="h-3 w-3 text-red-600" />
-                  <span className="text-[11px] text-red-700 dark:text-red-400">Ausgaben</span>
+                  <TrendingDown className="h-3 w-3 text-destructive" />
+                  <span className="text-[11px] text-destructive">Ausgaben</span>
                 </div>
-                <p className="text-sm font-semibold text-red-700 dark:text-red-400">
+                <p className="text-sm font-semibold text-destructive">
                   {fmtCurrency(ausgaben, privacyMode ?? false)}
                 </p>
               </div>

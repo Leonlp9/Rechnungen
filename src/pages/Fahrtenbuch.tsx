@@ -6,7 +6,6 @@ import type { GeoPlace, RouteResult } from '@/lib/geocoding';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +17,8 @@ import {
 import { toast } from 'sonner';
 import { fmtCurrency, saveCsvFile } from '@/lib/utils';
 import { useAppStore } from '@/store';
+import { EmptyState, Page, Panel, Stat, StatStrip } from '@/components/ui/page';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Plus, Car, Trash2, Download, Settings2, FileDown, Map, Navigation, Clock, Ruler, Pencil, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PlaceSearchInput } from '@/components/fahrtenbuch/PlaceSearchInput';
@@ -247,7 +248,7 @@ export default function FahrtenbuchPage() {
           <ListRow
             label="Absetzbar"
             hint={`${dienstKm.toFixed(0)} km × ${kmPauschale.toFixed(2).replace('.', ',')} €`}
-            value={<span className="text-green-600">{fmtCurrency(absetzbar, privacyMode)}</span>}
+            value={<span className="text-positive">{fmtCurrency(absetzbar, privacyMode)}</span>}
             noChevron
           />
           <ListRow label="Einträge" value={String(fahrten.length)} noChevron />
@@ -399,126 +400,146 @@ export default function FahrtenbuchPage() {
     );
   }
 
+  const privatKm = fahrten.filter((x) => x.art !== 'dienst').reduce((s, x) => s + x.km, 0);
+  const km = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 0 })} km`;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Car className="h-6 w-6" /> Fahrtenbuch</h1>
-        <div className="flex gap-2 flex-wrap justify-end">
-          {/* km-Pauschale Einstellungen */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="icon" title="km-Pauschale einstellen">
-                <Settings2 className="h-4 w-4" />
+    <Page width="wide" className="space-y-4 md:space-y-5">
+      <PageHeader
+        title="Fahrtenbuch"
+        actions={
+          <>
+            {fahrten.length > 0 && (
+              <Button variant="outline" onClick={() => setShowAllMap(true)}>
+                <Map className="h-4 w-4" />Karte
               </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 space-y-3">
-              <p className="text-sm font-medium">km-Pauschale</p>
-              <p className="text-xs text-muted-foreground">Steuerlich anerkannter Satz pro km (ab 2022: 0,30 € für die ersten 20 km, 0,38 € ab km 21).</p>
-              <div className="flex gap-2 items-center">
-                <Input type="number" step="0.01" min="0" value={kmInput} onChange={(e) => setKmInput(e.target.value)} className="h-8 text-sm" />
-                <span className="text-sm text-muted-foreground">€/km</span>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="flex-1" onClick={() => { setKmInput('0.30'); setKmPauschale(0.30); }}>0,30 €</Button>
-                <Button size="sm" variant="outline" className="flex-1" onClick={() => { setKmInput('0.38'); setKmPauschale(0.38); }}>0,38 €</Button>
-              </div>
-              <Button size="sm" className="w-full" onClick={() => {
-                const v = parseFloat(kmInput.replace(',', '.'));
-                if (!isNaN(v) && v > 0) { setKmPauschale(v); toast.success(`km-Pauschale auf ${v.toFixed(2).replace('.', ',')} €/km gesetzt`); }
-                else toast.error('Ungültiger Wert');
-              }}>Übernehmen</Button>
-            </PopoverContent>
-          </Popover>
-          {/* Alle Fahrten Karte */}
-          {fahrten.length > 0 && (
-            <Button variant="outline" onClick={() => setShowAllMap(true)}>
-              <Map className="mr-2 h-4 w-4" /> Alle Fahrten auf Karte
-            </Button>
-          )}
-          {/* CSV & PDF Export */}
-          {fahrten.length > 0 && (
-            <Button variant="outline" onClick={() => exportFahrtenbuchCsv(fahrten)}>
-              <Download className="mr-2 h-4 w-4" /> CSV
-            </Button>
-          )}
-          {fahrten.length > 0 && (
-            <Button variant="outline" onClick={handleExportPdf} disabled={pdfGenerating}>
-              <FileDown className="mr-2 h-4 w-4" /> {pdfGenerating ? 'Erstelle PDF…' : 'PDF'}
-            </Button>
-          )}
-          <Button onClick={() => setShowAdd(true)}><Plus className="mr-2 h-4 w-4" /> Fahrt eintragen</Button>
-        </div>
-      </div>
+            )}
+            {fahrten.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={pdfGenerating}>
+                    <Download className="h-4 w-4" />{pdfGenerating ? 'Erstelle PDF …' : 'Exportieren'}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void handleExportPdf()}>Als PDF</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => exportFahrtenbuchCsv(fahrten)}>Als CSV-Tabelle</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            <Button onClick={() => setShowAdd(true)}><Plus className="h-4 w-4" />Fahrt eintragen</Button>
+          </>
+        }
+      />
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card><CardContent className="pt-4"><p className="text-sm text-muted-foreground">Dienstfahrten</p><p className="text-2xl font-bold">{dienstKm.toFixed(0)} km</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-sm text-muted-foreground">Absetzbar ({kmPauschale.toFixed(2).replace('.', ',')} €/km)</p><p className="text-2xl font-bold">{fmtCurrency(absetzbar, privacyMode)}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-sm text-muted-foreground">Einträge</p><p className="text-2xl font-bold">{fahrten.length}</p></CardContent></Card>
-      </div>
-
-      {/* Trip Table */}
-      <Card>
-        <CardContent className="pt-4">
-          {loading ? (
-            <div className="space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
-          ) : fahrten.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Noch keine Fahrten eingetragen.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Datum</TableHead>
-                  <TableHead>Von</TableHead>
-                  <TableHead>Nach</TableHead>
-                  <TableHead>km</TableHead>
-                  <TableHead>Zweck</TableHead>
-                  <TableHead>Art</TableHead>
-                  <TableHead className="w-20" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {fahrten.map((f) => (
-                  <TableRow
-                    key={f.id}
-                    className={`cursor-pointer hover:bg-muted/40 transition-colors ${f.art === 'privat' ? 'text-muted-foreground' : ''}`}
-                    onClick={() => setDetailFahrt(f)}
+      <StatStrip>
+        <Stat label="Dienstlich gefahren" value={km(dienstKm)} />
+        <Stat
+          label="Absetzbar"
+          value={fmtCurrency(absetzbar, privacyMode)}
+          hint={
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-foreground">
+                  {kmPauschale.toFixed(2).replace('.', ',')} € je Kilometer ändern
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-72 space-y-3" align="start">
+                <p className="text-sm font-medium">Pauschale je Kilometer</p>
+                <p className="text-[13px] leading-snug text-muted-foreground">
+                  Für Dienstfahrten mit dem privaten Fahrzeug erkennt das Finanzamt 0,30 € je gefahrenem Kilometer an.
+                </p>
+                <div className="flex items-center gap-2">
+                  <Input type="number" step="0.01" min="0" value={kmInput} onChange={(e) => setKmInput(e.target.value)} className="w-24 text-right" />
+                  <span className="text-sm text-muted-foreground">€ je km</span>
+                  <Button
+                    className="ml-auto"
+                    onClick={() => {
+                      const v = parseFloat(kmInput.replace(',', '.'));
+                      if (!isNaN(v) && v > 0) { setKmPauschale(v); toast.success(`Pauschale: ${v.toFixed(2).replace('.', ',')} € je Kilometer`); }
+                      else toast.error('Bitte einen Betrag über 0 eintragen.');
+                    }}
                   >
-                    <TableCell>{new Date(f.datum).toLocaleDateString('de-DE')}</TableCell>
-                    <TableCell>{f.abfahrt}</TableCell>
-                    <TableCell>{f.ziel}</TableCell>
-                    <TableCell>{f.km.toFixed(1)}</TableCell>
-                    <TableCell>{f.zweck}</TableCell>
-                    <TableCell>
-                      <Badge variant={f.art === 'dienst' ? 'default' : 'secondary'}>
-                        {f.art === 'dienst' ? '💼 Dienst' : '🏠 Privat'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="sm"><Trash2 className="h-4 w-4" /></Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Fahrt löschen?</AlertDialogTitle>
-                            <AlertDialogDescription>Diese Aktion kann nicht rückgängig gemacht werden.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                            <AlertDialogAction onClick={async () => { await fahrtenbuch.delete(f.id); await reload(); toast.success('Fahrt gelöscht'); }}>Löschen</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                    Übernehmen
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          }
+        />
+        <Stat label="Privat gefahren" value={km(privatKm)} />
+        <Stat label="Fahrten" value={String(fahrten.length)} />
+      </StatStrip>
+
+      <Panel>
+        {loading ? (
+          <div className="space-y-2 p-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+        ) : fahrten.length === 0 ? (
+          <EmptyState
+            icon={<Car />}
+            title="Noch keine Fahrten"
+            text="Trag Dienstfahrten mit Start, Ziel und Zweck ein. Die Kilometer rechnet die App aus und setzt die Pauschale in der Steuer an."
+            action={<Button onClick={() => setShowAdd(true)}><Plus className="h-4 w-4" />Fahrt eintragen</Button>}
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Datum</TableHead>
+                <TableHead>Strecke</TableHead>
+                <TableHead>Zweck</TableHead>
+                <TableHead className="text-right">Kilometer</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {fahrten.map((x) => (
+                <TableRow key={x.id} className="group cursor-pointer" onClick={() => setDetailFahrt(x)}>
+                  <TableCell className="text-muted-foreground">{new Date(x.datum).toLocaleDateString('de-DE')}</TableCell>
+                  <TableCell className="max-w-[420px]">
+                    <div className="truncate">{x.abfahrt}</div>
+                    <div className="truncate text-[13px] text-muted-foreground">nach {x.ziel}</div>
+                  </TableCell>
+                  <TableCell className="max-w-[280px] truncate">
+                    {x.zweck}
+                    {x.art !== 'dienst' && <Badge variant="outline" className="ml-2 font-normal text-muted-foreground">privat</Badge>}
+                  </TableCell>
+                  <TableCell className={x.art === 'dienst' ? 'text-right font-medium' : 'text-right text-muted-foreground'}>
+                    {x.km.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                  </TableCell>
+                  <TableCell className="py-0 text-right" onClick={(e) => e.stopPropagation()}>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Fahrt löschen"
+                          aria-label="Fahrt löschen"
+                          className="text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Fahrt löschen?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {new Date(x.datum).toLocaleDateString('de-DE')}, {x.abfahrt} nach {x.ziel}. Das lässt sich nicht rückgängig machen.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                          <AlertDialogAction onClick={async () => { await fahrtenbuch.delete(x.id); await reload(); toast.success('Fahrt gelöscht'); }}>Löschen</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
 
       {addDialog}
 
@@ -536,9 +557,9 @@ export default function FahrtenbuchPage() {
         <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-6 pt-5 pb-3 flex-shrink-0 border-b">
             <DialogTitle className="flex items-center gap-2">
-              <Map className="h-5 w-5" /> Alle Fahrten auf Karte
-              <span className="text-xs font-normal text-muted-foreground ml-1">
-                Blau = Dienst · Grau = Privat · Klicken für Details
+              Alle Fahrten
+              <span className="ml-1 text-[13px] font-normal text-muted-foreground">
+                Blau: dienstlich, grau: privat
               </span>
             </DialogTitle>
           </DialogHeader>
@@ -547,7 +568,7 @@ export default function FahrtenbuchPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 
@@ -609,7 +630,7 @@ function FahrtDetailDialog({ fahrt, onClose, onSaved }: { fahrt: Fahrt; onClose:
                 <>
                   {fahrt.abfahrt} → {fahrt.ziel}
                   <Badge variant={isDienst ? 'default' : 'secondary'} className="ml-1">
-                    {isDienst ? '💼 Dienst' : '🏠 Privat'}
+                    {isDienst ? 'Dienst' : 'Privat'}
                   </Badge>
                 </>
               )}
@@ -655,7 +676,7 @@ function FahrtDetailDialog({ fahrt, onClose, onSaved }: { fahrt: Fahrt; onClose:
               </span>
               {route && (
                 <>
-                  <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
+                  <span className="flex items-center gap-1.5 text-primary">
                     <Ruler className="h-3.5 w-3.5" />
                     {(route.distance / 1000).toFixed(1)} km (Route)
                   </span>
@@ -840,7 +861,7 @@ function FahrtForm({
           <button
             type="button"
             onClick={() => setKm((route.distance / 1000).toFixed(1))}
-            className="w-full px-4 text-left text-[13px] text-amber-600 dark:text-amber-400"
+            className="w-full px-4 text-left text-[13px] text-warning"
           >
             Eingetragene {km} km weichen von der Route ab – auf {(route.distance / 1000).toFixed(1)} km setzen
           </button>
@@ -918,11 +939,11 @@ function FahrtForm({
 
       {/* Route-Info */}
       {route && !routeLoading && (
-        <div className="rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 px-3 py-2 text-xs text-blue-700 dark:text-blue-300 flex gap-4">
+        <div className="rounded-lg bg-blue-50 border border-blue-200 dark:border-blue-800 px-3 py-2 text-xs text-primary flex gap-4">
           <span className="flex items-center gap-1"><Ruler className="h-3 w-3" /> {(route.distance / 1000).toFixed(1)} km (Route)</span>
           <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> ca. {Math.round(route.duration / 60)} Min.</span>
           {km && Math.abs(parseFloat(km) - route.distance / 1000) > 2 && (
-            <span className="text-amber-600 dark:text-amber-400">⚠ Abweichung zu eingetragenen {km} km</span>
+            <span className="text-warning">Abweichung zu eingetragenen {km} km</span>
           )}
         </div>
       )}
@@ -932,7 +953,7 @@ function FahrtForm({
           <Label>Kilometer</Label>
           <Input type="number" step="0.1" value={km} onChange={e => setKm(e.target.value)} placeholder="25.5" />
           {route && (
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-[11px] text-muted-foreground mt-0.5">
               Route: {(route.distance / 1000).toFixed(1)} km
               {' · '}
               <button type="button" className="underline" onClick={() => setKm((route.distance / 1000).toFixed(1))}>
@@ -944,8 +965,8 @@ function FahrtForm({
         <div>
           <Label>Art</Label>
           <div className="flex gap-2 mt-1">
-            <Button variant={art === 'dienst' ? 'default' : 'outline'} size="sm" onClick={() => setArt('dienst')}>💼 Dienst</Button>
-            <Button variant={art === 'privat' ? 'default' : 'outline'} size="sm" onClick={() => setArt('privat')}>🏠 Privat</Button>
+            <Button variant={art === 'dienst' ? 'default' : 'outline'} size="sm" onClick={() => setArt('dienst')}>Dienst</Button>
+            <Button variant={art === 'privat' ? 'default' : 'outline'} size="sm" onClick={() => setArt('privat')}>Privat</Button>
           </div>
         </div>
       </div>

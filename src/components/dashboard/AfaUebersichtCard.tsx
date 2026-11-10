@@ -41,7 +41,7 @@ export function AfaUebersichtCard() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
         <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-violet-500" />
+          <Calculator className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">AfA & GWG – {selectedYear}</span>
         </div>
         <span className="text-xs text-muted-foreground">{totalItems} Wirtschaftsgüter</span>
@@ -50,23 +50,23 @@ export function AfaUebersichtCard() {
       {/* Summary row */}
       <div className="grid grid-cols-3 divide-x border-b">
         <div className="px-3 py-2 text-center">
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">AfA-Anlagen</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">AfA-Anlagen</div>
           <div className="text-sm font-bold mt-0.5">{fmtCurrency(afaGesamtNetto, privacyMode)}</div>
-          <div className="text-[10px] text-muted-foreground">{afaInvoices.length} Posten</div>
+          <div className="text-[11px] text-muted-foreground">{afaInvoices.length} Posten</div>
         </div>
         <div className="px-3 py-2 text-center">
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">GWG</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">GWG</div>
           <div className="text-sm font-bold mt-0.5">{fmtCurrency(gwgGesamtNetto, privacyMode)}</div>
-          <div className="text-[10px] text-muted-foreground">{gwgInvoices.length} Posten</div>
+          <div className="text-[11px] text-muted-foreground">{gwgInvoices.length} Posten</div>
         </div>
         <div
           className="px-3 py-2 text-center cursor-pointer hover:bg-muted/40 transition-colors group"
           onClick={() => setDetailOpen(true)}
           title="Klicken für vollständige AfA-Berechnung"
         >
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Jahres-AfA {selectedYear}</div>
-          <div className="text-sm font-bold text-violet-600 dark:text-violet-400 mt-0.5 group-hover:underline">{fmtCurrency(afaJahresAbschreibung, privacyMode)}</div>
-          <div className="text-[10px] text-muted-foreground">zeitanteilig absetzbar ▸</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">Jahres-AfA {selectedYear}</div>
+          <div className="text-sm font-bold text-primary mt-0.5 group-hover:underline">{fmtCurrency(afaJahresAbschreibung, privacyMode)}</div>
+          <div className="text-[11px] text-muted-foreground">zeitanteilig absetzbar ▸</div>
         </div>
       </div>
 
@@ -94,43 +94,43 @@ export function AfaUebersichtCard() {
                   key={inv.id}
                   className={cn(
                     'flex items-center gap-3 px-4 py-2.5 hover:bg-muted/40 cursor-pointer transition-colors group',
-                    hasIssue && 'bg-amber-500/5',
+                    hasIssue && 'bg-warning/5',
                   )}
                   onClick={() => navigate(`/invoices/${inv.id}`)}
                 >
                   <div className={cn(
                     'flex h-7 w-7 items-center justify-center rounded-lg shrink-0',
-                    isGwg ? 'bg-emerald-500/10' : 'bg-violet-500/10',
+                    isGwg ? 'bg-positive/10' : 'bg-primary/10',
                   )}>
                     {isGwg
-                      ? <Zap className="h-3.5 w-3.5 text-emerald-600" />
-                      : <Calculator className="h-3.5 w-3.5 text-violet-600" />
+                      ? <Zap className="h-3.5 w-3.5 text-positive" />
+                      : <Calculator className="h-3.5 w-3.5 text-primary" />
                     }
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-medium truncate">{inv.partner || inv.description}</span>
                       {hasIssue && (
-                        <span className="text-[9px] rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 font-medium shrink-0">
-                          ⚠ {shouldBeAfa ? 'Sollte AfA sein' : 'Sollte GWG sein'}
+                        <span className="text-[11px] rounded bg-warning/15 text-warning px-1.5 py-0.5 font-medium shrink-0">
+                          {shouldBeAfa ? 'Sollte AfA sein' : 'Sollte GWG sein'}
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                    <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
                       <span>{NUTZUNGSDAUER_LABELS[assetType] ?? assetType}</span>
                       <span>·</span>
                       <span>{empfohlen}</span>
                       {isAnteilig && (
                         <>
                           <span>·</span>
-                          <span className="text-violet-500 font-medium">{proRata.monateImJahr}/12 Mon.</span>
+                          <span className="text-primary font-medium">{proRata.monateImJahr}/12 Mon.</span>
                         </>
                       )}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-xs font-semibold">{fmtCurrency(jahresAfa, privacyMode)}</div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-[11px] text-muted-foreground">
                       {isAnteilig ? `anteilig ${selectedYear}` : jahresAfa > 0 ? `in ${selectedYear}` : 'n/a'}
                     </div>
                   </div>
@@ -143,9 +143,9 @@ export function AfaUebersichtCard() {
       </div>
 
       {/* Footer legend */}
-      <div className="px-4 py-2 border-t bg-muted/20 flex items-center gap-3 text-[10px] text-muted-foreground">
-        <span className="flex items-center gap-1"><Zap className="h-3 w-3 text-emerald-500" /> GWG ≤ 800 € (Sofort)</span>
-        <span className="flex items-center gap-1"><Calculator className="h-3 w-3 text-violet-500" /> AfA &gt; 800 € (zeitanteilig)</span>
+      <div className="px-4 py-2 border-t bg-muted/20 flex items-center gap-3 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1"><Zap className="h-3 w-3 text-positive" /> GWG ≤ 800 € (Sofort)</span>
+        <span className="flex items-center gap-1"><Calculator className="h-3 w-3 text-primary" /> AfA &gt; 800 € (zeitanteilig)</span>
       </div>
     </div>
 
@@ -154,15 +154,15 @@ export function AfaUebersichtCard() {
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-violet-500" />
+            <Calculator className="h-5 w-5 text-primary" />
             AfA-Berechnung – {selectedYear} (zeitanteilig)
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 text-sm">
           {/* Erklärung */}
-          <div className="rounded-lg border border-blue-300/30 bg-blue-500/5 p-4 space-y-2">
-            <p className="font-semibold text-blue-700 dark:text-blue-400">Zeitanteilige Abschreibung (pro rata temporis)</p>
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-2">
+            <p className="font-semibold text-primary">Zeitanteilige Abschreibung (pro rata temporis)</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
               Die AfA wird <strong>monatsgenau</strong> ab dem Kaufmonat berechnet. Der Kaufmonat zählt immer als voller Monat.
               Bei einem Kauf im Juli läuft die AfA z.B. über 6 Monate im ersten Jahr, dann volle Jahre, und im letzten Jahr die verbleibenden Monate.
@@ -206,21 +206,21 @@ export function AfaUebersichtCard() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           {isGwg
-                            ? <Zap className="h-3.5 w-3.5 text-emerald-500" />
-                            : <Calculator className="h-3.5 w-3.5 text-violet-500" />
+                            ? <Zap className="h-3.5 w-3.5 text-positive" />
+                            : <Calculator className="h-3.5 w-3.5 text-primary" />
                           }
                           <span className="font-medium text-xs">{inv.description || inv.partner}</span>
-                          <span className="text-[10px] text-muted-foreground rounded bg-muted px-1.5 py-0.5">
+                          <span className="text-[11px] text-muted-foreground rounded bg-muted px-1.5 py-0.5">
                             {NUTZUNGSDAUER_LABELS[assetType] ?? assetType}
                           </span>
                         </div>
-                        <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">
+                        <span className="text-xs font-semibold text-primary">
                           {fmtCurrency(jahresAfa, privacyMode)} in {selectedYear}
                         </span>
                       </div>
 
                       {/* Kaufdatum */}
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-[11px] text-muted-foreground">
                         Kauf: {kaufMonatLabel} · Bemessung: {fmtCurrency(bemessung, privacyMode)}
                         {Math.abs(bemessung - inv.netto) > 0.005 && ` (netto ${fmtCurrency(inv.netto, privacyMode)}, ohne Vorsteuerabzug zählt brutto)`}
                         {!isGwg && proRata && <> · Abgeschrieben bis: {proRata.endeJahr}</>}
@@ -241,11 +241,11 @@ export function AfaUebersichtCard() {
                       {!isGwg && proRata && !privacyMode && (
                         <div className="mt-1">
                           <details className="group">
-                            <summary className="text-[10px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
+                            <summary className="text-[11px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
                               ▸ Abschreibungsplan anzeigen ({proRata.jahresplan.length} Jahre)
                             </summary>
                             <div className="mt-1.5 rounded border overflow-hidden">
-                              <table className="w-full text-[10px]">
+                              <table className="w-full text-[11px]">
                                 <thead>
                                   <tr className="bg-muted/50">
                                     <th className="text-left px-2 py-1 font-medium">Jahr</th>
@@ -258,7 +258,7 @@ export function AfaUebersichtCard() {
                                   {proRata.jahresplan.map((row: { jahr: number; monate: number; betrag: number; restwert: number }) => (
                                     <tr key={row.jahr} className={cn(
                                       'border-t',
-                                      row.jahr === selectedYear && 'bg-violet-500/5 font-semibold',
+                                      row.jahr === selectedYear && 'bg-primary/5 font-semibold',
                                     )}>
                                       <td className="px-2 py-1">{row.jahr}{row.jahr === selectedYear ? ' ◄' : ''}</td>
                                       <td className="px-2 py-1 text-center">{row.monate}/12</td>
@@ -288,8 +288,8 @@ export function AfaUebersichtCard() {
 
           {/* Hinweis Typ-Erkennung */}
           <div className="rounded-lg bg-muted/50 border p-3 space-y-1">
-            <p className="text-[11px] font-medium">💡 Typ-Erkennung</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
+            <p className="text-[11px] font-medium">Typ-Erkennung</p>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
               Der Wirtschaftsgut-Typ (Computer, Smartphone, Kamera etc.) wird automatisch aus der Beschreibung erkannt
               und bestimmt die Nutzungsdauer. Falls der Typ falsch erkannt wird, passe die Beschreibung des Belegs
               an (z.B. „Samsung Monitor" statt nur „Samsung"). Der Typ wird <strong>nicht</strong> als „Monitor"

@@ -67,7 +67,7 @@ export function FormRow({
   return (
     <div data-form-row className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-1.5">
       <span className="min-w-0 flex-1">
-        <span className={cn('block text-[17px]', warn && 'text-amber-600 dark:text-amber-400')}>
+        <span className={cn('block text-[17px]', warn && 'text-warning')}>
           {label}
         </span>
         {hint && (

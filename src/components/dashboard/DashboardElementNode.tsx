@@ -107,7 +107,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           rawValue={privacyMode ? undefined : einnahmen}
           formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
           delta={privacyMode ? undefined : deltaEin}
-          icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+          icon={<TrendingUp className="h-4 w-4 text-positive" />}
           tooltip="YTD = Year to Date: Gesamte Brutto-Einnahmen vom 1. Januar bis heute im gewählten Jahr"
           onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=einnahme`)} />
       );
@@ -119,7 +119,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
           delta={privacyMode ? undefined : deltaAus}
           invertDelta
-          icon={<TrendingDown className="h-4 w-4 text-red-600" />}
+          icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           tooltip="YTD = Year to Date: Gesamte Brutto-Ausgaben vom 1. Januar bis heute im gewählten Jahr"
           onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=ausgabe`)} />
       );
@@ -141,7 +141,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
             value={fmtCurrency(betriebsergebnis, privacyMode)}
             rawValue={privacyMode ? undefined : betriebsergebnis}
             formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
-            icon={<Calculator className="h-4 w-4 text-violet-600" />}
+            icon={<Calculator className="h-4 w-4 text-primary" />}
             tooltip="Was tatsächlich geflossen ist: Betriebseinnahmen minus Betriebsausgaben mit vollem Kaufpreis, ohne Abschreibung. Privateinlagen und Privatentnahmen bleiben außen vor, ebenso Sonderausgaben wie die Krankenversicherung – die mindern den Gewinn nicht. Klicken für Details."
             onClick={() => setBeOpen(true)} />
           <BetriebsergebnisDialog open={beOpen} onOpenChange={setBeOpen} variant="cash" />
@@ -154,7 +154,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
             value={fmtCurrency(betriebsergebnisNachAfa, privacyMode)}
             rawValue={privacyMode ? undefined : betriebsergebnisNachAfa}
             formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
-            icon={<Calculator className="h-4 w-4 text-amber-600" />}
+            icon={<Calculator className="h-4 w-4 text-warning" />}
             tooltip="Gewinn nach AfA: Nur zeitanteilige Abschreibung statt vollem Kaufpreis. Das ist die Basis für deine Steuerlast. Klicken für Details."
             onClick={() => setBeAfaOpen(true)} />
           <BetriebsergebnisDialog open={beAfaOpen} onOpenChange={setBeAfaOpen} variant="afa" />
@@ -174,7 +174,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           rawValue={privacyMode ? undefined : monatEin}
           formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
           delta={privacyMode ? undefined : deltaMonatEin}
-          icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+          icon={<TrendingUp className="h-4 w-4 text-positive" />}
           tooltip="Gesamte Brutto-Einnahmen im aktuell gewählten Monat"
           onClick={() => navigate(`/invoices?fyear=${selectedYear}&fmonth=${selectedMonth}&type=einnahme`)} />
       );
@@ -186,7 +186,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
           delta={privacyMode ? undefined : deltaMonatAus}
           invertDelta
-          icon={<TrendingDown className="h-4 w-4 text-red-600" />}
+          icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           tooltip="Gesamte Brutto-Ausgaben im aktuell gewählten Monat"
           onClick={() => navigate(`/invoices?fyear=${selectedYear}&fmonth=${selectedMonth}&type=ausgabe`)} />
       );
@@ -205,7 +205,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Saldo inkl. Prognose"
           value={fmtCurrency(monatSaldoMitPrognose, privacyMode)}
-          icon={<Sparkles className="h-4 w-4 text-violet-500" />}
+          icon={<Sparkles className="h-4 w-4 text-primary" />}
           tooltip={`Aktueller Monatssaldo + erwartete Einnahmen (${fmtCurrency(forecastEin, privacyMode)}) − erwartete Ausgaben (${fmtCurrency(forecastAus, privacyMode)}) bis Monatsende`} />
       );
     case 'kpi-ust-jahr': {
@@ -242,7 +242,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
         <KPICard loading={loading} title="Ø Einnahmen / Monat"
           value={fmtCurrency(avg, privacyMode)}
           delta={privacyMode ? undefined : delta}
-          icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+          icon={<TrendingUp className="h-4 w-4 text-positive" />}
           tooltip="Durchschnittliche monatliche Einnahmen (Einnahmen / 12)" />
       );
     }
@@ -255,7 +255,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           value={fmtCurrency(avg, privacyMode)}
           delta={privacyMode ? undefined : delta}
           invertDelta
-          icon={<TrendingDown className="h-4 w-4 text-red-600" />}
+          icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           tooltip="Durchschnittliche monatliche Ausgaben (Ausgaben / 12)" />
       );
     }
@@ -264,7 +264,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Gewinnmarge"
           value={`${marge.toFixed(1)} %`}
-          icon={<Percent className="h-4 w-4 text-violet-500" />}
+          icon={<Percent className="h-4 w-4 text-primary" />}
           tooltip="Cash-Gewinn geteilt durch die Betriebseinnahmen. Ohne Abschreibung – der steuerliche Gewinn liegt im Jahr einer Anschaffung darüber, in den Folgejahren darunter." />
       );
     }
@@ -276,7 +276,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Steuerrücklage"
           value={fmtCurrency(ruecklage.ruecklage, privacyMode)}
-          icon={<PiggyBank className="h-4 w-4 text-amber-500" />}
+          icon={<PiggyBank className="h-4 w-4 text-warning" />}
           tooltip={ruecklage.ruecklage === 0
             ? `Nach Abzug der Sonderausgaben bleibt ein zu versteuerndes Einkommen von ${fmtCurrency(ruecklage.zvE, privacyMode)} – das liegt unter dem Grundfreibetrag. Voraussichtlich keine Einkommensteuer.`
             : `Einkommensteuer nach § 32a EStG auf ${fmtCurrency(ruecklage.zvE, privacyMode)} zu versteuerndes Einkommen: ${fmtCurrency(est, privacyMode)}`
@@ -351,7 +351,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
                       <TableCell>{format(new Date(inv.date), 'dd.MM.yyyy', { locale: de })}</TableCell>
                       <TableCell>{inv.partner}</TableCell>
                       <TableCell>{CATEGORY_LABELS[inv.category]}</TableCell>
-                      <TableCell className={inv.type === 'einnahme' ? 'text-green-600' : inv.type === 'ausgabe' ? 'text-red-600' : ''}>
+                      <TableCell className={inv.type === 'einnahme' ? 'text-positive' : inv.type === 'ausgabe' ? 'text-destructive' : ''}>
                         {fmtCurrency(inv.brutto, privacyMode)}
                       </TableCell>
                       <TableCell>{TYPE_LABELS[inv.type]}</TableCell>
@@ -385,14 +385,14 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Einnahmen gesamt"
           value={fmtCurrency(gesamtEinnahmen, privacyMode)}
-          icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+          icon={<TrendingUp className="h-4 w-4 text-positive" />}
           tooltip="Summe aller Einnahmen über alle Jahre" />
       );
     case 'kpi-gesamt-ausgaben':
       return (
         <KPICard loading={loading} title="Ausgaben gesamt"
           value={fmtCurrency(gesamtAusgaben, privacyMode)}
-          icon={<TrendingDown className="h-4 w-4 text-red-600" />}
+          icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           tooltip="Summe aller Ausgaben über alle Jahre" />
       );
     case 'kpi-gesamt-saldo':
@@ -413,28 +413,28 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Bestes Jahr"
           value={gesamtBestesJahr ? String(gesamtBestesJahr.year) : '–'}
-          icon={<Star className="h-4 w-4 text-amber-500" />}
+          icon={<Star className="h-4 w-4 text-warning" />}
           tooltip={gesamtBestesJahr ? `${gesamtBestesJahr.year} hatte die höchsten Einnahmen: ${fmtCurrency(gesamtBestesJahr.einnahmen, privacyMode)}` : 'Noch keine Daten'} />
       );
     case 'kpi-gesamt-avg-yearly-einnahmen':
       return (
         <KPICard loading={loading} title="Ø Einnahmen / Jahr"
           value={fmtCurrency(gesamtAvgYearlyEinnahmen, privacyMode)}
-          icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+          icon={<TrendingUp className="h-4 w-4 text-positive" />}
           tooltip="Durchschnittliche Einnahmen pro Jahr" />
       );
     case 'kpi-gesamt-avg-yearly-ausgaben':
       return (
         <KPICard loading={loading} title="Ø Ausgaben / Jahr"
           value={fmtCurrency(gesamtAvgYearlyAusgaben, privacyMode)}
-          icon={<TrendingDown className="h-4 w-4 text-red-600" />}
+          icon={<TrendingDown className="h-4 w-4 text-destructive" />}
           tooltip="Durchschnittliche Ausgaben pro Jahr" />
       );
     case 'kpi-gesamt-marge': {
       return (
         <KPICard loading={loading} title="Ø Gewinnmarge (gesamt)"
           value={`${gesamtMarge.toFixed(1)} %`}
-          icon={<BarChart3 className="h-4 w-4 text-violet-500" />}
+          icon={<BarChart3 className="h-4 w-4 text-primary" />}
           tooltip="Durchschnittliche Gewinnmarge über alle Jahre: (Einnahmen − Ausgaben) / Einnahmen × 100" />
       );
     }
@@ -479,7 +479,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title={`AfA-Abschreibung ${selectedYear}`}
           value={fmtCurrency(afaJahresAbschreibung, privacyMode)}
-          icon={<Calculator className="h-4 w-4 text-violet-600" />}
+          icon={<Calculator className="h-4 w-4 text-primary" />}
           tooltip={`Zeitanteilige Abschreibung aller ${afaItems.length} Wirtschaftsgüter (AfA + GWG) im Jahr ${selectedYear}. Dieser Betrag ist in der EÜR als Betriebsausgabe absetzbar.`} />
       );
     }
@@ -501,7 +501,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Stille Reserven"
           value={fmtCurrency(stilleReserven, privacyMode)}
-          icon={<Layers className="h-4 w-4 text-violet-500" />}
+          icon={<Layers className="h-4 w-4 text-primary" />}
           tooltip={`Summe der Restbuchwerte aller nicht vollständig abgeschriebenen Anlagegüter (Ende ${selectedYear}). Das ist dein „unsichtbares Kapital" – Wirtschaftsgüter, die bilanziell noch Wert haben, aber im täglichen Cash nicht sichtbar sind. Formel: Anschaffungskosten − kumulierte AfA aller Vorjahre.`} />
       );
     case 'kpi-kundenkonzentration': {
@@ -509,7 +509,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
         return (
           <KPICard loading={loading} title="Kunden-Konzentration"
             value="–"
-            icon={<Users className="h-4 w-4 text-blue-500" />}
+            icon={<Users className="h-4 w-4 text-primary" />}
             tooltip="Anteil des umsatzstärksten Kunden an den Gesamteinnahmen. Ein hoher Wert (>50%) ist ein Klumpenrisiko." />
         );
       }
@@ -517,10 +517,10 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title="Kunden-Konzentration"
           value={privacyMode ? '••••' : `${topKunde.anteil.toFixed(1)} %`}
-          icon={<Users className={`h-4 w-4 ${isRisk ? 'text-red-500' : 'text-blue-500'}`} />}
+          icon={<Users className={`h-4 w-4 ${isRisk ? 'text-destructive' : 'text-primary'}`} />}
           tooltip={privacyMode
             ? 'Kunden-Konzentration (Privacy Mode aktiv)'
-            : `Top-Kunde: ${topKunde.partner} · ${fmtCurrency(topKunde.betrag, false)} (${topKunde.anteil.toFixed(1)} % der Einnahmen)${isRisk ? ' ⚠️ Klumpenrisiko: Mehr als die Hälfte deiner Einnahmen kommt von einem Kunden.' : ''}`
+            : `Top-Kunde: ${topKunde.partner} · ${fmtCurrency(topKunde.betrag, false)} (${topKunde.anteil.toFixed(1)} % der Einnahmen)${isRisk ? ' Klumpenrisiko: Mehr als die Hälfte deiner Einnahmen kommt von einem Kunden.' : ''}`
           }
           onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=einnahme`)} />
       );
@@ -531,7 +531,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
           value={fmtCurrency(mrc, privacyMode)}
           rawValue={privacyMode ? undefined : mrc}
           formatValue={privacyMode ? undefined : (v) => fmtCurrency(v, false)}
-          icon={<RefreshCw className="h-4 w-4 text-cyan-500" />}
+          icon={<RefreshCw className="h-4 w-4 text-primary" />}
           tooltip="Monatlich wiederkehrende Ausgaben – erkannt durch den Muster-Algorithmus (monatliche Intervalle, mind. 2 Buchungen). Zeigt, wie viel jeden Monat fix rausgeht, ohne dass du etwas tust." />
       );
 
@@ -540,7 +540,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title={`Dienstfahrten ${selectedYear}`}
           value={`${fahrtKmDienst.toFixed(0)} km`}
-          icon={<Car className="h-4 w-4 text-blue-500" />}
+          icon={<Car className="h-4 w-4 text-primary" />}
           tooltip={`Gesamte Dienstkilometer im Jahr ${selectedYear} laut Fahrtenbuch. Privatfahrten: ${fahrtKmPrivat.toFixed(0)} km. Gesamtkilometer: ${fahrtKmGesamt.toFixed(0)} km.`}
           onClick={() => navigate('/fahrtenbuch')} />
       );
@@ -548,7 +548,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title={`km-Pauschale ${selectedYear}`}
           value={fmtCurrency(fahrtAbsetzbar, privacyMode)}
-          icon={<Car className="h-4 w-4 text-green-600" />}
+          icon={<Car className="h-4 w-4 text-positive" />}
           tooltip={`Steuerlich absetzbarer Betrag aus Dienstfahrten: ${fahrtKmDienst.toFixed(0)} km × ${kmPauschale.toFixed(2).replace('.', ',')} €/km = ${fmtCurrency(fahrtAbsetzbar, false)}. Der Betrag fließt in den steuerlichen Gewinn ein – es sei denn, das Fahrzeug steht laut Einstellungen im Betriebsvermögen; dann zählen die tatsächlichen Kosten und die Pauschale entfällt.`}
           onClick={() => navigate('/fahrtenbuch')} />
       );
@@ -557,7 +557,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title={`Dienstfahrten ${thisMonthLabel}`}
           value={`${fahrtKmDienstMonat.toFixed(0)} km`}
-          icon={<Car className="h-4 w-4 text-blue-400" />}
+          icon={<Car className="h-4 w-4 text-primary" />}
           tooltip={`Dienstkilometer im gewählten Monat (${thisMonthLabel}). Privatfahrten: ${fahrtKmPrivatMonat.toFixed(0)} km. Gesamt: ${fahrtKmGesamtMonat.toFixed(0)} km. Einträge: ${fahrtAnzahlMonat}.`}
           onClick={() => navigate('/fahrtenbuch')} />
       );
@@ -567,7 +567,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <KPICard loading={loading} title={`km-Pauschale ${thisMonthLabel}`}
           value={fmtCurrency(fahrtAbsetzbarMonat, privacyMode)}
-          icon={<Car className="h-4 w-4 text-green-500" />}
+          icon={<Car className="h-4 w-4 text-positive" />}
           tooltip={`Steuerlich absetzbarer Betrag aus Dienstfahrten im Monat ${thisMonthLabel}: ${fahrtKmDienstMonat.toFixed(0)} km × ${kmPauschale.toFixed(2).replace('.', ',')} €/km = ${fmtCurrency(fahrtAbsetzbarMonat, false)}.`}
           onClick={() => navigate('/fahrtenbuch')} />
       );
@@ -585,7 +585,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
       return (
         <div className="rounded-xl border bg-card p-5 shadow-sm h-full flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Car className="h-4 w-4 text-blue-500" />
+            <Car className="h-4 w-4 text-primary" />
             <span className="font-semibold text-sm">Fahrtenbuch {selectedYear}</span>
           </div>
           {loading ? (
@@ -612,7 +612,7 @@ function DashboardElementInner({ type, settingsOpen, onSettingsClose }: Dashboar
                 <span className="text-muted-foreground">Gesamt km</span>
                 <span className="font-medium">{fahrtKmGesamt.toFixed(0)} km</span>
               </div>
-              <div className="flex justify-between text-green-700 dark:text-green-400 font-semibold border-t pt-2">
+              <div className="flex justify-between text-positive font-semibold border-t pt-2">
                 <span>Absetzbar (EÜR)</span>
                 <span>{fmtCurrency(fahrtAbsetzbar, privacyMode)}</span>
               </div>

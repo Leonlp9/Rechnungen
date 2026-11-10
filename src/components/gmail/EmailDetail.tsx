@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { alsText, entschaerfeMailHtml } from '@/lib/sicheresHtml';
 import { useGmailStore, selectActiveAccount } from '@/store/gmailStore';
 import { fetchEmailDetail, fetchAttachmentData, getValidToken } from '@/lib/gmail';
 import { imapFetchEmailDetail } from '@/lib/imap';
@@ -139,7 +140,12 @@ export function EmailDetail({ onReply: _onReply }: { onReply?: () => void }) {
     const toastId = toast.loading('E-Mail wird als PDF erstellt…');
     try {
       // Build a full HTML document that looks like the email
-      const html = selectedEmail.bodyHtml || `<pre style="font-family:sans-serif;white-space:pre-wrap">${selectedEmail.bodyText || selectedEmail.snippet}</pre>`;
+      // Der Inhalt einer Mail ist fremd. Er wird entschärft, bevor er in die
+      // Seite kommt – vorher reichte ein `<img onerror=…>` in einer Mail, um
+      // beim Klick auf „Als PDF" Code im Fenster der App auszuführen.
+      const html = selectedEmail.bodyHtml
+        ? entschaerfeMailHtml(selectedEmail.bodyHtml)
+        : `<pre style="font-family:sans-serif;white-space:pre-wrap">${alsText(selectedEmail.bodyText || selectedEmail.snippet)}</pre>`;
 
       // Create an off-screen container isolated from the app's CSS variables
       const container = document.createElement('div');
@@ -158,8 +164,8 @@ export function EmailDetail({ onReply: _onReply }: { onReply?: () => void }) {
       // Header + body – NO <style> tag here (would affect global DOM)
       container.innerHTML = `
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e5e7eb;color:#111827;background:#ffffff">
-          <h1 style="margin:0 0 8px;font-size:18px;font-weight:700;color:#111827;font-family:Arial,sans-serif">${selectedEmail.subject || '(kein Betreff)'}</h1>
-          <p style="margin:2px 0;font-size:12px;color:#6b7280;font-family:Arial,sans-serif"><strong>Von:</strong> ${selectedEmail.from}</p>
+          <h1 style="margin:0 0 8px;font-size:18px;font-weight:700;color:#111827;font-family:Arial,sans-serif">${alsText(selectedEmail.subject) || '(kein Betreff)'}</h1>
+          <p style="margin:2px 0;font-size:12px;color:#6b7280;font-family:Arial,sans-serif"><strong>Von:</strong> ${alsText(selectedEmail.from)}</p>
           <p style="margin:2px 0;font-size:12px;color:#6b7280;font-family:Arial,sans-serif"><strong>Datum:</strong> ${formatFull(selectedEmail.date)}</p>
         </div>
         <div style="color:#111827;font-family:Arial,sans-serif">${html}</div>

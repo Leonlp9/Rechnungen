@@ -28,8 +28,8 @@ const INTERVAL_LABELS = {
 };
 
 export function confidenceBadge(c: number) {
-  if (c >= 0.7) return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 text-xs">Hoch</Badge>;
-  if (c >= 0.4) return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs">Mittel</Badge>;
+  if (c >= 0.7) return <Badge className="bg-green-100 text-positive dark:bg-green-900 text-xs">Hoch</Badge>;
+  if (c >= 0.4) return <Badge className="bg-yellow-100 text-warning dark:bg-yellow-900 text-xs">Mittel</Badge>;
   return <Badge className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-xs">Niedrig</Badge>;
 }
 
@@ -115,11 +115,11 @@ export function ForecastList({ invoices, privacyMode, loading, selectedMonth, se
           </CardTitle>
           {forecasts.length > 0 && (
             <div className="flex gap-3 text-sm">
-              <span className="text-green-600 font-medium flex items-center gap-1">
+              <span className="text-positive font-medium flex items-center gap-1">
                 <TrendingUp className="h-3 w-3" />
                 +{fmtCurrency(totalEin, privacyMode ?? false)}
               </span>
-              <span className="text-red-600 font-medium flex items-center gap-1">
+              <span className="text-destructive font-medium flex items-center gap-1">
                 <TrendingDown className="h-3 w-3" />
                 −{fmtCurrency(totalAus, privacyMode ?? false)}
               </span>
@@ -159,7 +159,7 @@ export function ForecastList({ invoices, privacyMode, loading, selectedMonth, se
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-2">
                 {confidenceBadge(f.pattern.confidence)}
-                <span className={`font-semibold ${f.pattern.type === 'einnahme' ? 'text-green-600' : 'text-red-600'}`}>
+                <span className={`font-semibold ${f.pattern.type === 'einnahme' ? 'text-positive' : 'text-destructive'}`}>
                   {f.pattern.type === 'einnahme' ? '+' : '−'}
                   {fmtCurrency(f.expectedBrutto, privacyMode ?? false)}
                 </span>

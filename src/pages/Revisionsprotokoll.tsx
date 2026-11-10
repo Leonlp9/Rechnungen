@@ -29,12 +29,12 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ACTION_COLORS: Record<string, string> = {
-  created: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  updated: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  deleted: 'bg-red-500/10 text-red-700 dark:text-red-400',
-  locked: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  storno: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-  restored: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+  created: 'bg-positive/10 text-positive',
+  updated: 'bg-primary/10 text-primary',
+  deleted: 'bg-destructive/10 text-destructive',
+  locked: 'bg-warning/10 text-warning',
+  storno: 'bg-warning/10 text-warning',
+  restored: 'bg-primary/10 text-primary',
 };
 
 export default function RevisionsprotokollPage() {
@@ -80,9 +80,9 @@ export default function RevisionsprotokollPage() {
       setIntegrityBroken(result.brokenEntries);
       setIntegrityTotal(result.total);
       if (result.ok) {
-        toast.success(`✅ Audit-Trail integer – alle ${result.total} Einträge bestätigt`);
+        toast.success(`Audit-Trail integer – alle ${result.total} Einträge bestätigt`);
       } else {
-        toast.error(`❌ ${result.brokenEntries} von ${result.total} Einträgen beschädigt`);
+        toast.error(`${result.brokenEntries} von ${result.total} Einträgen beschädigt`);
       }
     } catch (e) {
       toast.error('Integritätsprüfung fehlgeschlagen: ' + String(e));
@@ -141,7 +141,7 @@ export default function RevisionsprotokollPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Revisionsprotokoll"
+          title="Änderungsprotokoll"
           subtitle="GoBD-Audit-Trail aller Buchungsänderungen"
           actions={
             <Button
@@ -169,7 +169,7 @@ export default function RevisionsprotokollPage() {
                   ? 'Alle Einträge sind integer'
                   : integrityStatus === 'broken'
                     ? `${integrityBroken} von ${integrityTotal} beschädigt`
-                    : 'Integrität prüfen'
+                    : 'Auf Veränderungen prüfen'
             }
             hint={integrityStatus === 'unknown' ? 'SHA-256-Verkettung nachrechnen' : `${integrityTotal} Einträge geprüft`}
             noChevron
@@ -226,13 +226,10 @@ export default function RevisionsprotokollPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ScrollText className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Revisionsprotokoll</h1>
-            <p className="text-sm text-muted-foreground">GoBD-konformes Audit-Log aller Buchungsänderungen</p>
-          </div>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold">Änderungsprotokoll</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">Hält fest, wann ein Beleg angelegt, geändert, festgeschrieben oder storniert wurde.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={loadEntries} disabled={loading}>
@@ -241,30 +238,30 @@ export default function RevisionsprotokollPage() {
           </Button>
           <Button variant="outline" size="sm" onClick={handleExportCsv}>
             <Download className="mr-2 h-4 w-4" />
-            CSV-Export
+            Als CSV speichern
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handleIntegrityCheck}
             disabled={integrityChecking}
-            className={integrityStatus === 'ok' ? 'border-green-400 text-green-600' : integrityStatus === 'broken' ? 'border-destructive text-destructive' : ''}
+            className={integrityStatus === 'ok' ? 'border-green-400 text-positive' : integrityStatus === 'broken' ? 'border-destructive text-destructive' : ''}
           >
             {integrityStatus === 'ok' ? (
-              <ShieldCheck className="mr-2 h-4 w-4 text-green-500" />
+              <ShieldCheck className="mr-2 h-4 w-4 text-positive" />
             ) : integrityStatus === 'broken' ? (
               <ShieldAlert className="mr-2 h-4 w-4 text-destructive" />
             ) : (
-              '🔒 '
+              <ShieldCheck className="mr-2 h-4 w-4" />
             )}
-            {integrityChecking ? 'Prüfe…' : integrityStatus === 'ok' ? 'Integer ✓' : integrityStatus === 'broken' ? `${integrityBroken} Fehler` : 'Integrität prüfen'}
+            {integrityChecking ? 'Prüfe…' : integrityStatus === 'ok' ? 'Unverändert' : integrityStatus === 'broken' ? `${integrityBroken} Fehler` : 'Auf Veränderungen prüfen'}
           </Button>
         </div>
       </div>
 
       {/* Integritäts-Banner */}
       {integrityStatus === 'ok' && (
-        <div className="rounded-lg border border-green-500/30 bg-green-500/5 px-4 py-2.5 text-sm text-green-700 dark:text-green-400 flex items-center gap-2">
+        <div className="rounded-lg border border-positive/30 bg-positive/5 px-4 py-2.5 text-sm text-positive flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0" />
           Alle {integrityTotal} Audit-Log-Einträge sind integer. SHA-256-Verkettung bestätigt – GoBD-konform.
         </div>
@@ -386,7 +383,7 @@ export default function RevisionsprotokollPage() {
                         {new Date(entry.timestamp).toLocaleString('de-DE')}
                       </TableCell>
                       <TableCell>
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${ACTION_COLORS[entry.action] ?? 'bg-muted text-muted-foreground'}`}>
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${ACTION_COLORS[entry.action] ?? 'bg-muted text-muted-foreground'}`}>
                           {ACTION_LABELS[entry.action] ?? entry.action}
                         </span>
                       </TableCell>
@@ -400,10 +397,10 @@ export default function RevisionsprotokollPage() {
                         </button>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
-                      <TableCell className="max-w-[130px] truncate text-red-600/80 dark:text-red-400/80 font-mono text-[11px]" title={entry.old_value ?? ''}>
+                      <TableCell className="max-w-[130px] truncate text-red-600/80 font-mono text-[11px]" title={entry.old_value ?? ''}>
                         {entry.old_value ?? '–'}
                       </TableCell>
-                      <TableCell className="max-w-[130px] truncate text-green-600/80 dark:text-green-400/80 font-mono text-[11px]" title={entry.new_value ?? ''}>
+                      <TableCell className="max-w-[130px] truncate text-green-600/80 font-mono text-[11px]" title={entry.new_value ?? ''}>
                         {entry.new_value ?? '–'}
                       </TableCell>
                       <TableCell className="text-muted-foreground max-w-[150px] truncate" title={entry.user_note ?? ''}>
@@ -411,11 +408,11 @@ export default function RevisionsprotokollPage() {
                       </TableCell>
                       <TableCell>
                         {entry.entry_hash ? (
-                          <Badge variant="outline" className="text-[9px] px-1 py-0 font-mono text-green-600 border-green-400/40" title={`Hash: ${entry.entry_hash}`}>
+                          <Badge variant="outline" className="text-[11px] px-1 py-0 font-mono text-positive border-positive/40" title={`Hash: ${entry.entry_hash}`}>
                             ✓ Hash
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">
+                          <Badge variant="outline" className="text-[11px] px-1 py-0 text-muted-foreground">
                             alt
                           </Badge>
                         )}

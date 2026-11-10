@@ -16,7 +16,8 @@ import { CATEGORY_LABELS, TYPE_LABELS, CATEGORIES, INVOICE_TYPES } from '@/types
 import type { Invoice, Category, InvoiceType } from '@/types';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ArrowUpDown, ArrowUp, ArrowDown, X, ChevronLeft, ChevronRight, ChevronDown, Download, CheckSquare } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, X, ChevronLeft, ChevronRight, ChevronDown, Download, CheckSquare, Lock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { useAppStore } from '@/store';
 import { cn, fmtCurrency, saveCsvFile } from '@/lib/utils';
 import { InvoiceContextMenu } from './InvoiceContextMenu';
@@ -183,10 +184,16 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
     const active = sortKey === field;
     const Icon = active ? (sortDir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
     return (
-      <TableHead className={`cursor-pointer select-none ${className ?? ''}`} onClick={() => toggleSort(field)}>
+      <TableHead
+        className={cn('group cursor-pointer select-none hover:text-foreground', active && 'text-foreground', className)}
+        onClick={() => toggleSort(field)}
+        aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
+      >
         <div className="flex items-center gap-1">
           {label}
-          <Icon className={`h-3 w-3 ${active ? 'text-foreground' : 'text-muted-foreground'}`} />
+          {/* Der Pfeil erscheint nur an der sortierten Spalte – und beim
+              Überfahren, damit man sieht, dass sich sortieren lässt. */}
+          <Icon className={cn('h-3 w-3', active ? 'text-foreground' : 'opacity-0 group-hover:opacity-60')} />
           {tooltip && (
             <span onClick={(e) => e.stopPropagation()}>
               <InfoTooltip text={tooltip} side="top" />
@@ -317,7 +324,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
               {activeFilterCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
                   {activeFilterCount}
                 </span>
               )}
@@ -326,12 +333,12 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
         </div>
       )}
 
-      {showSearch && !isMobile && (
+      {showSearch && !isMobile && !showFilters && (
         <Input
-          placeholder="Suche nach Beschreibung, Partner oder Notiz..."
+          placeholder="Belege durchsuchen"
           value={search}
           onChange={(e) => { setParam('q', e.target.value || null); }}
-          className="w-full md:max-w-md"
+          className="w-full md:max-w-sm"
         />
       )}
 
@@ -435,12 +442,20 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           </ResponsiveModal>
         ) : (
         <div className="flex flex-wrap items-center gap-2">
+          {showSearch && (
+            <Input
+              placeholder="Belege durchsuchen"
+              value={search}
+              onChange={(e) => { setParam('q', e.target.value || null); }}
+              className="w-64"
+            />
+          )}
           {/* Jahr Dropdown */}
           {showYearFilter && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant={filterYears.length > 0 ? 'default' : 'outline'} className="gap-1">
-                  {yearLabel} <ChevronDown className="h-3 w-3" />
+                <Button variant="outline" data-active={filterYears.length > 0 || undefined} className={FILTER_BUTTON}>
+                  {yearLabel} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
@@ -474,8 +489,8 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           {showYearFilter && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant={filterMonth !== null ? 'default' : 'outline'} className="gap-1">
-                  {monthLabel} <ChevronDown className="h-3 w-3" />
+                <Button variant="outline" data-active={filterMonth !== null || undefined} className={FILTER_BUTTON}>
+                  {monthLabel} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
@@ -503,8 +518,8 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           {/* Kategorie Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant={filterCategories.length > 0 ? 'default' : 'outline'} className="gap-1">
-                {catLabel} <ChevronDown className="h-3 w-3" />
+              <Button variant="outline" data-active={filterCategories.length > 0 || undefined} className={FILTER_BUTTON}>
+                {catLabel} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-72 w-64 overflow-y-auto">
@@ -524,8 +539,8 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           {/* Typ Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant={filterTypes.length > 0 ? 'default' : 'outline'} className="gap-1">
-                {typeLabel} <ChevronDown className="h-3 w-3" />
+              <Button variant="outline" data-active={filterTypes.length > 0 || undefined} className={FILTER_BUTTON}>
+                {typeLabel} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -543,8 +558,8 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           </DropdownMenu>
 
           {hasFilters && (
-            <Button size="sm" variant="ghost" onClick={resetFilters}>
-              <X className="mr-1 h-3 w-3" /> Filter zurücksetzen
+            <Button variant="ghost" onClick={resetFilters} className="text-muted-foreground">
+              <X className="h-3.5 w-3.5" /> Zurücksetzen
             </Button>
           )}
 
@@ -578,7 +593,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           onOpen={(id) => navigate(`/invoices/${id}`)}
         />
       ) : (
-      <div className="rounded-xl border shadow-sm">
+      <div className="overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -594,23 +609,22 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
               <SortHeader label="Partner" field="partner" />
               <TableHead className="hidden md:table-cell">Beschreibung</TableHead>
               <SortHeader label="Kategorie" field="category" className="hidden md:table-cell" tooltip="Steuerliche Kategorie des Belegs (z. B. Honorar, Software/Abos, Bürobedarf)" />
-              <SortHeader label="Brutto" field="brutto" tooltip="Gesamtbetrag inkl. Umsatzsteuer (Netto + USt). Relevant für die Kleinunternehmergrenze." />
-              <SortHeader label="Typ" field="type" className="hidden md:table-cell" tooltip="Einnahme = Geld erhalten · Ausgabe = Geld bezahlt · Info = neutraler Vermerk" />
-              <TableHead className="w-[100px] hidden md:table-cell" title="GoBD-Status: Entwurf / Festgeschrieben / Storno">Status</TableHead>
+              <SortHeader label="Betrag" field="brutto" className="text-right [&>div]:justify-end" tooltip="Bruttobetrag in Euro. Plus = Einnahme, Minus = Ausgabe." />
+              <TableHead className="hidden w-[92px] md:table-cell" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginated.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                  Keine Rechnungen gefunden.
+                <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
+                  {hasFilters || search ? 'Kein Beleg passt zu Suche und Filter.' : 'Noch keine Belege.'}
                 </TableCell>
               </TableRow>
             ) : (
               paginated.map((inv) => (
                 <TableRow
                   key={inv.id}
-                  className="cursor-pointer hover:bg-muted/50"
+                  className="cursor-pointer"
                   data-selected={selectedIds.has(inv.id)}
                   onClick={(e) => {
                     // Checkbox-Klick nicht doppelt verarbeiten
@@ -626,8 +640,8 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
                       aria-label={`${inv.description} auswählen`}
                     />
                   </TableCell>
-                  <TableCell>{format(new Date(inv.date), 'dd.MM.yyyy', { locale: de })}</TableCell>
-                  <TableCell>
+                  <TableCell className="text-muted-foreground">{format(new Date(inv.date), 'dd.MM.yyyy', { locale: de })}</TableCell>
+                  <TableCell className="font-medium">
                     {customerNames.has(inv.partner.trim().toLowerCase()) ? (
                       <button
                         type="button"
@@ -641,47 +655,34 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
                       <span>{inv.partner}</span>
                     )}
                   </TableCell>
-                  <TableCell className="max-w-[200px] truncate hidden md:table-cell">{inv.description}</TableCell>
-                  <TableCell className="hidden md:table-cell">{CATEGORY_LABELS[inv.category]}</TableCell>
-                  <TableCell className={inv.type === 'einnahme' ? 'text-green-600' : inv.type === 'ausgabe' ? 'text-red-600' : ''}>
-                    <div>{fmtCurrency(inv.brutto, privacyMode)}</div>
+                  <TableCell className="hidden max-w-[280px] truncate md:table-cell">{inv.description}</TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">{CATEGORY_LABELS[inv.category]}</TableCell>
+                  <TableCell className={cn('text-right', amountClass(inv.type))}>
+                    <div className="font-medium">{amountSign(inv.type)}{fmtCurrency(inv.brutto, privacyMode)}</div>
                     {normalizeCurrency(inv.currency) !== 'EUR' && (
                       <div
-                        className="text-[11px] text-muted-foreground"
-                        title={`Belegbetrag in ${normalizeCurrency(inv.currency)} – umgerechnet mit dem EZB-Kurs vom Belegdatum`}
+                        className="text-xs text-muted-foreground"
+                        title={`Betrag auf dem Beleg in ${normalizeCurrency(inv.currency)} – umgerechnet mit dem EZB-Kurs vom Belegdatum`}
                       >
-                        Beleg: {privacyMode ? '••••' : fmtOriginal(inv.brutto_original ?? inv.brutto, normalizeCurrency(inv.currency))}
+                        {privacyMode ? '••••' : fmtOriginal(inv.brutto_original ?? inv.brutto, normalizeCurrency(inv.currency))}
                       </div>
                     )}
                     {inv.fee > 0 && (
-                      <div className="text-[11px] text-muted-foreground">
-                        Ausgezahlt: {fmtCurrency(inv.brutto - inv.fee, privacyMode)}
+                      <div className="text-xs text-muted-foreground">
+                        ausgezahlt {fmtCurrency(inv.brutto - inv.fee, privacyMode)}
                       </div>
                     )}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
-                      inv.type === 'einnahme' ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' :
-                      inv.type === 'ausgabe' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300' :
-                      'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-                    }`}>
-                      {TYPE_LABELS[inv.type]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
+                    {/* Nur zeigen, was vom Normalfall abweicht. „Entwurf" stand
+                        früher in fast jeder Zeile und sagte damit nichts. */}
                     {inv.storno_of ? (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-300/30" title={`Stornobuchung zu ${inv.storno_of}`}>
-                        ↩ Storno
-                      </span>
+                      <Badge variant="outline" title={`Storno zu ${inv.storno_of}`}>Storno</Badge>
                     ) : inv.is_locked ? (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-300/30" title="Festgeschrieben – GoBD-konform">
-                        🔒 Fest
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-muted text-muted-foreground border border-border/50">
-                        Entwurf
-                      </span>
-                    )}
+                      <Badge variant="secondary" title="Festgeschrieben – lässt sich nicht mehr ändern">
+                        <Lock /> Fest
+                      </Badge>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))
@@ -694,7 +695,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
       {/* Pagination */}
       <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground flex-wrap">
         <div className="hidden md:flex items-center gap-2">
-          <span>Zeilen pro Seite:</span>
+          <span>Zeilen pro Seite</span>
           <Select value={String(pageSize)} onValueChange={(v) => { setParam('size', v); }}>
             <SelectTrigger className="h-8 w-20"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -706,7 +707,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
         </div>
 
         <span>
-          {filtered.length === 0 ? '0 Einträge' : `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} von ${filtered.length}`}
+          {filtered.length === 0 ? 'Keine Belege' : `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} von ${filtered.length}`}
         </span>
 
         <div className="flex items-center gap-1">
@@ -716,7 +717,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           <Button variant="outline" size="icon" className="h-8 w-8" disabled={safePage <= 1} onClick={() => setParam('page', String(safePage - 1))}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="px-2">Seite {safePage} / {totalPages}</span>
+          <span className="px-2">Seite {safePage} von {totalPages}</span>
           <Button variant="outline" size="icon" className="h-8 w-8" disabled={safePage >= totalPages} onClick={() => setParam('page', String(safePage + 1))}>
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -738,6 +739,23 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
   );
 }
 
+/** Filterknopf: neutral, solange nichts gewählt ist; getönt, sobald er filtert. */
+const FILTER_BUTTON =
+  'gap-1.5 font-normal data-[active]:border-primary/40 data-[active]:bg-primary/8 data-[active]:font-medium data-[active]:text-primary';
+
+/**
+ * Betrag mit Vorzeichen. Einnahmen sind grün und tragen ein Plus, Ausgaben
+ * stehen in der normalen Textfarbe mit Minus – Rot bleibt Fehlern vorbehalten.
+ * Eine Liste, in der neun von zehn Zeilen rot sind, liest sich wie eine
+ * Fehlermeldung.
+ */
+function amountClass(type: Invoice['type']): string {
+  return type === 'einnahme' ? 'text-positive' : type === 'info' ? 'text-muted-foreground' : '';
+}
+function amountSign(type: Invoice['type']): string {
+  return type === 'einnahme' ? '+' : type === 'ausgabe' ? '−' : '';
+}
+
 // ─── Mobile: Kartenliste statt Tabelle ───────────────────────────────────────
 //
 // Auf dem Handy ist eine 8-spaltige Tabelle unbrauchbar. Jede Rechnung wird
@@ -756,77 +774,50 @@ function MobileInvoiceList({
 }) {
   if (invoices.length === 0) {
     return (
-      <div className="rounded-xl border py-10 text-center text-sm text-muted-foreground">
-        Keine Rechnungen gefunden.
+      <div className="rounded-xl bg-card py-12 text-center text-[15px] text-muted-foreground">
+        Kein Beleg gefunden.
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {invoices.map((inv) => (
+    <div data-list-group className="overflow-hidden rounded-xl bg-card">
+      {invoices.map((inv, index) => (
         <button
           key={inv.id}
           onClick={() => onOpen(inv.id)}
-          className="flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-left shadow-sm transition-colors active:bg-muted/60"
+          className="flex w-full items-stretch text-left transition-colors active:bg-accent"
         >
-          {/* Farbstreifen für den Typ */}
-          <span
+          <div
             className={cn(
-              'mt-0.5 h-10 w-1 shrink-0 rounded-full',
-              inv.type === 'einnahme' ? 'bg-green-500' : inv.type === 'ausgabe' ? 'bg-red-500' : 'bg-muted-foreground/40',
+              'ml-4 min-w-0 flex-1 py-3 pr-4',
+              index < invoices.length - 1 && 'border-b border-border',
             )}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                {inv.partner || '(kein Partner)'}
-                {customerNames.has(inv.partner.trim().toLowerCase()) && (
-                  <span className="ml-1 text-[10px] font-normal text-primary">· Kunde</span>
-                )}
+          >
+            <div className="flex items-baseline gap-3">
+              <span className="min-w-0 flex-1 truncate text-[16px] leading-tight font-medium">
+                {inv.partner || 'Ohne Namen'}
               </span>
-              <span
-                className={cn(
-                  'shrink-0 text-sm font-semibold tabular-nums',
-                  inv.type === 'einnahme' ? 'text-green-600' : inv.type === 'ausgabe' ? 'text-red-600' : '',
-                )}
-              >
-                {inv.type === 'ausgabe' ? '−' : inv.type === 'einnahme' ? '+' : ''}
-                {fmtCurrency(inv.brutto, privacyMode)}
+              <span data-numeric className={cn('shrink-0 text-[16px] leading-tight font-medium', amountClass(inv.type))}>
+                {amountSign(inv.type)}{fmtCurrency(inv.brutto, privacyMode)}
               </span>
             </div>
 
             {inv.description && (
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">{inv.description}</p>
+              <p className="mt-1 truncate text-[14px] leading-snug text-muted-foreground">{inv.description}</p>
             )}
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-              <span>{format(new Date(inv.date), 'dd.MM.yyyy', { locale: de })}</span>
-              {CATEGORY_LABELS[inv.category] && (
-                <>
-                  <span>·</span>
-                  <span className="truncate">{CATEGORY_LABELS[inv.category]}</span>
-                </>
-              )}
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground">
+              <span>{format(new Date(inv.date), 'd. MMM yyyy', { locale: de })}</span>
+              {CATEGORY_LABELS[inv.category] && <span className="truncate">· {CATEGORY_LABELS[inv.category]}</span>}
+              {customerNames.has(inv.partner.trim().toLowerCase()) && <span>· Kunde</span>}
               {normalizeCurrency(inv.currency) !== 'EUR' && (
-                <span className="rounded-full border border-border bg-muted px-1.5 py-0.5 font-medium">
-                  {privacyMode ? normalizeCurrency(inv.currency) : fmtOriginal(inv.brutto_original ?? inv.brutto, normalizeCurrency(inv.currency))}
+                <span>
+                  · {privacyMode ? normalizeCurrency(inv.currency) : fmtOriginal(inv.brutto_original ?? inv.brutto, normalizeCurrency(inv.currency))}
                 </span>
               )}
-              {inv.fee > 0 && (
-                <span className="text-muted-foreground/80">
-                  · ausgezahlt {fmtCurrency(inv.brutto - inv.fee, privacyMode)}
-                </span>
-              )}
-              {inv.storno_of ? (
-                <span className="rounded-full border border-orange-300/30 bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-700 dark:text-orange-400">
-                  ↩ Storno
-                </span>
-              ) : inv.is_locked ? (
-                <span className="rounded-full border border-blue-300/30 bg-blue-500/10 px-1.5 py-0.5 font-medium text-blue-700 dark:text-blue-400">
-                  🔒 Fest
-                </span>
-              ) : null}
+              {inv.fee > 0 && <span>· ausgezahlt {fmtCurrency(inv.brutto - inv.fee, privacyMode)}</span>}
+              {inv.storno_of ? <span>· Storno</span> : inv.is_locked ? <span>· Fest</span> : null}
             </div>
           </div>
         </button>

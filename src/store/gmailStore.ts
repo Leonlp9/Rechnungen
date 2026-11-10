@@ -64,7 +64,17 @@ export const useGmailStore = create<GmailState>()(
       isFetchingDetail: false,
       detailAccountEmail: null,
 
-      addOrUpdateAccount: (account) =>
+      addOrUpdateAccount: (account) => {
+        // Das Passwort eines IMAP-Kontos gehört in den Schlüsselbund des
+        // Systems – im Speicher der Oberfläche wird es bewusst nicht abgelegt.
+        // Vorher wurde es nirgends gespeichert: Nach dem Neustart war das
+        // Konto noch da, aber ohne Passwort.
+        if (account.type === 'imap' && account.imapConfig?.password) {
+          const passwort = account.imapConfig.password;
+          void import('@/lib/keyring')
+            .then(({ keyringSave }) => keyringSave(`imap_password_${account.email}`, passwort))
+            .catch(() => { /* ohne Schlüsselbund bleibt es bei dieser Sitzung */ });
+        }
         set((s) => {
           const idx = s.accounts.findIndex((a) => a.email === account.email);
           if (idx >= 0) {
@@ -74,9 +84,13 @@ export const useGmailStore = create<GmailState>()(
             return { accounts, activeIndex: idx };
           }
           return { accounts: [...s.accounts, { ...account, readEmailIds: [] }], activeIndex: s.accounts.length };
-        }),
+        });
+      },
 
-      removeAccount: (email) =>
+      removeAccount: (email) => {
+        void import('@/lib/keyring')
+          .then(({ keyringDelete }) => keyringDelete(`imap_password_${email}`))
+          .catch(() => { /* nichts gespeichert */ });
         set((s) => {
           const accounts = s.accounts.filter((a) => a.email !== email);
           return {
@@ -84,7 +98,8 @@ export const useGmailStore = create<GmailState>()(
             activeIndex: Math.min(s.activeIndex, Math.max(0, accounts.length - 1)),
             selectedEmail: null,
           };
-        }),
+        });
+      },
 
       setActiveIndex: (activeIndex) => set({ activeIndex, selectedEmail: null }),
 
@@ -154,6 +169,8 @@ export const useGmailStore = create<GmailState>()(
         const updated = await Promise.all(
           accounts.map(async (acc) => {
             if (acc.type !== 'imap' || !acc.imapConfig) return acc;
+            // Ein Passwort, das in dieser Sitzung eingegeben wurde, bleibt.
+            if (acc.imapConfig.password) return acc;
             const password = await keyringLoad(`imap_password_${acc.email}`).catch(() => null);
             return {
               ...acc,
@@ -169,12 +186,11 @@ export const useGmailStore = create<GmailState>()(
         if (acc.imapConfig?.password) {
           await keyringSave(`imap_password_${acc.email}`, acc.imapConfig.password);
         }
-        const safeAcc = {
-          ...acc,
-          imapConfig: acc.imapConfig ? { ...acc.imapConfig, password: '' } : undefined,
-        };
+        // Im Arbeitsspeicher bleibt das Passwort stehen (sonst könnte das Konto
+        // bis zum Neustart nichts mehr abrufen); `partialize` unten lässt es
+        // beim Ablegen im Speicher der Oberfläche weg.
         set((s) => ({
-          accounts: [...s.accounts.filter((a) => a.email !== acc.email), safeAcc],
+          accounts: [...s.accounts.filter((a) => a.email !== acc.email), acc],
         }));
       },
     }),
@@ -198,6 +214,12 @@ export const useGmailStore = create<GmailState>()(
           })),
         activeIndex: state.activeIndex,
       }),
+      // Nach dem Start die Passwörter der IMAP-Konten aus dem Schlüsselbund
+      // nachladen. Verzögert, weil der Speicher synchron gelesen wird und der
+      // Store in diesem Moment noch nicht fertig angelegt ist.
+      onRehydrateStorage: () => () => {
+        setTimeout(() => { void useGmailStore.getState().loadImapPasswords().catch(() => {}); }, 0);
+      },
     }
   )
 );

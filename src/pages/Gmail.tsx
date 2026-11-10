@@ -183,7 +183,7 @@ export default function GmailPage() {
                 {isAllMode ? 'Alle Postfächer' : (activeAccount?.email ?? '–')}
               </span>
               {!isAllMode && activeAccount && (
-                <span className="shrink-0 text-[10px] text-muted-foreground bg-muted rounded px-1">
+                <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1">
                   {accountTypeLabel(activeAccount.type)}
                 </span>
               )}
@@ -217,7 +217,7 @@ export default function GmailPage() {
                     ? <Check className="h-3 w-3 shrink-0 text-primary" />
                     : <span className="w-3" />}
                   <span className="truncate text-sm">{acc.email}</span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground bg-muted rounded px-1">
+                  <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1">
                     {accountTypeLabel(acc.type)}
                   </span>
                 </div>
@@ -273,7 +273,7 @@ export default function GmailPage() {
                   </div>
                   <div className="w-full">
                     <p className={cn('text-xs font-medium', layoutMode === 'apple' ? 'text-primary' : '')}>Kompakt</p>
-                    <p className="text-[10px] text-muted-foreground">Liste links, Detail rechts</p>
+                    <p className="text-[11px] text-muted-foreground">Liste links, Detail rechts</p>
                   </div>
                 </button>
 
@@ -297,7 +297,7 @@ export default function GmailPage() {
                   </div>
                   <div className="w-full">
                     <p className={cn('text-xs font-medium', layoutMode === 'gmail' ? 'text-primary' : '')}>Klassisch</p>
-                    <p className="text-[10px] text-muted-foreground">Sidebar + breite Liste</p>
+                    <p className="text-[11px] text-muted-foreground">Sidebar + breite Liste</p>
                   </div>
                 </button>
               </div>

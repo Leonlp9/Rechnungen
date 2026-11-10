@@ -144,7 +144,7 @@ export function UpdateDialog({
           {mobile ? (
             <>
               <div className="flex items-start gap-2 text-[15px] leading-snug text-muted-foreground">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-positive" />
                 <span>
                   Die Installation wurde geöffnet. Bestätige dort „Aktualisieren" – deine Daten
                   bleiben dabei erhalten.

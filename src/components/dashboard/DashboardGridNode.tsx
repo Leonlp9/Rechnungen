@@ -63,7 +63,7 @@ function SplitDivider({
       )}
       {/* Percentage tooltip – only while dragging */}
       {isDragging && (
-        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-background border rounded px-1.5 py-0.5 text-[10px] font-mono whitespace-nowrap shadow-sm z-20 pointer-events-none">
+        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-background border rounded px-1.5 py-0.5 text-[11px] font-mono whitespace-nowrap shadow-sm z-20 pointer-events-none">
           {splitPercent}% ↔ {100 - splitPercent}%
         </div>
       )}
@@ -244,7 +244,7 @@ export function DashboardGridNode({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => { e.stopPropagation(); onUpdateNodeProps(node.id, { ...node.props, columns: cols }); }}
                   className={cn(
-                    'text-[10px] px-1.5 py-0.5 rounded border transition-colors',
+                    'text-[11px] px-1.5 py-0.5 rounded border transition-colors',
                     bentoColumns === cols
                       ? 'bg-primary text-primary-foreground border-primary'
                       : 'text-muted-foreground border-muted hover:bg-muted',
@@ -257,10 +257,10 @@ export function DashboardGridNode({
             </div>
           )}
           {isSidebar && (
-            <span className="text-[10px] text-muted-foreground/60 ml-1">(1. Kind = Seitenleiste)</span>
+            <span className="text-[11px] text-muted-foreground/60 ml-1">(1. Kind = Seitenleiste)</span>
           )}
           {isSplitH && (
-            <span className="text-[10px] text-muted-foreground/60 ml-2">
+            <span className="text-[11px] text-muted-foreground/60 ml-2">
               {effectiveSplitPercent}% / {100 - effectiveSplitPercent}%
             </span>
           )}
@@ -491,7 +491,7 @@ function SortableItem({
           <div className="p-1 rounded bg-background/90 backdrop-blur-sm border shadow-sm">
             <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
-          <span className="text-[10px] text-muted-foreground bg-background/90 backdrop-blur-sm border rounded px-1 py-0.5 leading-tight">
+          <span className="text-[11px] text-muted-foreground bg-background/90 backdrop-blur-sm border rounded px-1 py-0.5 leading-tight">
             {label}
           </span>
         </div>
@@ -626,9 +626,9 @@ function SortablePageTab({
         onClick={() => { onSetActive(); }}
         onDoubleClick={(e) => { if (editMode) { e.stopPropagation(); setRenaming(true); } }}
         className={cn(
-          'px-3 py-1 text-xs rounded-t border-b-2 transition-colors',
+          '-mb-px border-b-2 px-3 py-2 text-[13.5px] transition-colors',
           isActive
-            ? 'border-primary text-primary font-medium'
+            ? 'border-primary font-medium text-foreground'
             : 'border-transparent text-muted-foreground hover:text-foreground',
         )}
       >
@@ -690,7 +690,7 @@ function PageTabs({
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <SortableContext items={pageIds} strategy={horizontalListSortingStrategy}>
-        <div className="flex items-center gap-1 mb-2 flex-wrap border-b pb-1">
+        <div className="mb-4 flex flex-wrap items-center gap-1 border-b">
           {pages.map((page) => (
             <SortablePageTab
               key={page.id}

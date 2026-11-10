@@ -140,6 +140,23 @@ function isoDate(date: string): string {
   return String(date).slice(0, 10);
 }
 
+/** Rechnet um und hält dabei Netto + USt = Brutto. */
+function umgerechnet(
+  original: { netto: number; ust: number; brutto: number; fee: number },
+  rate: number,
+): { netto: number; ust: number; brutto: number; fee: number } {
+  const brutto = round2(original.brutto * rate);
+  const ust = round2(original.ust * rate);
+  // Nur wenn die Ausgangswerte selbst aufgehen – sonst die Angabe des Nutzers nicht umdeuten.
+  const stimmig = Math.abs(original.netto + original.ust - original.brutto) < 0.005;
+  return {
+    netto: stimmig ? round2(brutto - ust) : round2(original.netto * rate),
+    ust,
+    brutto,
+    fee: round2(original.fee * rate),
+  };
+}
+
 function round2(v: number): number {
   return Math.round((v + Number.EPSILON) * 100) / 100;
 }
@@ -290,10 +307,9 @@ export async function convertAmounts(
 
   const { rate, rateDate } = await getRate(code, date);
   return {
-    netto: round2(original.netto * rate),
-    ust: round2(original.ust * rate),
-    brutto: round2(original.brutto * rate),
-    fee: round2(original.fee * rate),
+    // Einzeln gerundet ging die Summe um einen Cent nicht auf (14,58 + 2,77
+    // statt 17,34). Brutto und USt werden gerundet, Netto ist der Rest.
+    ...umgerechnet(original, rate),
     currency: code,
     ...originals,
     fx_rate: rate,
@@ -311,10 +327,9 @@ export function convertWithRate(
 ): ConversionResult {
   const code = normalizeCurrency(currency);
   return {
-    netto: round2(original.netto * rate),
-    ust: round2(original.ust * rate),
-    brutto: round2(original.brutto * rate),
-    fee: round2(original.fee * rate),
+    // Einzeln gerundet ging die Summe um einen Cent nicht auf (14,58 + 2,77
+    // statt 17,34). Brutto und USt werden gerundet, Netto ist der Rest.
+    ...umgerechnet(original, rate),
     currency: code,
     netto_original: original.netto,
     ust_original: original.ust,

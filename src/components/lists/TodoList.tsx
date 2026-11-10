@@ -49,7 +49,7 @@ export function TodoList({ data, onChange, listName }: Props) {
     if (!text && pendingImages.length === 0) return;
     const item: TodoItem = {
       id: newId(),
-      text: text || '📷 Bild',
+      text: text || 'Bild',
       done: false,
       createdAt: new Date().toISOString(),
       images: pendingImages.length ? pendingImages : undefined,
@@ -220,7 +220,7 @@ export function TodoList({ data, onChange, listName }: Props) {
                     })}
                   </div>
                 )}
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <p className="text-[11px] text-muted-foreground/60 mt-0.5">
                   Erstellt: {formatDateTime(item.createdAt)}
                 </p>
               </div>
@@ -288,7 +288,7 @@ export function TodoList({ data, onChange, listName }: Props) {
                   </div>
                 )}
                 {item.doneAt && (
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                  <p className="text-[11px] text-muted-foreground/60 mt-0.5">
                     Erledigt: {formatDateTime(item.doneAt)}
                   </p>
                 )}

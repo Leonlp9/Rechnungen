@@ -16,7 +16,17 @@ import { useDataIssues, type DataIssue } from '@/hooks/useDataIssues';
 
 export { detectIssues, type DataIssue } from '@/hooks/useDataIssues';
 
-export function DataIssuesIndicator() {
+interface DataIssuesIndicatorProps {
+  /**
+   * `row` ist die Fassung für die Seitenleiste: eine Zeile mit Text statt
+   * eines Symbolknopfs, das Fenster öffnet sich rechts daneben.
+   */
+  variant?: 'button' | 'row';
+  /** Nur das Symbol zeigen (eingeklappte Seitenleiste) */
+  compact?: boolean;
+}
+
+export function DataIssuesIndicator({ variant = 'button', compact = false }: DataIssuesIndicatorProps = {}) {
   const setActiveAiFix = useAppStore((s) => s.setActiveAiFix);
   const activeAiFix = useAppStore((s) => s.activeAiFix);
   const [open, setOpen] = useState(false);
@@ -42,7 +52,7 @@ export function DataIssuesIndicator() {
 
   if (!showIndicator) return null;
 
-  const primaryColor = hasError ? 'text-destructive' : 'text-amber-500';
+  const primaryColor = hasError ? 'text-destructive' : 'text-warning';
   const badgeBg = hasError ? 'bg-destructive' : 'bg-amber-500';
 
   const handleAiFix = (issue: DataIssue, e: React.MouseEvent) => {
@@ -59,22 +69,41 @@ export function DataIssuesIndicator() {
   return (
     <div className="relative">
       {/* Trigger Button */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        title={`${badgeCount} Hinweis${badgeCount !== 1 ? 'e' : ''}`}
-        className={cn(
-          'relative flex items-center justify-center h-9 w-9 rounded-md border border-border bg-background hover:bg-muted transition-colors',
-          primaryColor,
-        )}
-      >
-        <AlertTriangle className="h-4 w-4" />
-        <span className={cn(
-          'absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white',
-          badgeBg,
-        )}>
-          {badgeCount > 99 ? '99+' : badgeCount}
-        </span>
-      </button>
+      {variant === 'row' ? (
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title={`${badgeCount} Hinweis${badgeCount !== 1 ? 'e' : ''} zu deinen Daten`}
+          className={cn(
+            'flex h-8 w-full items-center gap-2.5 rounded-md text-left text-[13.5px] transition-colors hover:bg-sidebar-accent/70',
+            compact ? 'justify-center px-0' : 'px-2.5',
+          )}
+        >
+          <AlertTriangle className={cn('h-4 w-4 shrink-0', primaryColor)} />
+          {!compact && (
+            <>
+              <span className="min-w-0 flex-1 truncate">{badgeCount === 1 ? '1 Hinweis' : `${badgeCount} Hinweise`}</span>
+              <span className={cn('h-2 w-2 shrink-0 rounded-full', badgeBg)} />
+            </>
+          )}
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title={`${badgeCount} Hinweis${badgeCount !== 1 ? 'e' : ''}`}
+          className={cn(
+            'relative flex items-center justify-center h-9 w-9 rounded-md border border-border bg-background hover:bg-muted transition-colors',
+            primaryColor,
+          )}
+        >
+          <AlertTriangle className="h-4 w-4" />
+          <span className={cn(
+            'absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white',
+            badgeBg,
+          )}>
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </span>
+        </button>
+      )}
 
       {/* Dropdown Panel */}
       {open && (
@@ -82,7 +111,12 @@ export function DataIssuesIndicator() {
           {/* Backdrop */}
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-          <div className="absolute right-0 top-11 z-50 w-[440px] max-h-[70vh] flex flex-col rounded-xl border border-border bg-background shadow-xl overflow-hidden">
+          <div
+            className={cn(
+              'absolute z-50 flex max-h-[70vh] w-[440px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl',
+              variant === 'row' ? 'bottom-0 left-full ml-3' : 'right-0 top-11',
+            )}
+          >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
               <div>
@@ -90,9 +124,9 @@ export function DataIssuesIndicator() {
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {errors.length > 0 && <span className="text-destructive font-medium">{errors.length} Fehler</span>}
                   {errors.length > 0 && (warnings.length > 0 || unindexedCount > 0) && <span className="text-muted-foreground"> · </span>}
-                  {warnings.length > 0 && <span className="text-amber-500 font-medium">{warnings.length} Warnung{warnings.length !== 1 ? 'en' : ''}</span>}
+                  {warnings.length > 0 && <span className="text-warning font-medium">{warnings.length} Warnung{warnings.length !== 1 ? 'en' : ''}</span>}
                   {warnings.length > 0 && unindexedCount > 0 && <span className="text-muted-foreground"> · </span>}
-                  {unindexedCount > 0 && <span className="text-amber-500 font-medium">{unindexedCount} PDF{unindexedCount !== 1 ? 's' : ''} nicht indiziert</span>}
+                  {unindexedCount > 0 && <span className="text-warning font-medium">{unindexedCount} PDF{unindexedCount !== 1 ? 's' : ''} nicht indiziert</span>}
                   {pendingFx.length > 0 && <span className="text-destructive font-medium"> · {pendingFx.length} Umrechnung{pendingFx.length !== 1 ? 'en' : ''} offen</span>}
                 </p>
               </div>
@@ -134,9 +168,9 @@ export function DataIssuesIndicator() {
 
               {/* PDF-Indizierungshinweis */}
               {(unindexedCount > 0 || indexFailed.length > 0) && (
-                <div className="px-4 py-3 border-b bg-amber-500/5">
+                <div className="px-4 py-3 border-b bg-warning/5">
                   <div className="flex items-start gap-3">
-                    <FileSearch className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                    <FileSearch className="h-4 w-4 text-warning shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground">PDF-Volltextsuche nicht vollständig</p>
 
@@ -149,7 +183,7 @@ export function DataIssuesIndicator() {
                       {/* Fortschrittsbalken während der Indizierung */}
                       {indexProgress !== null && (
                         <div className="mt-2 space-y-1">
-                          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                             <span className="flex items-center gap-1">
                               <Loader2 className={cn('h-3 w-3', indexProgress.current < indexProgress.total && 'animate-spin')} />
                               {indexProgress.current < indexProgress.total
@@ -172,14 +206,14 @@ export function DataIssuesIndicator() {
                       {/* Fehlerliste nach abgeschlossener Indizierung */}
                       {!indexing && indexFailed.length > 0 && (
                         <div className="mt-2 space-y-1">
-                          <p className="text-[10px] font-medium text-destructive">
+                          <p className="text-[11px] font-medium text-destructive">
                             {indexFailed.length} PDF{indexFailed.length !== 1 ? 's' : ''} konnten nicht gelesen werden (verschlüsselt oder beschädigt):
                           </p>
                           <div className="space-y-0.5">
                             {indexFailed.map((f) => (
                               <div
                                 key={f.id}
-                                className="text-[10px] text-muted-foreground truncate cursor-pointer hover:text-foreground transition-colors"
+                                className="text-[11px] text-muted-foreground truncate cursor-pointer hover:text-foreground transition-colors"
                                 onClick={() => { setOpen(false); navigate(`/invoices/${f.id}`); }}
                                 title="Rechnung öffnen"
                               >
@@ -194,7 +228,7 @@ export function DataIssuesIndicator() {
                         <button
                           onClick={handleStartIndexing}
                           disabled={indexing}
-                          className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-300/40 hover:bg-amber-500/25 transition-colors"
+                          className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium bg-warning/15 text-warning border border-warning/40 hover:bg-warning/25 transition-colors"
                         >
                           <FileSearch className="h-3 w-3" />
                           Jetzt alle indizieren
@@ -207,7 +241,7 @@ export function DataIssuesIndicator() {
 
               {issues.length === 0 && unindexedCount === 0 && indexFailed.length === 0 && pendingFx.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
-                  <CheckCircle2 className="h-8 w-8 text-green-500" />
+                  <CheckCircle2 className="h-8 w-8 text-positive" />
                   <p className="text-sm">Keine Probleme gefunden</p>
                 </div>
               ) : (
@@ -221,7 +255,7 @@ export function DataIssuesIndicator() {
                       onClick={() => { setOpen(false); navigate(`/invoices/${issue.invoiceId}`); }}
                     >
                       {/* Severity icon */}
-                      <div className={cn('flex-shrink-0 mt-0.5', issue.severity === 'error' ? 'text-destructive' : 'text-amber-500')}>
+                      <div className={cn('flex-shrink-0 mt-0.5', issue.severity === 'error' ? 'text-destructive' : 'text-warning')}>
                         <AlertTriangle className="h-4 w-4" />
                       </div>
 
@@ -229,12 +263,12 @@ export function DataIssuesIndicator() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold truncate">{issue.invoice.partner || '(kein Partner)'}</span>
-                          <span className="text-[10px] text-muted-foreground shrink-0">
+                          <span className="text-[11px] text-muted-foreground shrink-0">
                             {format(new Date(issue.invoice.date), 'dd.MM.yyyy', { locale: de })}
                           </span>
                         </div>
                         <p className="text-[11px] font-medium text-foreground mt-0.5">{issue.title}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">{issue.description}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{issue.description}</p>
                       </div>
 
                       {/* Actions */}
@@ -245,9 +279,9 @@ export function DataIssuesIndicator() {
                           disabled={isThisLoading || !hasPdf}
                           title={hasPdf ? 'KI-Analyse starten und zu den Details navigieren' : 'Kein PDF – manuelle Korrektur in den Details'}
                           className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-medium transition-colors border',
+                            'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors border',
                             hasPdf
-                              ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-300/40 hover:bg-violet-500/20'
+                              ? 'bg-primary/10 text-primary border-primary/40 hover:bg-primary/20'
                               : 'bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50',
                           )}
                         >
@@ -272,8 +306,8 @@ export function DataIssuesIndicator() {
 
             {/* Footer */}
             <div className="px-4 py-2.5 border-t bg-muted/30 flex-shrink-0">
-              <p className="text-[10px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3 text-violet-500" /> KI-Fix</span>
+              <p className="text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3 text-primary" /> KI-Fix</span>
                 {' '}navigiert zu den Details und korrigiert dort das fehlerhafte Feld automatisch.
               </p>
             </div>

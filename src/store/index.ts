@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Invoice } from '@/types';
+import { normalisiereAkzent, normalisiereTextgroesse, type Akzent, type Textgroesse } from '@/lib/akzent';
 
 export type AppTheme = 'default' | 'apple26' | 'liquid-glass' | 'oneui' | 'windows11';
 
@@ -73,6 +74,15 @@ interface AppState {
   setTheme: (theme: AppTheme) => void;
   animations: boolean;
   setAnimations: (animations: boolean) => void;
+  /** Eigene Akzentfarbe; `standard` lässt dem gewählten Design seine Farbe. */
+  akzent: Akzent;
+  setAkzent: (akzent: Akzent) => void;
+  /** Größe von Schrift und Abständen in drei Stufen. */
+  textgroesse: Textgroesse;
+  setTextgroesse: (groesse: Textgroesse) => void;
+  /** Seite, mit der die App beginnt (Adresse wie `/invoices`). */
+  startseite: string;
+  setStartseite: (pfad: string) => void;
   privacyMode: boolean;
   togglePrivacyMode: () => void;
   searchOpen: boolean;
@@ -139,6 +149,9 @@ interface AppState {
    */
   fahrzeugImBetriebsvermoegen: boolean;
   setFahrzeugImBetriebsvermoegen: (v: boolean) => void;
+  /** Jahr, in dem die selbständige Tätigkeit begonnen hat – 0 = nicht angegeben. */
+  gruendungsjahr: number;
+  setGruendungsjahr: (v: number) => void;
   /** Krankengeldanspruch: entscheidet zwischen allgemeinem und ermäßigtem Beitragssatz. */
   kvKrankengeld: boolean;
   setKvKrankengeld: (v: boolean) => void;
@@ -214,6 +227,12 @@ export const useAppStore = create<AppState>()(
       setTheme: (theme) => set({ theme: normalizeTheme(theme) }),
       animations: true,
       setAnimations: (animations) => set({ animations }),
+      akzent: 'standard' as Akzent,
+      setAkzent: (akzent) => set({ akzent: normalisiereAkzent(akzent) }),
+      textgroesse: 'normal' as Textgroesse,
+      setTextgroesse: (textgroesse) => set({ textgroesse: normalisiereTextgroesse(textgroesse) }),
+      startseite: '/',
+      setStartseite: (startseite) => set({ startseite }),
       privacyMode: false,
       togglePrivacyMode: () => set((s) => ({ privacyMode: !s.privacyMode })),
       searchOpen: false,
@@ -258,6 +277,8 @@ export const useAppStore = create<AppState>()(
       setGewerbesteuerHebesatz: (gewerbesteuerHebesatz) => set({ gewerbesteuerHebesatz }),
       fahrzeugImBetriebsvermoegen: false,
       setFahrzeugImBetriebsvermoegen: (fahrzeugImBetriebsvermoegen) => set({ fahrzeugImBetriebsvermoegen }),
+      gruendungsjahr: 0,
+      setGruendungsjahr: (gruendungsjahr) => set({ gruendungsjahr: Number.isFinite(gruendungsjahr) ? Math.max(0, Math.trunc(gruendungsjahr)) : 0 }),
       kvKrankengeld: false,
       setKvKrankengeld: (kvKrankengeld) => set({ kvKrankengeld }),
       grundfreibetragManuell: 0,
@@ -269,7 +290,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'Klevr-settings',
-      partialize: (state) => ({ privacyMode: state.privacyMode, darkMode: state.darkMode, themeMode: state.themeMode, theme: state.theme, animations: state.animations, hiddenNavItems: state.hiddenNavItems, steuerregelung: state.steuerregelung, rechtsform: state.rechtsform, branchenprofil: state.branchenprofil, kmPauschale: state.kmPauschale, showAiChat: state.showAiChat, showGlossarTooltips: state.showGlossarTooltips, pendlerKm: state.pendlerKm, pendlerTage: state.pendlerTage, homeofficeTage: state.homeofficeTage, verheiratet: state.verheiratet, kinder: state.kinder, kirchensteuerSatz: state.kirchensteuerSatz, gewerbesteuerHebesatz: state.gewerbesteuerHebesatz, fahrzeugImBetriebsvermoegen: state.fahrzeugImBetriebsvermoegen, kvKrankengeld: state.kvKrankengeld, grundfreibetragManuell: state.grundfreibetragManuell, reiseTageVoll: state.reiseTageVoll, reiseTageTeil: state.reiseTageTeil }),
+      partialize: (state) => ({ privacyMode: state.privacyMode, darkMode: state.darkMode, themeMode: state.themeMode, theme: state.theme, animations: state.animations, akzent: state.akzent, textgroesse: state.textgroesse, startseite: state.startseite, hiddenNavItems: state.hiddenNavItems, steuerregelung: state.steuerregelung, rechtsform: state.rechtsform, branchenprofil: state.branchenprofil, kmPauschale: state.kmPauschale, showAiChat: state.showAiChat, showGlossarTooltips: state.showGlossarTooltips, pendlerKm: state.pendlerKm, pendlerTage: state.pendlerTage, homeofficeTage: state.homeofficeTage, verheiratet: state.verheiratet, kinder: state.kinder, kirchensteuerSatz: state.kirchensteuerSatz, gewerbesteuerHebesatz: state.gewerbesteuerHebesatz, fahrzeugImBetriebsvermoegen: state.fahrzeugImBetriebsvermoegen, gruendungsjahr: state.gruendungsjahr, kvKrankengeld: state.kvKrankengeld, grundfreibetragManuell: state.grundfreibetragManuell, reiseTageVoll: state.reiseTageVoll, reiseTageTeil: state.reiseTageTeil }),
       merge: (persisted, current) => {
         const merged = { ...current, ...(persisted as object), drafts: [] };
         // Ein entferntes Theme im gespeicherten Zustand würde sonst eine
@@ -306,6 +327,11 @@ export const useAppStore = create<AppState>()(
         return {
           ...merged,
           theme,
+          // Neue Felder: Ältere Stände kennen sie nicht, und ein unbekannter
+          // Wert (etwa aus einer neueren Version) fällt auf die Vorgabe zurück.
+          akzent: normalisiereAkzent(merged.akzent),
+          textgroesse: normalisiereTextgroesse(merged.textgroesse),
+          startseite: typeof merged.startseite === 'string' && merged.startseite.startsWith('/') ? merged.startseite : '/',
           themeMode,
           darkMode: resolveDark(themeMode, merged.darkMode),
           grundfreibetragManuell,

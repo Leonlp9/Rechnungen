@@ -84,9 +84,9 @@ function getWeekNumber(d: Date): number {
 // â”€â”€ Invoice colors by type â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const INVOICE_COLORS: Record<string, string> = {
-  einnahme: '#22c55e',
-  ausgabe: '#ef4444',
-  info: '#a855f7',
+  einnahme: '#1F9D6B',
+  ausgabe: '#8891A0',
+  info: '#7C74D8',
 };
 
 // â”€â”€ Event color â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -555,7 +555,7 @@ export function CalendarView() {
             {/* Column borders */}
             <div className="absolute inset-0 grid pointer-events-none" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
               <div className="border-r border-border px-1 flex items-start justify-end pt-1 pointer-events-none">
-                <span className="text-[10px] text-muted-foreground">Ganztg.</span>
+                <span className="text-[11px] text-muted-foreground">Ganztg.</span>
               </div>
               {days.map((_, i) => (
                 <div key={i} className="border-r border-border last:border-r-0" />
@@ -569,12 +569,12 @@ export function CalendarView() {
                   <button
                     key={idx}
                     onClick={() => setDetailEntry(entry)}
-                    className="rounded px-1.5 text-[10px] text-left truncate font-medium h-[20px] self-start"
+                    className="rounded px-2 text-xs text-left truncate text-foreground h-[20px] self-start"
                     style={{
                       gridColumn: `${startCol + 2} / span ${spanCols}`,
                       gridRow: row + 1,
-                      backgroundColor: color + '30',
-                      color,
+                      backgroundColor: color + '26',
+                      boxShadow: `inset 2px 0 0 ${color}`,
                       marginLeft: 2,
                       marginRight: 2,
                     }}
@@ -594,7 +594,7 @@ export function CalendarView() {
             {HOURS.map((h) => (
               <div key={h} className="flex" style={{ height: 56 }}>
                 <div className="w-14 shrink-0 border-r border-border flex items-start justify-end pr-2 pt-0.5">
-                  <span className="text-[10px] text-muted-foreground tabular-nums">{String(h).padStart(2, '0')}:00</span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, '0')}:00</span>
                 </div>
                 {days.map((_, di) => (
                   <div key={di} className="flex-1 border-r border-border last:border-r-0 border-b border-dashed border-border/50" />
@@ -620,8 +620,8 @@ export function CalendarView() {
                     <button
                       key={ei}
                       onClick={() => setDetailEntry(entry)}
-                      className="absolute left-0.5 right-0.5 rounded pointer-events-auto px-1 py-0.5 text-[10px] text-left overflow-hidden"
-                      style={{ top, height, backgroundColor: color + '30', color, border: `1px solid ${color}60` }}
+                      className="absolute left-0.5 right-0.5 rounded pointer-events-auto px-1 py-0.5 text-[11px] text-left overflow-hidden"
+                      style={{ top, height, backgroundColor: color + '26', boxShadow: `inset 2px 0 0 ${color}` }}
                       title={e.summary}
                     >
                       <p className="font-semibold truncate leading-tight">{e.summary}</p>
@@ -651,7 +651,7 @@ export function CalendarView() {
               >
                 {MONTHS[mi]}
               </button>
-              <div className="grid grid-cols-7 gap-px text-[9px] text-muted-foreground text-center mb-1">
+              <div className="grid grid-cols-7 gap-px text-[11px] text-muted-foreground text-center mb-1">
                 {WEEKDAYS.map((d) => <span key={d}>{d[0]}</span>)}
               </div>
               <div className="grid grid-cols-7 gap-px">
@@ -663,7 +663,7 @@ export function CalendarView() {
                       key={i}
                       onClick={() => { setCurrentDate(d); setView('day'); }}
                       className={cn(
-                        'aspect-square flex flex-col items-center justify-center rounded text-[9px] relative hover:bg-muted transition-colors',
+                        'aspect-square flex flex-col items-center justify-center rounded text-[11px] relative hover:bg-muted transition-colors',
                         !inM && 'text-muted-foreground/30',
                         isToday(d) && 'bg-primary text-primary-foreground hover:bg-primary font-bold',
                       )}
@@ -706,13 +706,13 @@ export function CalendarView() {
                 const title = entryTitle(entry);
                 const timeStr = entry.kind === 'gcal' && !entry.event.allDay ? fmtTime(entry.event.startDate) : null;
                 return (
-                  <button key={ei} onClick={(ev) => { ev.stopPropagation(); setDetailEntry(entry); }} className="flex items-center gap-1 rounded px-1 py-0.5 text-[10px] text-left w-full overflow-hidden" style={{ backgroundColor: color + '25', color }} title={title}>
+                  <button key={ei} onClick={(ev) => { ev.stopPropagation(); setDetailEntry(entry); }} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-left w-full overflow-hidden text-foreground" style={{ backgroundColor: color + '26', boxShadow: `inset 2px 0 0 ${color}` }} title={title}>
                     {timeStr && <span className="shrink-0 font-medium">{timeStr}</span>}
                     <span className="truncate font-medium">{title}</span>
                   </button>
                 );
               })}
-              {dayEntries.length > 3 && <span className="text-[10px] text-muted-foreground px-1">+{dayEntries.length - 3} weitere</span>}
+              {dayEntries.length > 3 && <span className="text-[11px] text-muted-foreground px-1">+{dayEntries.length - 3} weitere</span>}
             </div>
           );
         })}
@@ -818,13 +818,13 @@ export function CalendarView() {
 
   // ── Sidebar ──────────────────────────────────────────────────────────────
   const sidebar = (
-    <aside className="w-56 shrink-0 flex flex-col border-r border-border bg-muted/20 overflow-y-auto py-3 px-3 gap-3">
-      <div className="flex gap-1.5">
-        <Button size="sm" className="gap-1.5 flex-1 text-xs" onClick={() => setNewEventDate(fmt(new Date()))}>
-          <Plus className="h-3.5 w-3.5" />Neuer Termin
+    <aside className="w-60 shrink-0 flex flex-col border-r border-border overflow-y-auto p-4 gap-5">
+      <div className="flex gap-2">
+        <Button className="flex-1" onClick={() => setNewEventDate(fmt(new Date()))}>
+          <Plus className="h-4 w-4" />Neuer Termin
         </Button>
-        <Button size="sm" variant="outline" className="shrink-0 px-2" title="Google-Konto hinzufügen" onClick={handleAddAccount} disabled={signing}>
-          {signing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
+        <Button variant="outline" size="icon" className="shrink-0" title="Google-Kalender verbinden" aria-label="Google-Kalender verbinden" onClick={handleAddAccount} disabled={signing}>
+          {signing ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
         </Button>
       </div>
 
@@ -833,12 +833,11 @@ export function CalendarView() {
         <div className="flex items-center gap-1">
           <button onClick={() => setInvCollapsed((v) => { const next = !v; localStorage.setItem(LS_INV_COLLAPSED_KEY, JSON.stringify(next)); return next; })} className="flex items-center gap-1.5 flex-1 min-w-0 px-1 py-0.5 rounded hover:bg-muted/60 text-left">
             <ChevronDown className={cn('h-3 w-3 shrink-0 text-muted-foreground transition-transform', invCollapsed && '-rotate-90')} />
-            <Receipt className="h-3 w-3 shrink-0 text-muted-foreground" />
-            <span className="text-[11px] font-medium text-foreground truncate">Rechnungen</span>
+                        <span className="text-[13px] font-medium text-foreground truncate">Belege</span>
           </button>
         </div>
         {!invCollapsed && (['einnahme', 'ausgabe', 'info'] as const).map((t) => (
-          <button key={t} onClick={() => toggleInvFilter(t)} className="flex items-center gap-2 w-full pl-5 pr-1 py-1 rounded hover:bg-muted/60 text-left text-xs">
+          <button key={t} onClick={() => toggleInvFilter(t)} className="flex items-center gap-2.5 w-full pl-5 pr-1 py-1.5 rounded-md hover:bg-muted text-left text-[13px]">
             <span className="w-3 h-3 rounded-sm shrink-0 border-2" style={invFilter[t] ? { backgroundColor: INVOICE_COLORS[t], borderColor: INVOICE_COLORS[t] } : { borderColor: INVOICE_COLORS[t], backgroundColor: 'transparent' }} />
             <span className="truncate">{t === 'einnahme' ? 'Einnahmen' : t === 'ausgabe' ? 'Ausgaben' : 'Info'}</span>
           </button>
@@ -855,14 +854,14 @@ export function CalendarView() {
                 <div className="flex items-center gap-1 group">
                   <button onClick={() => setCollapsedAccounts((prev) => { const next = { ...prev, [acc.email]: !collapsed }; localStorage.setItem(LS_ACC_COLLAPSED_KEY, JSON.stringify(next)); return next; })} className="flex items-center gap-1.5 flex-1 min-w-0 px-1 py-0.5 rounded hover:bg-muted/60 text-left">
                     <ChevronDown className={cn('h-3 w-3 shrink-0 text-muted-foreground transition-transform', collapsed && '-rotate-90')} />
-                    <span className="text-[11px] font-medium text-foreground truncate">{acc.email}</span>
+                    <span className="text-[13px] font-medium text-foreground truncate">{acc.email}</span>
                   </button>
                   <button onClick={() => { removeAccount(acc.email); toast.info(`${acc.email} getrennt`); }} title="Konto trennen" className="shrink-0 p-0.5 rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive transition-all">
                     <LogOut className="h-3 w-3" />
                   </button>
                 </div>
                 {!collapsed && acc.calendars.map((cal) => (
-                  <button key={cal.id} onClick={() => toggleCalendar(acc.email, cal.id)} className="flex items-center gap-2 w-full pl-5 pr-1 py-1 rounded hover:bg-muted/60 text-left text-xs">
+                  <button key={cal.id} onClick={() => toggleCalendar(acc.email, cal.id)} className="flex items-center gap-2.5 w-full pl-5 pr-1 py-1.5 rounded-md hover:bg-muted text-left text-[13px]">
                     <span className="w-3 h-3 rounded-sm shrink-0 border-2" style={acc.selectedCalendarIds.includes(cal.id) ? { backgroundColor: cal.backgroundColor ?? '#4285f4', borderColor: cal.backgroundColor ?? '#4285f4' } : { borderColor: cal.backgroundColor ?? '#4285f4', backgroundColor: 'transparent' }} />
                     <span className="truncate">{cal.summary}</span>
                   </button>
@@ -874,7 +873,7 @@ export function CalendarView() {
       )}
 
       {accounts.length === 0 && (
-        <p className="text-[10px] text-muted-foreground px-1">Kein Google-Konto verbunden. Klicke oben auf <UserPlus className="h-3 w-3 inline" />, um einen Kalender zu verknüpfen.</p>
+        <p className="text-[13px] leading-relaxed text-muted-foreground">Über <UserPlus className="inline h-3.5 w-3.5" /> lässt sich ein Google-Kalender verbinden.</p>
       )}
     </aside>
   );
@@ -883,13 +882,14 @@ export function CalendarView() {
     <div className="flex flex-1 overflow-hidden">
       {sidebar}
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-4 py-2 shrink-0 gap-2">
-          <div className="flex items-center gap-2">
-            <button onClick={navigate_prev} className="p-1.5 rounded hover:bg-muted text-muted-foreground"><ChevronLeft className="h-4 w-4" /></button>
-            <button onClick={navigate_next} className="p-1.5 rounded hover:bg-muted text-muted-foreground"><ChevronRight className="h-4 w-4" /></button>
+        <div className="flex h-14 items-center justify-between border-b border-border px-5 shrink-0 gap-3">
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>Heute</Button>
+            <button onClick={navigate_prev} aria-label="Zurück" className="ml-1 flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted text-muted-foreground"><ChevronLeft className="h-4 w-4" /></button>
+            <button onClick={navigate_next} aria-label="Weiter" className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted text-muted-foreground"><ChevronRight className="h-4 w-4" /></button>
             <Popover open={datePickerOpen} onOpenChange={(o) => { setDatePickerOpen(o); if (o) setDatePickerMonth(new Date(currentDate)); }}>
               <PopoverTrigger asChild>
-                <button className="text-base font-semibold ml-1 min-w-0 truncate max-w-xs hover:text-primary transition-colors cursor-pointer" title="Datum wählen">
+                <button className="text-lg font-semibold ml-1 min-w-0 truncate max-w-xs rounded-md px-1.5 py-0.5 hover:bg-muted transition-colors cursor-pointer" title="Datum wählen">
                   {toolbarTitle}
                 </button>
               </PopoverTrigger>
@@ -924,7 +924,7 @@ export function CalendarView() {
                 {/* Weekday header */}
                 <div className="grid grid-cols-7 gap-0.5 mb-1">
                   {WEEKDAYS.map((d) => (
-                    <span key={d} className="text-[10px] text-muted-foreground text-center py-0.5 font-medium">{d}</span>
+                    <span key={d} className="text-[11px] text-muted-foreground text-center py-0.5 font-medium">{d}</span>
                   ))}
                 </div>
                 {/* Day grid */}
@@ -969,9 +969,9 @@ export function CalendarView() {
               <button
                 key={key}
                 onClick={() => setView(key)}
-                className={cn('flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                className={cn('flex items-center gap-1.5 px-3 h-7 rounded-md text-[13px] font-medium transition-colors', view === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
               >
-                <Icon className="h-3 w-3" />
+                <Icon className="h-3.5 w-3.5 sm:hidden" />
                 <span className="hidden sm:inline">{label}</span>
               </button>
             ))}

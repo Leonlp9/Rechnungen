@@ -184,7 +184,7 @@ export default function SteuerberichtAngestellt() {
   if (isMobile) {
     return (
       <div className="space-y-8 pb-6">
-        <PageHeader title="Steuerbericht" subtitle={`Angestellt · ${selectedYear}`} actions={jahrWahl} />
+        <PageHeader title="Steuer" subtitle={`Für deine Steuererklärung ${selectedYear}`} actions={jahrWahl} />
 
         <ListGroup
           title="Einkommen"
@@ -315,7 +315,7 @@ export default function SteuerberichtAngestellt() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Steuerbericht</h1>
+          <h1 className="text-xl font-semibold">Steuer</h1>
           <p className="text-sm text-muted-foreground">Angestellt · Steuerjahr {selectedYear}</p>
         </div>
         {jahrWahl}
@@ -343,7 +343,7 @@ export default function SteuerberichtAngestellt() {
         <Card>
           <CardContent className="space-y-1 pt-5">
             <p className="text-xs text-muted-foreground">§ 35a Steuerabzug</p>
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="text-2xl font-bold text-positive">
               {euro(haushaltAbzug + handwerkerAbzug)}
             </p>
             <p className="text-xs text-muted-foreground">direkt von der Steuer</p>
@@ -448,7 +448,7 @@ export default function SteuerberichtAngestellt() {
             </div>
             <div className="flex justify-between gap-3 border-t border-border pt-2 font-semibold">
               <span>20 % gehen von der Steuer ab</span>
-              <span className="text-emerald-600 dark:text-emerald-400">
+              <span className="text-positive">
                 {euro(haushaltAbzug + handwerkerAbzug)}
               </span>
             </div>
@@ -487,9 +487,9 @@ export default function SteuerberichtAngestellt() {
         </Card>
       </div>
 
-      <Card className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20">
+      <Card className="border-amber-200 bg-amber-50 dark:border-amber-800">
         <CardContent className="flex gap-2 pt-4 text-sm">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <span className="text-muted-foreground">
             Anhaltspunkte, keine Steuerberatung. Die zumutbare Belastung ist nach deinen Angaben unter
             Profil und Steuer gerechnet ({veranlagung}).

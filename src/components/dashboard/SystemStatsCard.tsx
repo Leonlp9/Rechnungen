@@ -56,7 +56,7 @@ function StatRow({
         </div>
         <div className="text-right flex-shrink-0">
           <span className="text-xs font-medium tabular-nums">{value}</span>
-          {sub && <span className="text-[10px] text-muted-foreground ml-1">{sub}</span>}
+          {sub && <span className="text-[11px] text-muted-foreground ml-1">{sub}</span>}
         </div>
       </div>
       {bar}
@@ -121,7 +121,7 @@ export function SystemStatsCard({ loading: parentLoading }: { loading: boolean }
         <div className="flex-1 space-y-4">
           {/* Speicherplatz */}
           <div className="space-y-2.5">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Speicherplatz</p>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Speicherplatz</p>
             <StatRow
               icon={<Database className="h-3.5 w-3.5" />}
               label="Datenbank"
@@ -150,7 +150,7 @@ export function SystemStatsCard({ loading: parentLoading }: { loading: boolean }
 
           {/* RAM */}
           <div className="space-y-2.5">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Arbeitsspeicher</p>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Arbeitsspeicher</p>
             <StatRow
               icon={<MemoryStick className="h-3.5 w-3.5" />}
               label="RAM genutzt"
@@ -165,7 +165,7 @@ export function SystemStatsCard({ loading: parentLoading }: { loading: boolean }
               }
             />
             <StatRow
-              icon={<MemoryStick className="h-3.5 w-3.5 text-violet-500" />}
+              icon={<MemoryStick className="h-3.5 w-3.5 text-primary" />}
               label="App-Prozess"
               value={fmtBytes(stats.process_memory_bytes)}
             />
@@ -173,7 +173,7 @@ export function SystemStatsCard({ loading: parentLoading }: { loading: boolean }
 
           {/* CPU */}
           <div className="space-y-2.5">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Prozessor</p>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Prozessor</p>
             <StatRow
               icon={<Cpu className="h-3.5 w-3.5" />}
               label="CPU-Auslastung (Ø)"

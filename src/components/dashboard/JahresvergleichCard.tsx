@@ -52,7 +52,7 @@ export function JahresvergleichCard({ loading, yearInvoices, prevYearInvoices, s
                 <tr key={label} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                   <td className="py-1 text-muted-foreground">{label}</td>
                   <td className={cn('py-1 text-right font-medium tabular-nums',
-                    saldoA > 0 ? 'text-green-600' : saldoA < 0 ? 'text-red-600' : 'text-muted-foreground'
+                    saldoA > 0 ? 'text-positive' : saldoA < 0 ? 'text-destructive' : 'text-muted-foreground'
                   )}>
                     {fmtCurrency(saldoA, privacyMode)}
                   </td>
@@ -63,7 +63,7 @@ export function JahresvergleichCard({ loading, yearInvoices, prevYearInvoices, s
                   </td>
                   <td className={cn('py-1 text-right tabular-nums',
                     delta === null ? 'text-muted-foreground' :
-                    delta > 0 ? 'text-green-600' : delta < 0 ? 'text-red-600' : 'text-muted-foreground'
+                    delta > 0 ? 'text-positive' : delta < 0 ? 'text-destructive' : 'text-muted-foreground'
                   )}>
                     {delta === null ? '–' : `${delta > 0 ? '+' : ''}${delta.toFixed(0)}%`}
                   </td>

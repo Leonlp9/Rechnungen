@@ -87,13 +87,13 @@ function deriveAbos(invoices: Invoice[]): AboItem[] {
 function StatusBadge({ status }: { status: AboStatus }) {
   if (status === 'cancelled') {
     return (
-      <Badge className="bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-xs flex items-center gap-1 shrink-0">
+      <Badge className="bg-red-100 text-destructive text-xs flex items-center gap-1 shrink-0">
         <XCircle className="h-3 w-3" /> Gekündigt
       </Badge>
     );
   }
   return (
-    <Badge className="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200 text-xs flex items-center gap-1 shrink-0">
+    <Badge className="bg-green-100 text-positive text-xs flex items-center gap-1 shrink-0">
       <RefreshCw className="h-3 w-3" /> Aktiv
     </Badge>
   );
@@ -108,9 +108,9 @@ function NextDateLabel({ pattern, status }: { pattern: DetectedPattern; status: 
   if (status === 'cancelled') {
     return <span className="text-xs text-muted-foreground/60 italic">Zuletzt: {fmtDate(pattern.lastDate)}</span>;
   }
-  if (diff < 0) return <span className="text-xs text-amber-600">fällig seit {-diff} Tag{-diff !== 1 ? 'en' : ''}</span>;
-  if (diff === 0) return <span className="text-xs text-amber-600 font-medium">fällig heute</span>;
-  if (diff <= 7) return <span className="text-xs text-amber-600">fällig in {diff} Tag{diff !== 1 ? 'en' : ''}</span>;
+  if (diff < 0) return <span className="text-xs text-warning">fällig seit {-diff} Tag{-diff !== 1 ? 'en' : ''}</span>;
+  if (diff === 0) return <span className="text-xs text-warning font-medium">fällig heute</span>;
+  if (diff <= 7) return <span className="text-xs text-warning">fällig in {diff} Tag{diff !== 1 ? 'en' : ''}</span>;
   return <span className="text-xs text-muted-foreground">nächste: {fmtDate(d)}</span>;
 }
 
@@ -180,9 +180,9 @@ export function AboList({ invoices, privacyMode, loading }: Props) {
             <InfoTooltip text="Automatisch erkannte wiederkehrende Ausgaben (z. B. monatliche Software-Abos). Die Erkennung basiert auf gleichen Partnern und regelmäßigen Beträgen." side="right" />
           </CardTitle>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="text-green-700 dark:text-green-400 font-medium">{activeCount} aktiv</span>
+            <span className="text-positive font-medium">{activeCount} aktiv</span>
             {cancelledCount > 0 && (
-              <span className="text-red-600 dark:text-red-400">{cancelledCount} gekündigt</span>
+              <span className="text-destructive">{cancelledCount} gekündigt</span>
             )}
             <span className="text-muted-foreground/60">·</span>
             <span className="flex items-center gap-1 text-muted-foreground/60">
@@ -244,7 +244,7 @@ export function AboList({ invoices, privacyMode, loading }: Props) {
                   <div className="flex flex-col items-end gap-0.5 shrink-0 ml-2">
                     <div className="flex items-center gap-2">
                       <StatusBadge status={status} />
-                      <span className="text-sm font-semibold text-red-600 dark:text-red-400">
+                      <span className="text-sm font-semibold text-destructive">
                         −{fmtCurrency(pattern.avgBrutto, privacyMode ?? false)}
                       </span>
                     </div>

@@ -20,6 +20,8 @@ import { Plus, Trash2, CheckSquare, Kanban, StickyNote, ChevronLeft, ChevronRigh
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
+import { EmptyState } from '@/components/ui/page';
+import { ConfirmDialog } from '@/components/lists/ConfirmDialog';
 
 const TYPE_ICON: Record<ListType, React.ReactNode> = {
   todo: <CheckSquare className="h-4 w-4 shrink-0" />,
@@ -28,9 +30,9 @@ const TYPE_ICON: Record<ListType, React.ReactNode> = {
 };
 
 const TYPE_LABEL: Record<ListType, string> = {
-  todo: 'To-Do',
+  todo: 'Aufgaben',
   kanban: 'Kanban',
-  pinboard: 'Pinnboard',
+  pinboard: 'Pinnwand',
 };
 
 export default function ListsPage() {
@@ -38,6 +40,7 @@ export default function ListsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(lists[0]?.id ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [loeschen, setLoeschen] = useState<AppList | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const isMobile = useIsMobile();
@@ -179,54 +182,48 @@ export default function ListsPage() {
   }
 
   return (
-    <div className="flex h-full overflow-hidden bg-muted/30">
-      {/* ── Left panel ── */}
+    <div className="flex h-full overflow-hidden">
+      {/* ── Linke Spalte: alle Listen ── */}
       <div
         className={cn(
-          'border-r border-border bg-background flex flex-col shrink-0 transition-all duration-200 overflow-hidden',
-          panelOpen ? 'w-52' : 'w-8'
+          'flex shrink-0 flex-col overflow-hidden border-r border-border',
+          panelOpen ? 'w-60' : 'w-11',
         )}
       >
-        {/* Header */}
-        <div
-          className={cn(
-            'flex items-center border-b border-border shrink-0',
-            panelOpen ? 'p-3 gap-2' : 'p-1 justify-center'
-          )}
-        >
+        <div className={cn('flex h-14 shrink-0 items-center border-b border-border', panelOpen ? 'gap-1 pr-2 pl-4' : 'justify-center')}>
+          {panelOpen && <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">Listen</h1>}
           {panelOpen && (
-            <Button
-              size="sm"
-              className="flex-1 text-xs"
+            <button
+              type="button"
               onClick={() => setDialogOpen(true)}
+              title="Neue Liste"
+              aria-label="Neue Liste"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <Plus className="mr-1 h-3.5 w-3.5" /> Neue Liste
-            </Button>
+              <Plus className="h-4 w-4" />
+            </button>
           )}
           <button
-            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
-            title={panelOpen ? 'Panel zuklappen' : 'Panel aufklappen'}
+            type="button"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            title={panelOpen ? 'Spalte einklappen' : 'Spalte ausklappen'}
+            aria-label={panelOpen ? 'Spalte einklappen' : 'Spalte ausklappen'}
             onClick={() => setPanelOpen((o) => !o)}
           >
-            {panelOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {panelOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </button>
         </div>
 
-        {/* List items */}
-        <div className={cn('flex-1 overflow-y-auto p-2 space-y-1', !panelOpen && 'hidden')}>
+        <div className={cn('flex-1 space-y-0.5 overflow-y-auto p-2', !panelOpen && 'hidden')}>
           {lists.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center pt-6 px-2">
-              Noch keine Listen. Erstelle eine!
-            </p>
+            <p className="px-2 pt-3 text-[13px] text-muted-foreground">Noch keine Liste.</p>
           )}
           {lists.map((l) => (
             <div
               key={l.id}
               className={cn(
-                'group flex items-center gap-1 rounded-lg px-2 py-2 cursor-pointer transition-colors text-xs',
-                selectedId === l.id
-                  ? 'bg-primary/10 text-primary font-medium'
-                  : 'hover:bg-muted text-foreground/70'
+                'group flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
+                selectedId === l.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               onClick={() => setSelectedId(l.id)}
               onDoubleClick={(e) => {
@@ -234,12 +231,13 @@ export default function ListsPage() {
                 setRenamingId(l.id);
                 setRenameValue(l.name);
               }}
+              title={`${TYPE_LABEL[l.type]} – Doppelklick zum Umbenennen`}
             >
-              <span className="opacity-60 shrink-0">{TYPE_ICON[l.type]}</span>
+              {TYPE_ICON[l.type]}
               {renamingId === l.id ? (
                 <input
                   autoFocus
-                  className="flex-1 text-xs bg-background border border-primary rounded px-1 py-0 outline-none min-w-0"
+                  className="h-7 min-w-0 flex-1 rounded border border-primary bg-background px-1.5 text-sm outline-none"
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
@@ -250,21 +248,19 @@ export default function ListsPage() {
                   onBlur={() => { renameList(l.id, renameValue.trim() || l.name); setRenamingId(null); }}
                 />
               ) : (
-                <span className="flex-1 truncate" title="Doppelklick zum Umbenennen">{l.name}</span>
+                <span className="min-w-0 flex-1 truncate">{l.name}</span>
               )}
-              <span className="text-[10px] px-1 rounded bg-muted text-muted-foreground shrink-0">
-                {TYPE_LABEL[l.type]}
-              </span>
               <button
-                className="hidden group-hover:flex p-0.5 text-muted-foreground hover:text-destructive shrink-0"
+                type="button"
+                className="hidden h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive group-hover:flex"
                 title="Liste löschen"
+                aria-label={`${l.name} löschen`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  deleteList(l.id);
-                  if (selectedId === l.id) setSelectedId(lists.find((x) => x.id !== l.id)?.id ?? null);
+                  setLoeschen(l);
                 }}
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}
@@ -274,16 +270,13 @@ export default function ListsPage() {
       {/* ── Main content ── */}
       <div className="flex-1 overflow-hidden flex flex-col">
         {!selected ? (
-          <div className="flex flex-col items-center justify-center h-full gap-4 text-muted-foreground">
-            <div className="flex gap-4 opacity-30">
-              <CheckSquare className="h-10 w-10" />
-              <Kanban className="h-10 w-10" />
-              <StickyNote className="h-10 w-10" />
-            </div>
-            <p className="text-sm">Wähle eine Liste oder erstelle eine neue.</p>
-            <Button variant="outline" onClick={() => setDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-1" /> Neue Liste
-            </Button>
+          <div className="flex h-full items-center justify-center">
+            <EmptyState
+              icon={<CheckSquare />}
+              title={lists.length === 0 ? 'Noch keine Liste' : 'Keine Liste gewählt'}
+              text="Aufgaben, ein Kanban-Brett oder eine Pinnwand für Notizen."
+              action={<Button onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4" />Neue Liste</Button>}
+            />
           </div>
         ) : selected.type === 'todo' ? (
           <TodoList
@@ -310,6 +303,19 @@ export default function ListsPage() {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onCreate={handleCreate}
+      />
+      {/* Vorher verschwand eine Liste beim ersten Klick auf den Papierkorb. */}
+      <ConfirmDialog
+        open={loeschen !== null}
+        title="Liste löschen?"
+        description={loeschen ? `„${loeschen.name}“ wird mit allen Einträgen gelöscht.` : ''}
+        onConfirm={() => {
+          if (!loeschen) return;
+          deleteList(loeschen.id);
+          if (selectedId === loeschen.id) setSelectedId(lists.find((x) => x.id !== loeschen.id)?.id ?? null);
+          setLoeschen(null);
+        }}
+        onCancel={() => setLoeschen(null)}
       />
     </div>
   );

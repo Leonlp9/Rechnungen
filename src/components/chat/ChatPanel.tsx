@@ -134,7 +134,7 @@ export function ChatPanel({ pageContext, hasPdf, isInvoiceList, mobile = false }
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : 'Unbekannter Fehler';
       updateLastAssistantMessage(sessionId, {
-        content: `❌ Fehler: ${errMsg}`,
+        content: `Fehler: ${errMsg}`,
         followUps: [],
       });
     } finally {

@@ -19,6 +19,9 @@ const MAX_PAGES = 25;
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 
+/** Größte Zeichenfläche einer Seite in Bildpunkten. */
+const MAX_PIXEL_JE_SEITE = 8_000_000;
+
 export function PdfCanvasViewer({
   url,
   /**
@@ -79,7 +82,12 @@ export function PdfCanvasViewer({
           if (cancelled) return;
           const page = await pdf.getPage(i);
           const base = page.getViewport({ scale: 1 });
-          const scale = (baseWidth / base.width) * dpr * renderScale;
+          let scale = (baseWidth / base.width) * dpr * renderScale;
+          // Obergrenze je Seite: rund 8 Megapixel. Ohne sie wuchs die
+          // Zeichenfläche beim Hineinzoomen auf ein Vielfaches – bei großen
+          // gescannten Belegen ging dem Handy dabei der Speicher aus.
+          const flaeche = base.width * base.height * scale * scale;
+          if (flaeche > MAX_PIXEL_JE_SEITE) scale *= Math.sqrt(MAX_PIXEL_JE_SEITE / flaeche);
           const viewport = page.getViewport({ scale });
 
           const canvas = document.createElement('canvas');

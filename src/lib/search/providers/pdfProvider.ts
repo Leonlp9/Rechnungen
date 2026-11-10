@@ -50,7 +50,7 @@ export function createPdfProvider(
           results.push({
             id: `pdf-${inv.id}`,
             title: inv.description || inv.partner || '(Keine Beschreibung)',
-            subtitle: `📄 ${snippet}`,
+            subtitle: `${snippet}`,
             icon: FileSearch,
             category: 'PDF-Volltextsuche',
             categoryColor: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',

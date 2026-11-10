@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Switch } from '@/components/ui/switch';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -58,6 +59,7 @@ import { reportInvalid } from '@/lib/formErrors';
 import { CurrencySelect } from '@/components/ui/CurrencySelect';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { Segmented } from '@/components/ui/segmented';
+import { Badge } from '@/components/ui/badge';
 import { FormGroup, FormRow, FormFullRow, FIELD, FIELD_DATE, FIELD_SELECT } from '@/components/ui/form-list';
 import {
   DropdownMenu,
@@ -132,6 +134,12 @@ export default function InvoiceDetail() {
   const [xrechnungArchiving, setXrechnungArchiving] = useState(false);
 
   const form = useForm<FormData>({ resolver: zodResolver(schema) });
+  // Steuerliche Zusatzangaben – außerhalb des Formulars, wie das Projekt.
+  const [bezahltAm, setBezahltAm] = useState('');
+  const [ausland13b, setAusland13b] = useState(false);
+  const [privatanteil, setPrivatanteil] = useState(0);
+  const [anlageArt, setAnlageArt] = useState('');
+  const [anlageMethode, setAnlageMethode] = useState('');
 
   // ─── Lade Rechnung ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -146,6 +154,11 @@ export default function InvoiceDetail() {
       }
       setInvoice(inv);
       setProjectId(inv.project_id ?? '');
+      setBezahltAm(inv.paid_date ?? '');
+      setAusland13b(!!inv.reverse_charge);
+      setPrivatanteil(inv.private_share ?? 0);
+      setAnlageArt(inv.asset_kind ?? '');
+      setAnlageMethode(inv.asset_method ?? '');
       form.reset({
         date: inv.date,
         description: inv.description,
@@ -189,7 +202,7 @@ export default function InvoiceDetail() {
 
       if (result.is_invoice === false) {
         toast.warning(
-            `⚠️ Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '.'}`,
+            `Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '.'}`,
             { duration: 6000 }
         );
         setActiveAiFix(null);
@@ -306,6 +319,12 @@ export default function InvoiceDetail() {
         month: dateObj.getMonth() + 1,
         updated_at: new Date().toISOString(),
         project_id: projectId,
+        paid_date: bezahltAm,
+        // § 13b und Privatanteil gibt es nur bei Ausgaben.
+        reverse_charge: data.type === 'ausgabe' && ausland13b,
+        private_share: data.type === 'ausgabe' ? Math.min(100, Math.max(0, privatanteil || 0)) : 0,
+        asset_kind: anlageArt,
+        asset_method: anlageMethode,
       };
       await updateInvoice(updated);
       setInvoice(updated);
@@ -445,7 +464,7 @@ export default function InvoiceDetail() {
       setInvoice(updated);
       const all = await getAllInvoices();
       setInvoices(all);
-      toast.success('✅ XRechnung revisionssicher archiviert!');
+      toast.success('XRechnung revisionssicher archiviert!');
     } catch (e) {
       toast.error('Archivierung fehlgeschlagen: ' + String(e));
     } finally {
@@ -513,7 +532,7 @@ export default function InvoiceDetail() {
         {/* PDF-Ansicht (Desktop: links, Mobile: eigener Tab mit pdf.js-Renderer) */}
         <div
           className={cn(
-            'rounded-xl border bg-card shadow-sm overflow-hidden min-w-0',
+            'min-w-0 overflow-hidden rounded-xl border border-border bg-muted',
             isMobile ? (mobileTab === 'pdf' ? 'flex-1' : 'hidden') : 'flex-1',
           )}
         >
@@ -524,7 +543,7 @@ export default function InvoiceDetail() {
                 <embed src={pdfUrl} type="application/pdf" className="h-full w-full" />
               )
           ) : (
-              <div className="flex h-full items-center justify-center text-muted-foreground">Kein PDF vorhanden</div>
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Zu diesem Beleg gibt es keine Datei.</div>
           )}
         </div>
 
@@ -532,63 +551,62 @@ export default function InvoiceDetail() {
         <div
           className={cn(
             'space-y-4 overflow-y-auto',
-            isMobile ? (mobileTab === 'details' ? 'flex-1 min-h-0' : 'hidden') : 'w-[400px] shrink-0',
+            isMobile ? (mobileTab === 'details' ? 'flex-1 min-h-0' : 'hidden') : 'w-[420px] shrink-0 pr-1',
           )}
           style={isMobile ? { paddingBottom: 'var(--app-main-pb, 0.75rem)' } : undefined}
         >
           {isMobile && <MobileTabs value={mobileTab} onChange={setMobileTab} />}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Auf dem Handy steht „Beleg" schon in der Navigationsleiste –
-                  eine zweite Überschrift darunter ist verschenkter Platz. */}
-              {!isMobile && <h1 className="text-xl font-bold">Rechnungsdetails</h1>}
-              {/* Status-Badge */}
-              {invoice?.storno_of ? (
-                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-300/40">
-                  ↩ Storno
-                </span>
-              ) : invoice?.is_locked ? (
-                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-300/40">
-                  <Lock className="h-2.5 w-2.5 mr-1" />Festgeschrieben
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-muted text-muted-foreground border border-border">
-                  Entwurf
-                </span>
+          {/* Kopf: wer, wie viel, wann – und nur die Marken, die etwas sagen.
+              „Entwurf" stand früher an jedem Beleg, der nicht festgeschrieben
+              war, also an fast allen. */}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              {!isMobile && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/invoices')}
+                    className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />Belege
+                  </button>
+                  <h1 className="truncate text-xl font-semibold">{invoice?.partner || 'Beleg'}</h1>
+                </>
               )}
-              {/* E-Rechnung Badge */}
-              {invoice?.xrechnung_path ? (
-                <button
-                  type="button"
-                  onClick={handleRevealXml}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-300/40 hover:bg-violet-500/20 transition-colors"
-                  title={`E-Rechnung archiviert: ${invoice.xrechnung_path} – klicken zum Anzeigen`}
-                >
-                  <FileCode2 className="h-2.5 w-2.5" />
-                  E-Rechnung ✓
-                </button>
-              ) : invoice?.type === 'einnahme' ? (
-                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300/40" title="E-Rechnung noch nicht archiviert – Pflicht ab 01.01.2025 für B2B">
-                  <FileCode2 className="h-2.5 w-2.5" />
-                  Kein XML
-                </span>
-              ) : null}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {invoice?.storno_of ? (
+                  <Badge variant="outline">Storno</Badge>
+                ) : invoice?.is_locked ? (
+                  <Badge variant="secondary" title="Lässt sich nicht mehr ändern, nur noch stornieren"><Lock />Festgeschrieben</Badge>
+                ) : null}
+                {invoice?.xrechnung_path ? (
+                  <button type="button" onClick={handleRevealXml} title="E-Rechnung (XML) im Ordner zeigen">
+                    <Badge variant="secondary"><FileCode2 />E-Rechnung</Badge>
+                  </button>
+                ) : invoice?.type === 'einnahme' ? (
+                  <span title="Zu dieser Rechnung liegt keine E-Rechnung (XML) im Archiv. Über „Weitere Aktionen“ lässt sie sich erzeugen.">
+                    <Badge variant="outline" className="text-warning">E-Rechnung fehlt</Badge>
+                  </span>
+                ) : null}
+              </div>
             </div>
-            <div className="flex gap-1">
-              <Button size="icon" variant="ghost" disabled={currentIndex <= 0} onClick={() => goToSibling(-1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button size="icon" variant="ghost" disabled={currentIndex >= invoices.length - 1} onClick={() => goToSibling(1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+            {!isMobile && (
+              <div className="flex shrink-0 gap-0.5">
+                <Button size="icon" variant="ghost" disabled={currentIndex <= 0} onClick={() => goToSibling(-1)} title="Vorheriger Beleg (←)" aria-label="Vorheriger Beleg">
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" disabled={currentIndex >= invoices.length - 1} onClick={() => goToSibling(1)} title="Nächster Beleg (→)" aria-label="Nächster Beleg">
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Fremdwährung: gebuchter Euro-Wert und der dafür eingefrorene Kurs */}
           {invoice && normalizeCurrency(invoice.currency) !== 'EUR' && (
             <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
               {invoice.fx_source === 'pending' ? (
-                <p className="flex items-start gap-1.5 text-amber-600 dark:text-amber-400">
+                <p className="flex items-start gap-1.5 text-warning">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>
                     Umrechnung steht noch aus – dieser Beleg wird aktuell mit seinem
@@ -619,7 +637,7 @@ export default function InvoiceDetail() {
             </div>
           )}
 
-          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3 md:[&_[data-slot=select-trigger]]:w-full">
             {isMobile ? (
             <>
             {/* ── Handy: iOS-Formular ──
@@ -734,101 +752,83 @@ export default function InvoiceDetail() {
             </>
             ) : (
               <>
-            <div className="space-y-1.5">
-              <Label>Datum</Label>
-              <Input type="date" {...form.register('date')} />
+            <div className="grid grid-cols-[9.5rem_1fr] gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-normal text-muted-foreground">Datum</Label>
+                <Input type="date" {...form.register('date')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-normal text-muted-foreground">Von oder an</Label>
+                <Input {...form.register('partner')} />
+              </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Partner</Label>
-              <Input {...form.register('partner')} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Beschreibung</Label>
+              <Label className="text-[13px] font-normal text-muted-foreground">Wofür</Label>
               <Input {...form.register('description')} />
             </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+
+            {/* Betrag: erst, was auf dem Beleg steht (Brutto), dann die Aufteilung. */}
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="flex items-center gap-1">
-                  Netto
-                  {watchedCurrency !== 'EUR' && (
-                    <span className="font-mono text-[10px] text-muted-foreground">({watchedCurrency})</span>
-                  )}
-                  <InfoTooltip text="Nettobetrag ohne Umsatzsteuer. Basis für die EÜR (Einnahmen-Überschuss-Rechnung)." side="right" />
+                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
+                  Betrag (brutto){watchedCurrency !== 'EUR' && <span className="text-muted-foreground"> in {watchedCurrency}</span>}
+                  <InfoTooltip text="Der Gesamtbetrag, wie er auf dem Beleg steht – einschließlich Umsatzsteuer." side="right" />
                 </Label>
-                <Input type="number" step="0.01" {...form.register('netto', { valueAsNumber: true })} />
+                <Input type="number" step="0.01" className="text-right font-medium" {...form.register('brutto', { valueAsNumber: true })} />
               </div>
               <div className="space-y-1.5">
-                <Label className="flex items-center gap-1">
-                  Gebuehren
-                  {watchedCurrency !== 'EUR' && (
-                    <span className="font-mono text-[10px] text-muted-foreground">({watchedCurrency})</span>
-                  )}
-                  <InfoTooltip text="Plattformgebühren oder Transaktionskosten (z. B. PayPal-Fee). Separat gespeichert, senken aber deinen Nettoerlös." side="right" />
-                </Label>
-                <Input type="number" min={0} step="0.01" {...form.register('fee', { valueAsNumber: true })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1">
-                  USt
-                  {watchedCurrency !== 'EUR' && (
-                    <span className="font-mono text-[10px] text-muted-foreground">({watchedCurrency})</span>
-                  )}
-                  <InfoTooltip text="Umsatzsteuer (MwSt.): Aufschlag auf den Nettobetrag. Als Kleinunternehmer (§ 19 UStG) 0 eintragen." side="right" />
-                </Label>
-                <Input type="number" step="0.01" {...form.register('ust', { valueAsNumber: true })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1">
-                  Brutto
-                  {watchedCurrency !== 'EUR' && (
-                    <span className="font-mono text-[10px] text-muted-foreground">({watchedCurrency})</span>
-                  )}
-                  <InfoTooltip text="Gesamtbetrag inkl. USt (Netto + USt). Relevant für die Kleinunternehmergrenze (§ 19 UStG)." side="right" />
-                </Label>
-                <Input type="number" step="0.01" {...form.register('brutto', { valueAsNumber: true })} />
+                <Label className="text-[13px] font-normal text-muted-foreground">Währung</Label>
+                <CurrencySelect
+                  value={form.watch('currency')}
+                  onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
+                />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="flex items-center gap-1">
-                Währung
-                <InfoTooltip text="Währung wie auf dem Beleg. Die Beträge oben werden in dieser Währung erfasst; Auswertungen rechnen immer in Euro – umgerechnet mit dem EZB-Referenzkurs vom Belegdatum." side="right" />
-              </Label>
-              <CurrencySelect
-                value={form.watch('currency')}
-                onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
-              />
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
+                  Umsatzsteuer
+                  <InfoTooltip text="Nur eintragen, wenn sie auf dem Beleg ausgewiesen ist. Sonst 0." side="right" />
+                </Label>
+                <Input type="number" step="0.01" className="text-right" {...form.register('ust', { valueAsNumber: true })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-normal text-muted-foreground">Netto</Label>
+                <Input type="number" step="0.01" className="text-right" {...form.register('netto', { valueAsNumber: true })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
+                  Gebühr
+                  <InfoTooltip text="Was ein Zahlungsanbieter einbehalten hat, z. B. PayPal oder Wise." side="right" />
+                </Label>
+                <Input type="number" min={0} step="0.01" className="text-right" {...form.register('fee', { valueAsNumber: true })} />
+              </div>
             </div>
             <CurrencyConversionHint
               brutto={form.watch('brutto') || 0}
               currency={form.watch('currency')}
               date={form.watch('date')}
             />
-            <div className="space-y-1.5">
-              <Label className="flex items-center gap-1">
-                Typ
-                <InfoTooltip text="Einnahme = Geld erhalten. Ausgabe = Geld bezahlt. Info = neutraler Vermerk ohne Buchungswirkung." side="right" />
-              </Label>
-              <Select value={watchedType} onValueChange={(v) => {
-                const newType = v as 'einnahme' | 'ausgabe' | 'info';
-                form.setValue('type', newType);
-                const cur = form.getValues('category');
-                if (!(getCategoriesForTypeFiltered(newType) as string[]).includes(cur)) {
-                  form.setValue('category', getDefaultCategoryForType(newType));
-                }
-              }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {INVOICE_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>{TYPE_LABELS[t]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+            <div className="space-y-1.5 border-t border-border pt-3">
+              <Label className="text-[13px] font-normal text-muted-foreground">Art</Label>
+              <Segmented
+                value={watchedType}
+                onChange={(newType) => {
+                  form.setValue('type', newType);
+                  const cur = form.getValues('category');
+                  if (!(getCategoriesForTypeFiltered(newType) as string[]).includes(cur)) {
+                    form.setValue('category', getDefaultCategoryForType(newType));
+                  }
+                }}
+                options={INVOICE_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))}
+              />
             </div>
 
             {/* Kategorie – mit Fehlerindikator und KI-Fix-Button */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label className={cn('flex items-center gap-1', hasCategoryIssue && 'text-amber-500 dark:text-amber-400')}>
+                <Label className={cn('flex items-center gap-1', hasCategoryIssue && 'text-warning')}>
                   {hasCategoryIssue && <AlertTriangle className="inline h-3.5 w-3.5 mr-1 mb-0.5" />}
                   Kategorie
                   <InfoTooltip text="Kategorien helfen bei der steuerlichen Einordnung. Anlagevermögen (AfA) wird über mehrere Jahre abgeschrieben. GWG &lt; 800 € netto kann sofort abgesetzt werden." side="right" />
@@ -840,9 +840,9 @@ export default function InvoiceDetail() {
                         disabled={aiFixLoading || !hasPdf}
                         title={hasPdf ? 'KI analysiert das PDF und schlägt die richtige Kategorie vor' : 'Kein PDF – bitte manuell auswählen'}
                         className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border transition-colors',
+                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors',
                             hasPdf
-                                ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-300/40 hover:bg-violet-500/20'
+                                ? 'bg-primary/10 text-primary border-primary/40 hover:bg-primary/20'
                                 : 'bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50',
                         )}
                     >
@@ -858,7 +858,7 @@ export default function InvoiceDetail() {
                   value={watchedCategory}
                   onValueChange={(v) => form.setValue('category', v as typeof CATEGORIES[number])}
               >
-                <SelectTrigger className={cn(hasCategoryIssue && 'border-amber-400/60 ring-amber-400/20')}>
+                <SelectTrigger className={cn(hasCategoryIssue && 'border-warning/60 ring-warning/20')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -871,7 +871,65 @@ export default function InvoiceDetail() {
 
             {/* AfA / GWG Hinweis – automatisch bei relevanten Kategorien */}
             {(watchedCategory === 'gwg' || watchedCategory === 'anlagevermoegen_afa') && form.watch('netto') > 0 && (
-                <AfaInfoBox netto={form.watch('netto')} brutto={form.watch('brutto')} category={watchedCategory} description={form.watch('description') ?? ''} partner={form.watch('partner') ?? ''} date={form.watch('date') ?? ''} />
+                <AfaInfoBox netto={form.watch('netto')} brutto={form.watch('brutto')} category={watchedCategory} art={anlageArt} methode={anlageMethode} onArt={(v) => { setAnlageArt(v); setAnlageMethode(''); }} onMethode={setAnlageMethode} description={form.watch('description') ?? ''} partner={form.watch('partner') ?? ''} date={form.watch('date') ?? ''} />
+            )}
+
+            {watchedType !== 'info' && (
+              <div className="space-y-3 rounded-lg border border-border p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="beleg-bezahlt">Bezahlt am</Label>
+                  <Input
+                    id="beleg-bezahlt"
+                    type="date"
+                    value={bezahltAm}
+                    onChange={(e) => setBezahltAm(e.target.value)}
+                    disabled={invoice?.is_locked}
+                  />
+                  <p className="text-xs leading-snug text-muted-foreground">
+                    Nur nötig, wenn das Geld in einem anderen Jahr geflossen ist als der Beleg datiert.
+                    Für die Steuer zählt dann das Jahr der Zahlung.
+                  </p>
+                </div>
+                {watchedType === 'ausgabe' && (
+                  <>
+                    <label className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block text-sm">Leistung aus dem Ausland</span>
+                        <span className="block text-xs leading-snug text-muted-foreground">
+                          Der Anbieter sitzt im Ausland und hat keine deutsche Umsatzsteuer berechnet.
+                          Die schuldest du dann selbst (§ 13b UStG) – die Steuer-Seite rechnet sie aus.
+                        </span>
+                      </span>
+                      <Switch
+                        checked={ausland13b}
+                        onCheckedChange={setAusland13b}
+                        disabled={invoice?.is_locked}
+                        aria-label="Leistung aus dem Ausland"
+                      />
+                    </label>
+                    <div className="flex items-start justify-between gap-3">
+                      <label htmlFor="beleg-privat" className="min-w-0">
+                        <span className="block text-sm">Privat genutzt</span>
+                        <span className="block text-xs leading-snug text-muted-foreground">
+                          Anteil, zu dem du das Gekaufte privat nutzt. Er wird nicht abgezogen.
+                        </span>
+                      </label>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        <Input
+                          id="beleg-privat"
+                          inputMode="numeric"
+                          className="h-9 w-16 text-right"
+                          value={privatanteil ? String(privatanteil) : ''}
+                          placeholder="0"
+                          onChange={(e) => setPrivatanteil(Math.min(100, Number(e.target.value.replace(/\D/g, '').slice(0, 3)) || 0))}
+                          disabled={invoice?.is_locked}
+                        />
+                        <span className="text-sm text-muted-foreground">%</span>
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
 
             <div className="space-y-1.5">
@@ -900,7 +958,7 @@ export default function InvoiceDetail() {
                 </div>
               )}
               {invoice?.is_locked && (
-                <p className="rounded-lg border border-blue-300/40 bg-blue-500/5 px-3 py-2 text-xs text-blue-700 dark:text-blue-400">
+                <p className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-primary">
                   Dieser Beleg ist festgeschrieben – Änderungen sind nur noch per Stornobuchung möglich.
                 </p>
               )}
@@ -1063,7 +1121,7 @@ export default function InvoiceDetail() {
               {/* Die E-Rechnungspflicht ist ein echtes Versäumnis-Risiko – der
                   Hinweis darauf bleibt sichtbar, die Aktion dazu steht oben. */}
               {invoice?.type === 'einnahme' && !invoice?.xrechnung_path && (
-                <p className="rounded-lg border border-violet-300/40 bg-violet-500/5 px-3 py-2 text-xs text-violet-700 dark:text-violet-400">
+                <p className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-primary">
                   Für diesen Einnahme-Beleg liegt noch keine XRechnung im Archiv (Pflicht ab 01.01.2025).
                 </p>
               )}
@@ -1071,14 +1129,14 @@ export default function InvoiceDetail() {
               )}
             </div>
             {invoice?.is_locked && (
-                <p className="text-xs text-amber-600 mt-1">🔒 Dieser Beleg ist festgeschrieben. Änderungen sind nur über eine Stornobuchung möglich.</p>
+                <p className="text-xs text-warning mt-1">Dieser Beleg ist festgeschrieben. Änderungen sind nur über eine Stornobuchung möglich.</p>
             )}
             {invoice?.storno_of && (
-                <p className="text-xs text-orange-600 mt-1">
+                <p className="text-xs text-warning mt-1">
                   ↩ Stornobuchung zu{' '}
                   <button
                       type="button"
-                      className="underline hover:text-orange-800 dark:hover:text-orange-400 font-medium transition-colors"
+                      className="underline hover:text-warning font-medium transition-colors"
                       onClick={() => navigate(`/invoices/${invoice.storno_of}`)}
                       title="Originalbeleg öffnen"
                   >
@@ -1112,13 +1170,13 @@ export default function InvoiceDetail() {
                 <div className="space-y-2 text-sm">
                   <p>Der Beleg wird <strong>dauerhaft gesperrt</strong> und kann danach <strong>nicht mehr bearbeitet oder gelöscht</strong> werden.</p>
                   <p>Das entspricht den <strong>GoBD-Anforderungen</strong> (Grundsätze ordnungsgemäßer Buchführung): Einmal verbuchte Belege dürfen nachträglich nicht verändert werden.</p>
-                  <p className="text-amber-600 dark:text-amber-400">Falls du den Beleg später korrigieren musst, ist nur noch eine <strong>Stornobuchung</strong> möglich – eine neue Gegenbuchung mit negativen Beträgen.</p>
+                  <p className="text-warning">Falls du den Beleg später korrigieren musst, ist nur noch eine <strong>Stornobuchung</strong> möglich – eine neue Gegenbuchung mit negativen Beträgen.</p>
                 </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-              <AlertDialogAction onClick={handleLock}>🔒 Jetzt festschreiben</AlertDialogAction>
+              <AlertDialogAction onClick={handleLock}>Jetzt festschreiben</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -1136,18 +1194,23 @@ export default function InvoiceDetail() {
 
 // ─── AfA / GWG Hinweis-Box ─────────────────────────────────────────────────
 
-function AfaInfoBox({ netto, brutto, category, description, partner, date }: { netto: number; brutto: number; category: string; description: string; partner: string; date: string }) {
+function AfaInfoBox({ netto, brutto, category, description, partner, date, art, methode, onArt, onMethode }: {
+  netto: number; brutto: number; category: string; description: string; partner: string; date: string;
+  /** Am Beleg gespeicherte Art und Methode – leer heißt: erkannt bzw. empfohlen */
+  art: string; methode: string;
+  onArt: (art: string) => void; onMethode: (methode: string) => void;
+}) {
+  // Die Auswahl gehört zum Beleg und wird mit ihm gespeichert. Vorher lebte
+  // sie nur in diesem Kasten: Man konnte „linear" anklicken, gerechnet wurde
+  // trotzdem mit der empfohlenen Methode.
   const detectedType = guessAssetType(description, partner);
-  const [selectedType, setSelectedType] = useState(detectedType);
-  const [selectedMethode, setSelectedMethode] = useState<string | null>(null);
+  const selectedType = art || detectedType;
+  const selectedMethode: string | null = methode || null;
+  const setSelectedType = onArt;
+  const setSelectedMethode = (m: string | null) => onMethode(m ?? '');
   const [showPlan, setShowPlan] = useState(false);
   const steuerregelung = useAppStore((s) => s.steuerregelung);
 
-  // Vorauswahl aktualisieren wenn sich Beschreibung/Partner ändert
-  useEffect(() => {
-    setSelectedType(guessAssetType(description, partner));
-    setSelectedMethode(null); // Methodenauswahl zurücksetzen bei neuem Typ
-  }, [description, partner]);
 
   // Zwei verschiedene Beträge, und das ist kein Versehen: Die Wertgrenzen des
   // § 6 Abs. 2 EStG werden am Nettobetrag gemessen, abgeschrieben wird beim
@@ -1201,10 +1264,10 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
   const falscheKategorie = (category === 'gwg' && sollAfa) || (category === 'anlagevermoegen_afa' && sollGwg);
 
   return (
-      <div className="rounded-lg border border-blue-300/40 bg-blue-500/5 p-3 space-y-2">
+      <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
         <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-blue-500" />
-          <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">AfA-Einordnung</span>
+          <Calculator className="h-4 w-4 text-primary" />
+          <span className="text-xs font-semibold text-primary">AfA-Einordnung</span>
         </div>
 
         <div className="text-xs space-y-1.5">
@@ -1235,7 +1298,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
           </div>
 
           {selectedType !== detectedType && (
-              <div className="text-[10px] text-muted-foreground italic">
+              <div className="text-[11px] text-muted-foreground italic">
                 Automatisch erkannt: {NUTZUNGSDAUER_LABELS[detectedType] ?? detectedType}
               </div>
           )}
@@ -1250,17 +1313,17 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
           {proRata && (
               <div className="flex justify-between">
                 <span className="text-muted-foreground">AfA in {currentYear}:</span>
-                <span className="font-medium text-violet-600 dark:text-violet-400">
+                <span className="font-medium text-primary">
               {fmtEur(proRata.afaBetragImJahr)}{!isPool && ` (${proRata.monateImJahr}/12 Mon.)`}
-                  {isPool && <span className="ml-1 text-[10px] text-muted-foreground">(voller Jahresbetrag)</span>}
+                  {isPool && <span className="ml-1 text-[11px] text-muted-foreground">(voller Jahresbetrag)</span>}
             </span>
               </div>
           )}
 
           {falscheKategorie && (
-              <div className="flex items-start gap-1.5 rounded bg-amber-500/10 border border-amber-400/30 p-2 mt-1">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-                <span className="text-amber-700 dark:text-amber-400 text-[11px]">
+              <div className="flex items-start gap-1.5 rounded bg-warning/10 border border-warning/30 p-2 mt-1">
+                <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
+                <span className="text-warning text-[11px]">
               {sollGwg
                   ? `Netto ≤ 800 € → sollte als „GWG" kategorisiert werden (Sofortabschreibung).`
                   : `Netto > 800 € → sollte als „Anlagevermögen / AfA" kategorisiert werden (lineare Abschreibung).`
@@ -1270,7 +1333,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
           )}
 
           <div className="border-t border-blue-200/30 pt-1.5 mt-1.5 space-y-1">
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Abschreibungsoptionen:</span>
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Abschreibungsoptionen:</span>
             {optionen.map((opt) => {
               const isActive = opt.methode === (selectedMethode ?? empfohlen);
               return (
@@ -1281,19 +1344,19 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
                       className={cn(
                           'w-full text-left rounded p-1.5 text-[11px] border transition-colors',
                           isActive
-                              ? 'bg-emerald-500/10 border-emerald-400/30 ring-1 ring-emerald-400/40'
+                              ? 'bg-positive/10 border-positive/30 ring-1 ring-positive/40'
                               : 'bg-muted/50 border-transparent hover:bg-muted',
                       )}
                   >
                     <div className="flex justify-between items-center">
                   <span className="font-medium">
-                    {isActive && <span className="text-emerald-600 mr-1">✓</span>}
+                    {isActive && <span className="text-positive mr-1">✓</span>}
                     {opt.label}
                     {opt.methode === empfohlen && opt.methode !== (selectedMethode ?? empfohlen) && (
-                        <span className="ml-1 text-[9px] text-muted-foreground">(empfohlen)</span>
+                        <span className="ml-1 text-[11px] text-muted-foreground">(empfohlen)</span>
                     )}
                     {opt.methode === empfohlen && isActive && selectedMethode == null && (
-                        <span className="ml-1 text-[9px] text-muted-foreground">(empfohlen)</span>
+                        <span className="ml-1 text-[11px] text-muted-foreground">(empfohlen)</span>
                     )}
                   </span>
                       <span className="font-mono">{fmtEur(opt.jahresAbschreibung)}/Jahr</span>
@@ -1312,13 +1375,13 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
                 <button
                     type="button"
                     onClick={() => setShowPlan(!showPlan)}
-                    className="text-[10px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   {showPlan ? '▾' : '▸'} Abschreibungsplan ({proRata.jahresplan.length} Jahre)
                 </button>
                 {showPlan && (
                     <div className="mt-1.5 rounded border overflow-hidden">
-                      <table className="w-full text-[10px]">
+                      <table className="w-full text-[11px]">
                         <thead>
                         <tr className="bg-muted/50">
                           <th className="text-left px-2 py-1 font-medium">Jahr</th>
@@ -1331,7 +1394,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date }: { n
                         {proRata.jahresplan.map((row) => (
                             <tr key={row.jahr} className={cn(
                                 'border-t',
-                                row.jahr === currentYear && 'bg-violet-500/5 font-semibold',
+                                row.jahr === currentYear && 'bg-primary/5 font-semibold',
                             )}>
                               <td className="px-2 py-1">{row.jahr}{row.jahr === currentYear ? ' ◄' : ''}</td>
                               {!isPool && <td className="px-2 py-1 text-center">{row.monate}/12</td>}

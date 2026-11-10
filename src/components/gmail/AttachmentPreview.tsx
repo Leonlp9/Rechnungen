@@ -9,26 +9,39 @@ interface Props {
   onClose: () => void;
 }
 
+/** Bildformate, die als Bild angezeigt werden. SVG fehlt bewusst – es kann Skripte enthalten. */
+const BILDTYPEN = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp'];
+
 export function AttachmentPreview({ filename, base64, mimeType, onClose }: Props) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [art, setArt] = useState<'pdf' | 'bild' | 'andere'>('andere');
 
   useEffect(() => {
     // Convert base64 → Blob → object URL
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    // Was die Datei IST, entscheidet ihr Inhalt, nicht die Angabe in der
+    // Mail. Vorher wurde der Typ aus der Mail übernommen: Ein Anhang
+    // „Rechnung.pdf" mit dem Typ text/html lief dann als Webseite im Fenster
+    // der App – mit Zugriff auf alles, was die App darf.
+    const kopf = String.fromCharCode(...bytes.slice(0, 5));
+    const echtesPdf = kopf === '%PDF-';
+    const bildtyp = BILDTYPEN.includes(mimeType.toLowerCase()) ? mimeType.toLowerCase() : null;
+    setArt(echtesPdf ? 'pdf' : bildtyp ? 'bild' : 'andere');
+    const blob = new Blob([bytes], {
+      type: echtesPdf ? 'application/pdf' : bildtyp ?? 'application/octet-stream',
+    });
     const url = URL.createObjectURL(blob);
     setObjectUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [base64, mimeType]);
 
-  const isPdf =
-    mimeType === 'application/pdf' || filename.toLowerCase().endsWith('.pdf');
-  const isImage = mimeType.startsWith('image/');
+  const isPdf = art === 'pdf';
+  const isImage = art === 'bild';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="flex h-[90vh] w-[90vw] max-w-5xl flex-col rounded-xl border border-border bg-background shadow-2xl">
         {/* Titlebar */}
         <div className="flex items-center justify-between border-b border-border px-4 py-3">

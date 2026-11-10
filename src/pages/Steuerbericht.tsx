@@ -3,16 +3,19 @@ import { getAllInvoices, fahrtenbuch } from '@/lib/db';
 import type { Invoice } from '@/types';
 import { CATEGORY_LABELS } from '@/types';
 import { useAppStore } from '@/store';
+import { Page, Panel, Section, Stat, StatStrip, DefList, DefRow } from '@/components/ui/page';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { fmtCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { FileText, TrendingUp, TrendingDown, Download, Calculator, PiggyBank, Receipt } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { exportToSteuerberaterCsv, exportToXlsx } from '@/lib/export';
-import { berechneEuer, type SteuerProfil } from '@/lib/steuer/gewinn';
+import { berechneEuer, paragraph13b, type SteuerProfil } from '@/lib/steuer/gewinn';
+import { istBetriebsausgabe as zaehltAlsBetriebsausgabe } from '@/lib/steuer/kategorien';
 import { berechneAnlagegueter, afaJeKategorie, AFA_METHODE_LABELS } from '@/lib/steuer/anlagen';
 import { steuerRuecklage, begrenzeSonderausgaben, tarifIstGepflegt } from '@/lib/steuer/tarif';
 import { werteFuer, istFortgeschrieben } from '@/lib/steuer/jahreswerte';
@@ -157,7 +160,6 @@ export default function SteuerbrichtPage() {
     - euer.aussergewoehnlicheBelastungen - euer.haushaltsnaheKosten - euer.handwerkerKosten
   ) * 100) / 100;
   const gewinnSteuerlich = euer.gewinn;
-  const gewinnCash = Math.round((euer.cashEinnahmen - betriebsausgabenCash) * 100) / 100;
   const steuerruecklage = ruecklage.ruecklage;
   const ustEinnahmen = euer.umsatzsteuer;
   const vorsteuer = euer.vorsteuer;
@@ -177,11 +179,19 @@ export default function SteuerbrichtPage() {
     });
   }, [invoices]);
 
-  // Reverse Charge trifft auch Kleinunternehmer: § 19 UStG befreit nicht von
-  // § 13b UStG. Wer solche Belege hat, muss für den Zeitraum eine
-  // Voranmeldung abgeben – ohne Vorsteuerabzug, also aus eigener Tasche.
-  const reverseCharge = useMemo(
-    () => invoices.filter((i) => i.category === 'reverse_charge'),
+  // § 13b UStG: Rechnet ein Anbieter aus dem Ausland ohne deutsche
+  // Umsatzsteuer ab, schuldest du sie selbst – auch als Kleinunternehmer,
+  // dann ohne Vorsteuerabzug. Vorher suchte die Seite danach bei den
+  // EINNAHMEN (Kategorie „Reverse Charge"); dort schuldet aber der Kunde die
+  // Steuer. Gezählt werden jetzt die Ausgaben, die am Beleg so markiert sind.
+  const p13b = useMemo(() => paragraph13b(allInvoices, selectedYear), [allInvoices, selectedYear]);
+  // Ausgaben ohne ausgewiesene Umsatzsteuer, die (noch) nicht markiert sind –
+  // darunter stecken meist die Auslandsrechnungen.
+  const ohneSteuer = useMemo(
+    () => invoices.filter((i) =>
+      i.type === 'ausgabe' && !i.reverse_charge && zaehltAlsBetriebsausgabe(i.category)
+      && Math.abs(i.ust) < 0.005 && i.brutto > 0
+      && ['software_abos', 'fremdleistungen', 'marketing', 'weiterbildung', 'kommunikation'].includes(i.category)),
     [invoices],
   );
 
@@ -210,7 +220,7 @@ export default function SteuerbrichtPage() {
     return (
       <div className="space-y-7">
         <PageHeader
-          title="Steuerbericht"
+          title="Steuer"
           subtitle={`Einnahmen-Überschuss-Rechnung ${selectedYear}`}
           actions={
             <DropdownMenu>
@@ -234,22 +244,32 @@ export default function SteuerbrichtPage() {
         {euer.warnungen.length > 0 && (
           <ListGroup title="Prüfen">
             {euer.warnungen.map((w, i) => (
-              <ListRow key={i} label={w} noChevron />
+              <div key={i} data-row-body className="border-b border-border px-4 py-3 text-[15px] leading-snug last:border-b-0">{w}</div>
             ))}
           </ListGroup>
         )}
 
-        {steuerregelung === 'kleinunternehmer' && reverseCharge.length > 0 && (
+        {(p13b.belege.length > 0 || ohneSteuer.length > 0) && (
           <ListGroup
-            title="Umsatzsteuer trotz § 19 UStG"
-            footer="Die Kleinunternehmerregelung befreit nicht von § 13b UStG. Für die betroffenen Zeiträume ist eine Umsatzsteuer-Voranmeldung abzugeben, und die Steuer ist ohne Vorsteuerabzug selbst zu tragen."
+            title="Umsatzsteuer auf Leistungen aus dem Ausland"
+            footer="Rechnet ein Anbieter aus dem Ausland ohne deutsche Umsatzsteuer ab, schuldest du sie selbst (§ 13b UStG) – auch als Kleinunternehmer. Markiere solche Belege im Beleg unter „Leistung aus dem Ausland“."
           >
-            <ListRow
-              label="Reverse-Charge-Belege"
-              hint={`${reverseCharge.length} Beleg${reverseCharge.length === 1 ? '' : 'e'} im Jahr ${selectedYear}`}
-              value={amount(reverseCharge.reduce((sum, i) => sum + i.brutto, 0))}
-              noChevron
-            />
+            {p13b.belege.length > 0 && (
+              <ListRow
+                label="Schuldest du"
+                hint={`19 % auf ${amount(p13b.bemessung)} · ${p13b.belege.length} Beleg${p13b.belege.length === 1 ? '' : 'e'}`}
+                value={amount(p13b.steuer)}
+                noChevron
+              />
+            )}
+            {ohneSteuer.length > 0 && (
+              <ListRow
+                label="Noch zu prüfen"
+                hint={`${ohneSteuer.length} Ausgabe${ohneSteuer.length === 1 ? '' : 'n'} ohne ausgewiesene Umsatzsteuer`}
+                value={amount(ohneSteuer.reduce((sum, i) => sum + i.brutto, 0))}
+                noChevron
+              />
+            )}
           </ListGroup>
         )}
 
@@ -262,7 +282,7 @@ export default function SteuerbrichtPage() {
           <ListRow
             label="Betriebseinnahmen"
             hint={steuerregelung === 'kleinunternehmer' ? 'Ohne Umsatzsteuer – als Kleinunternehmer weist du keine aus' : 'Netto, ohne Umsatzsteuer'}
-            value={amount(einnahmen, 'text-green-600')}
+            value={amount(einnahmen, 'text-positive')}
             noChevron
           />
           <ListRow
@@ -274,13 +294,13 @@ export default function SteuerbrichtPage() {
                   ? `Steuerlich · Cash ${fmtCurrency(betriebsausgabenCash, privacyMode)}`
                   : 'Steuerlich absetzbar'
             }
-            value={amount(betriebsausgabenSteuerlich, 'text-red-600')}
+            value={amount(betriebsausgabenSteuerlich)}
             noChevron
           />
           <ListRow
             label="Steuerlicher Gewinn"
             hint="Grundlage der Einkommensteuer"
-            value={amount(gewinnSteuerlich, gewinnSteuerlich >= 0 ? 'text-violet-600' : 'text-red-600')}
+            value={amount(gewinnSteuerlich, gewinnSteuerlich >= 0 ? '' : 'text-destructive')}
             noChevron
           />
           <ListRow
@@ -290,7 +310,7 @@ export default function SteuerbrichtPage() {
                 ? `${ruecklage.quote.toFixed(1)} % des Gewinns · Einkommensteuer nach § 32a EStG auf ${fmtCurrency(ruecklage.zvE, privacyMode)} zu versteuerndes Einkommen`
                 : `Bei diesem Gewinn fällt nach Abzug der Sonderausgaben keine Einkommensteuer an (Grundfreibetrag ${fmtCurrency(grundfreibetrag, privacyMode)})`
             }
-            value={amount(steuerruecklage, 'text-amber-600')}
+            value={amount(steuerruecklage)}
             noChevron
           />
           {ruecklage.gewerbesteuer && ruecklage.gewerbesteuer.steuer > 0 && (
@@ -305,11 +325,11 @@ export default function SteuerbrichtPage() {
 
         {steuerregelung === 'regelbesteuerung' && (
           <ListGroup title="Umsatzsteuer" footer="Die Zahllast wird per Umsatzsteuervoranmeldung ans Finanzamt abgeführt.">
-            <ListRow label="USt aus Einnahmen" value={amount(ustEinnahmen, 'text-green-600')} noChevron />
-            <ListRow label="Vorsteuer aus Ausgaben" value={amount(vorsteuer, 'text-red-600')} noChevron />
+            <ListRow label="USt aus Einnahmen" value={amount(ustEinnahmen, 'text-positive')} noChevron />
+            <ListRow label="Vorsteuer aus Ausgaben" value={amount(vorsteuer)} noChevron />
             <ListRow
               label="Zahllast"
-              value={amount(ustZahllast, ustZahllast >= 0 ? 'text-orange-600' : 'text-green-600')}
+              value={amount(ustZahllast, ustZahllast >= 0 ? 'text-warning' : 'text-positive')}
               noChevron
             />
           </ListGroup>
@@ -367,7 +387,7 @@ export default function SteuerbrichtPage() {
                     }
                     value={
                       mindertGewinn
-                        ? amount(steuerlichBetrag, isAfaCat || gekuerzt ? 'text-violet-600' : undefined)
+                        ? amount(steuerlichBetrag, isAfaCat || gekuerzt ? undefined : undefined)
                         : (
                           <span className="text-[15px] text-muted-foreground">
                             {WIRKUNG_KURZ[k.wirkung]}
@@ -382,7 +402,7 @@ export default function SteuerbrichtPage() {
                 <ListRow
                   label="km-Pauschale"
                   hint={`${fahrtKmDienst.toFixed(0)} km × ${kmPauschale.toFixed(2).replace('.', ',')} € aus dem Fahrtenbuch`}
-                  value={amount(fahrtAbsetzbar, 'text-blue-600 dark:text-blue-400')}
+                  value={amount(fahrtAbsetzbar, undefined)}
                   noChevron
                 />
               )}
@@ -390,7 +410,7 @@ export default function SteuerbrichtPage() {
                 <ListRow
                   label="Gebühren der Zahlungsanbieter"
                   hint="Einbehalten, bevor das Geld ankam – trotzdem Betriebsausgabe"
-                  value={amount(euer.zahlungsgebuehren, 'text-blue-600 dark:text-blue-400')}
+                  value={amount(euer.zahlungsgebuehren, undefined)}
                   noChevron
                 />
               )}
@@ -398,7 +418,7 @@ export default function SteuerbrichtPage() {
                 <ListRow
                   label="Verpflegungsmehraufwand"
                   hint={`${reiseTageVoll} volle Tage × ${jahreswerte.verpflegungVollerTag} € · ${reiseTageTeil} Tage × ${jahreswerte.verpflegungTeilTag} €`}
-                  value={amount(euer.verpflegungsmehraufwand, 'text-blue-600 dark:text-blue-400')}
+                  value={amount(euer.verpflegungsmehraufwand, undefined)}
                   noChevron
                 />
               )}
@@ -450,7 +470,7 @@ export default function SteuerbrichtPage() {
                 hint={`${a.assetLabel} · ${AFA_METHODE_LABELS[a.methode]}${a.nutzungsdauer > 1 ? ` · ${a.nutzungsdauer} Jahre` : ''}${
                   a.degressivMoeglich && a.methode === 'degressiv' ? ` · linear wären ${fmtCurrency(a.linearImJahr, privacyMode)}` : ''
                 }`}
-                value={a.jahresAfa > 0 ? amount(a.jahresAfa, 'text-violet-600') : <span>—</span>}
+                value={a.jahresAfa > 0 ? amount(a.jahresAfa, undefined) : <span>—</span>}
                 noChevron
               />
             ))}
@@ -466,7 +486,7 @@ export default function SteuerbrichtPage() {
               <ListRow
                 label="Haushaltsnahe Dienstleistungen"
                 hint={`20 % davon gehen direkt von der Steuer ab, höchstens ${fmtCurrency(jahreswerte.haushaltsnahMax * jahreswerte.paragraf35aSatz, privacyMode)}`}
-                value={amount(Math.min(euer.haushaltsnaheKosten, jahreswerte.haushaltsnahMax) * jahreswerte.paragraf35aSatz, 'text-emerald-600')}
+                value={amount(Math.min(euer.haushaltsnaheKosten, jahreswerte.haushaltsnahMax) * jahreswerte.paragraf35aSatz, 'text-positive')}
                 noChevron
               />
             )}
@@ -474,7 +494,7 @@ export default function SteuerbrichtPage() {
               <ListRow
                 label="Handwerkerleistungen"
                 hint={`Nur der Arbeitsanteil, höchstens ${fmtCurrency(jahreswerte.handwerkerMax * jahreswerte.paragraf35aSatz, privacyMode)} Ermäßigung`}
-                value={amount(Math.min(euer.handwerkerKosten, jahreswerte.handwerkerMax) * jahreswerte.paragraf35aSatz, 'text-emerald-600')}
+                value={amount(Math.min(euer.handwerkerKosten, jahreswerte.handwerkerMax) * jahreswerte.paragraf35aSatz, 'text-positive')}
                 noChevron
               />
             )}
@@ -510,7 +530,7 @@ export default function SteuerbrichtPage() {
                     ? 'Keine Buchungen'
                     : `+${fmtCurrency(m.einnahmen, privacyMode)} · −${fmtCurrency(m.ausgaben, privacyMode)}`
                 }
-                value={leer ? <span>—</span> : amount(m.saldo, m.saldo >= 0 ? 'text-green-600' : 'text-red-600')}
+                value={leer ? <span>—</span> : amount(m.saldo, m.saldo >= 0 ? 'text-positive' : 'text-destructive')}
                 noChevron
               />
             );
@@ -551,500 +571,355 @@ export default function SteuerbrichtPage() {
     );
   }
 
+  // ── Rechner ──
+  // Die Seite liest sich von oben nach unten wie die Rechnung selbst:
+  // Ergebnis, dann wie es entsteht (Einnahmen, Ausgaben, Pauschalen), dann die
+  // Abschreibungen und der Verlauf. Vorher standen dieselben Angaben in neun
+  // gleich aussehenden Karten nebeneinander.
+  const geld = (n: number) => fmtCurrency(n, privacyMode);
+  const kategorieName = (c: string) => CATEGORY_LABELS[c as keyof typeof CATEGORY_LABELS] ?? c;
+  const exportieren = async (art: 'xlsx' | 'csv') => {
+    try {
+      if (art === 'xlsx') await exportToXlsx(invoices, selectedYear);
+      else await exportToSteuerberaterCsv(invoices, selectedYear);
+      toast.success(art === 'xlsx' ? 'Excel-Datei gespeichert' : 'Buchungsliste gespeichert');
+    } catch (e) {
+      toast.error('Der Export hat nicht geklappt: ' + (e as Error).message);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FileText className="h-6 w-6" /> Steuerbericht {selectedYear}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Einnahmen-Überschuss-Rechnung nach § 4 Abs. 3 EStG – Anlage zur Einkommensteuererklärung
-          </p>
-        </div>
-        <div className="flex gap-2 items-center flex-wrap">
-          <div className="flex gap-1">
-            {years.slice(0, 5).map((y) => (
-              <Button key={y} variant={y === selectedYear ? 'default' : 'outline'} size="sm" onClick={() => setSelectedYear(y)}>{y}</Button>
-            ))}
-          </div>
-          <Button variant="outline" size="sm" onClick={async () => {
-            try { await exportToXlsx(invoices, selectedYear); toast.success('Excel-Export erstellt'); }
-            catch (e) { toast.error('Export fehlgeschlagen: ' + (e as Error).message); }
-          }}>
-            <Download className="mr-2 h-4 w-4" /> Excel
-          </Button>
-          <Button variant="outline" size="sm" title="Buchungs-CSV für die Steuerkanzlei – kein fertiger DATEV-Buchungsstapel" onClick={async () => {
-            try { await exportToSteuerberaterCsv(invoices, selectedYear); toast.success('Buchungs-CSV erstellt'); }
-            catch (e) { toast.error('Export fehlgeschlagen: ' + (e as Error).message); }
-          }}>
-            <Download className="mr-2 h-4 w-4" /> Buchungen (CSV)
-          </Button>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title="Steuer"
+        subtitle={`Einnahmen-Überschuss-Rechnung ${selectedYear} – die Anlage EÜR zur Einkommensteuererklärung`}
+        actions={
+          <>
+            <Select value={String(selectedYear)} onValueChange={(v) => setSelectedYear(Number(v))}>
+              <SelectTrigger className="w-24" aria-label="Jahr"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline"><Download className="h-4 w-4" />Exportieren</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => void exportieren('xlsx')}>Alle Belege als Excel-Datei</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportieren('csv')}>Buchungsliste für die Steuerberatung (CSV)</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
 
-      {/* Haupt-KPIs: EÜR (steuerlich) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-5 space-y-1">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-              <TrendingUp className="h-3.5 w-3.5 text-green-600" />
-              Betriebseinnahmen
-              <InfoTooltip text={steuerregelung === 'kleinunternehmer' ? "Summe der Betriebseinnahmen. Als Kleinunternehmer weist du keine Umsatzsteuer aus, netto und brutto sind dasselbe. Privateinlagen zählen nicht mit." : "Nettobetrag der Betriebseinnahmen, ohne Umsatzsteuer. Privateinlagen und Umsatzsteuererstattungen zählen nicht mit."} side="top" />
-            </div>
-            <p className="text-xl font-bold text-green-600">{fmtCurrency(einnahmen, privacyMode)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5 space-y-1">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-              <TrendingDown className="h-3.5 w-3.5 text-red-600" /> Betriebsausgaben (steuerlich)
-              <InfoTooltip text={`Laufende Ausgaben plus Abschreibung statt vollem Kaufpreis: ${fmtCurrency(afaJahresgesamt, privacyMode)} AfA${fahrtAbsetzbar > 0 ? `, ${fmtCurrency(fahrtAbsetzbar, privacyMode)} km-Pauschale` : ''}${euer.zahlungsgebuehren > 0 ? `, ${fmtCurrency(euer.zahlungsgebuehren, privacyMode)} einbehaltene Gebühren` : ''}. Kranken- und Pflegeversicherung sind nicht enthalten – sie sind Sonderausgaben und mindern den Gewinn nicht.`} side="top" />
-            </div>
-            <p className="text-xl font-bold text-red-600">{fmtCurrency(betriebsausgabenSteuerlich, privacyMode)}</p>
-            {anlagevermoegen_kaufpreis > 0 && (
-              <p className="text-[10px] text-muted-foreground">Cash-Basis: {fmtCurrency(betriebsausgabenCash, privacyMode)}</p>
-            )}
-            {fahrtAbsetzbar > 0 && (
-              <p className="text-[10px] text-blue-600 dark:text-blue-400">🚗 inkl. {fmtCurrency(fahrtAbsetzbar, privacyMode)} km-Pauschale ({fahrtKmDienst.toFixed(0)} km)</p>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="border-violet-200 dark:border-violet-800">
-          <CardContent className="pt-5 space-y-1">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-              <Calculator className="h-3.5 w-3.5 text-violet-600" /> Steuerlicher Gewinn (EÜR)
-              <InfoTooltip text={`EÜR = Einnahmen-Überschuss-Rechnung: Einnahmen minus steuerliche Betriebsausgaben (mit AfA${fahrtAbsetzbar > 0 ? ' + km-Pauschale Fahrtenbuch' : ''}). Dies ist die Basis für die Einkommensteuer. Cash-Gewinn: ${fmtCurrency(gewinnCash, privacyMode)}`} side="top" />
-            </div>
-            <p className={`text-xl font-bold ${gewinnSteuerlich >= 0 ? 'text-violet-600' : 'text-red-600'}`}>{fmtCurrency(gewinnSteuerlich, privacyMode)}</p>
-            {anlagevermoegen_kaufpreis > 0 && (
-              <p className="text-[10px] text-muted-foreground">AfA-Differenz: {anlagevermoegen_kaufpreis - afaJahresgesamt >= 0 ? '+' : ''}{fmtCurrency(anlagevermoegen_kaufpreis - afaJahresgesamt, privacyMode)}</p>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5 space-y-1">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-              <PiggyBank className="h-3.5 w-3.5 text-amber-500" /> Steuerrücklage
-              <InfoTooltip text={`Gerechnet mit dem Einkommensteuertarif des § 32a EStG für ${selectedYear}, zuzüglich Solidaritätszuschlag${kirchensteuerSatz > 0 ? ' und Kirchensteuer' : ''}${rechtsform === 'gewerbetreibend' ? ' und der nach § 35 EStG verbleibenden Gewerbesteuer' : ''}. Vom Gewinn abgezogen sind die Sonderausgaben – bei Selbständigen vor allem die Krankenversicherung. Andere Einkünfte kennt die App nicht; wer welche hat, liegt höher.`} side="top" />
-            </div>
-            <p className="text-xl font-bold text-amber-600">{fmtCurrency(steuerruecklage, privacyMode)}</p>
-            <p className="text-[10px] text-muted-foreground">
-              {ruecklage.ruecklage > 0
-                ? `${ruecklage.quote.toFixed(1)} % vom Gewinn · Grenzsteuersatz ${ruecklage.grenzsteuersatz.toFixed(1)} %`
-                : `unter dem Grundfreibetrag von ${fmtCurrency(grundfreibetrag, privacyMode)}`}
-            </p>
-            {!tarifIstGepflegt(selectedYear) && (
-              <p className="text-[10px] text-amber-600">
-                Für {selectedYear} liegt noch kein amtlicher Tarif vor – gerechnet mit dem letzten bekannten.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <StatStrip>
+        <Stat label="Einnahmen" value={geld(einnahmen)} tone="positive" />
+        <Stat
+          label="Ausgaben"
+          value={geld(betriebsausgabenSteuerlich)}
+          hint={afaJahresgesamt > 0 ? `davon ${geld(afaJahresgesamt)} Abschreibung` : undefined}
+        />
+        <Stat
+          label="Gewinn"
+          value={geld(gewinnSteuerlich)}
+          tone={gewinnSteuerlich < 0 ? 'negative' : undefined}
+          hint="Einnahmen minus Ausgaben"
+        />
+        <Stat
+          label="Für die Steuer zurücklegen"
+          value={geld(steuerruecklage)}
+          hint={
+            ruecklage.ruecklage > 0
+              ? `${ruecklage.quote.toFixed(1).replace('.', ',')} % vom Gewinn`
+              : `unter dem Grundfreibetrag von ${geld(grundfreibetrag)}`
+          }
+          info={<InfoTooltip text={`Einkommensteuer nach dem Tarif für ${selectedYear}, dazu Solidaritätszuschlag${kirchensteuerSatz > 0 ? ' und Kirchensteuer' : ''}. Kranken- und Pflegeversicherung sind vorher abgezogen. Eine Schätzung – der Bescheid kann abweichen.`} side="top" />}
+        />
+      </StatStrip>
 
-      {/* Was der Nutzer wissen muss, bevor er die Zahlen weiterreicht. */}
-      {(euer.warnungen.length > 0 || (steuerregelung === 'kleinunternehmer' && reverseCharge.length > 0)) && (
-        <Card className="border-amber-300 dark:border-amber-800">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-amber-600" /> Zu prüfen
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-xs text-muted-foreground">
-            {euer.warnungen.map((w, i) => (
-              <p key={i}>{w}</p>
-            ))}
-            {steuerregelung === 'kleinunternehmer' && reverseCharge.length > 0 && (
-              <p>
-                <strong className="text-foreground">
-                  {reverseCharge.length} Beleg{reverseCharge.length === 1 ? '' : 'e'} mit Reverse Charge
-                  ({fmtCurrency(reverseCharge.reduce((sum, i) => sum + i.brutto, 0), privacyMode)}).
-                </strong>{' '}
-                Die Kleinunternehmerregelung befreit nicht von § 13b UStG: Die Umsatzsteuer schuldest du
-                selbst, musst für diese Zeiträume eine Umsatzsteuer-Voranmeldung abgeben und kannst sie
-                mangels Vorsteuerabzug nicht gegenrechnen. Dafür brauchst du eine USt-IdNr.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+      {!tarifIstGepflegt(selectedYear) && (
+        <p className="text-[13px] text-warning">
+          Für {selectedYear} liegt noch kein amtlicher Steuertarif vor – gerechnet ist mit dem letzten bekannten.
+        </p>
       )}
 
-      {/* Verpflegungsmehraufwand – ohne Beleg, deshalb von Hand gezählt. */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-blue-600" /> Reisetage {selectedYear}
-            <InfoTooltip text={`Verpflegungspauschalen nach § 9 Abs. 4a EStG. Sie gelten ohne Beleg, setzen aber eine Auswärtstätigkeit voraus. Nach drei Monaten an derselben Tätigkeitsstätte entfallen sie. Stellt jemand anderes eine Mahlzeit, wird gekürzt: Frühstück 20 %, Mittag- und Abendessen je 40 % von ${jahreswerte.verpflegungVollerTag} €.`} side="right" />
-            {euer.verpflegungsmehraufwand > 0 && (
-              <Badge variant="outline" className="text-[10px]">
-                {fmtCurrency(euer.verpflegungsmehraufwand, privacyMode)} als Betriebsausgabe
-              </Badge>
+      {/* Was man wissen muss, bevor man die Zahlen weiterreicht. */}
+      {(euer.warnungen.length > 0 || ohneSteuer.length > 0) && (
+        <Section title="Bitte prüfen">
+          <Panel className="divide-y divide-border border-l-2 border-l-warning">
+            {euer.warnungen.map((w, i) => (
+              <p key={i} className="px-4 py-3 text-sm leading-relaxed">{w}</p>
+            ))}
+            {ohneSteuer.length > 0 && (
+              <p className="px-4 py-3 text-sm leading-relaxed">
+                <span className="font-medium">
+                  {ohneSteuer.length} {ohneSteuer.length === 1 ? 'Ausgabe' : 'Ausgaben'} ohne ausgewiesene Umsatzsteuer
+                  ({geld(ohneSteuer.reduce((sum, i) => sum + i.brutto, 0))}).
+                </span>{' '}
+                Stammen sie von Anbietern aus dem Ausland, schuldest du die Umsatzsteuer selbst (§ 13b UStG) –
+                auch als Kleinunternehmer. Öffne den Beleg und schalte „Leistung aus dem Ausland“ ein; inländische
+                Kleinunternehmer und Zahlungsbelege betrifft das nicht.
+              </p>
             )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-6">
-          <div className="space-y-1.5">
-            <label className="block text-xs text-muted-foreground">Volle Tage (24 Stunden)</label>
-            <input
-              type="number"
-              min={0}
-              className="h-9 w-28 rounded-md border border-input bg-background px-3 text-sm"
-              value={reiseTageVoll || ''}
-              onChange={(e) => setReiseTageVoll(Number(e.target.value) || 0)}
-              placeholder="0"
-            />
-            <p className="text-[10px] text-muted-foreground">je {jahreswerte.verpflegungVollerTag} €</p>
-          </div>
-          <div className="space-y-1.5">
-            <label className="block text-xs text-muted-foreground">An-/Abreisetage, über 8 Stunden</label>
-            <input
-              type="number"
-              min={0}
-              className="h-9 w-28 rounded-md border border-input bg-background px-3 text-sm"
-              value={reiseTageTeil || ''}
-              onChange={(e) => setReiseTageTeil(Number(e.target.value) || 0)}
-              placeholder="0"
-            />
-            <p className="text-[10px] text-muted-foreground">je {jahreswerte.verpflegungTeilTag} €</p>
-          </div>
-          <p className="text-xs text-muted-foreground max-w-md">
-            Das Fahrtenbuch hält nur Kilometer fest, keine Uhrzeiten – deshalb werden die Tage hier
-            gezählt. Ohne diese Angabe bleibt die Pauschale liegen.
-          </p>
-        </CardContent>
-      </Card>
+          </Panel>
+        </Section>
+      )}
 
-      {/* Wirtschaftsgüter */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* ── Die Rechnung ── */}
+        <Section title="So entsteht der Gewinn">
+          <Panel>
+            <DefList>
+              <div className="bg-muted/50 px-4 py-2 text-[13px] font-medium text-muted-foreground">Einnahmen</div>
+              {einnahmenByKat.map((k) => (
+                <DefRow
+                  key={k.category}
+                  label={kategorieName(k.category)}
+                  hint={k.steuerlich === 0 ? 'zählt nicht zum Gewinn' : undefined}
+                  value={geld(k.betrag)}
+                />
+              ))}
+              {einnahmenByKat.length === 0 && <DefRow label="Keine Einnahmen" value="—" />}
+              <DefRow strong label="Summe Einnahmen" value={geld(einnahmen)} />
+
+              <div className="bg-muted/50 px-4 py-2 text-[13px] font-medium text-muted-foreground">Ausgaben</div>
+              {ausgabenByKat.map((k) => {
+                const ueberAfa = regelFuer(k.category).ueberAfa === true;
+                const mindertGewinn = k.wirkung === 'betriebsausgabe';
+                const gekuerzt = mindertGewinn && !ueberAfa && Math.abs(k.steuerlich - k.betrag) > 0.005;
+                return (
+                  <DefRow
+                    key={k.category}
+                    label={kategorieName(k.category)}
+                    hint={
+                      !mindertGewinn
+                        ? `${geld(k.betrag)} gezahlt – ${WIRKUNG_ERKLAERUNG[k.wirkung]}`
+                        : ueberAfa
+                          ? `${geld(k.betrag)} gezahlt, verteilt über die Nutzungsdauer`
+                          : gekuerzt
+                            ? `${geld(k.betrag)} gezahlt, davon 70 % abziehbar`
+                            : undefined
+                    }
+                    value={mindertGewinn ? geld(k.steuerlich) : <span className="text-muted-foreground">{WIRKUNG_KURZ[k.wirkung]}</span>}
+                  />
+                );
+              })}
+              {fahrtAbsetzbar > 0 && (
+                <DefRow
+                  label="Kilometerpauschale"
+                  hint={`${fahrtKmDienst.toFixed(0)} km aus dem Fahrtenbuch × ${kmPauschale.toFixed(2).replace('.', ',')} €`}
+                  value={geld(fahrtAbsetzbar)}
+                />
+              )}
+              {euer.verpflegungsmehraufwand > 0 && (
+                <DefRow
+                  label="Verpflegung auf Reisen"
+                  hint={`${reiseTageVoll} volle Tage, ${reiseTageTeil} An- und Abreisetage`}
+                  value={geld(euer.verpflegungsmehraufwand)}
+                />
+              )}
+              {euer.zahlungsgebuehren > 0 && (
+                <DefRow label="Gebühren der Zahlungsanbieter" hint="von Auszahlungen einbehalten" value={geld(euer.zahlungsgebuehren)} />
+              )}
+              {ausgabenByKat.length === 0 && fahrtAbsetzbar <= 0 && <DefRow label="Keine Ausgaben" value="—" />}
+              <DefRow strong label="Summe Ausgaben" value={geld(betriebsausgabenSteuerlich)} />
+
+              <div className="flex items-center gap-4 bg-muted/50 px-4 py-3.5">
+                <span className="flex-1 text-[15px] font-semibold">Gewinn {selectedYear}</span>
+                <span data-numeric className={cn('text-lg font-semibold', gewinnSteuerlich < 0 && 'text-destructive')}>{geld(gewinnSteuerlich)}</span>
+              </div>
+            </DefList>
+          </Panel>
+        </Section>
+
+        <div className="space-y-8">
+          {/* Verpflegung – ohne Beleg, deshalb von Hand gezählt. */}
+          <Section
+            title="Reisetage"
+            description="Das Fahrtenbuch kennt nur Kilometer, keine Uhrzeiten. Trag die Tage hier ein, sonst bleibt die Pauschale liegen."
+          >
+            <Panel className="divide-y divide-border">
+              <label className="flex items-center gap-3 px-4 py-2.5">
+                <span className="min-w-0 flex-1 text-sm">
+                  Ganze Tage
+                  <span className="block text-[13px] text-muted-foreground">24 Stunden unterwegs, je {jahreswerte.verpflegungVollerTag} €</span>
+                </span>
+                <Input
+                  type="number"
+                  min={0}
+                  className="w-20 text-right"
+                  value={reiseTageVoll || ''}
+                  onChange={(e) => setReiseTageVoll(Number(e.target.value) || 0)}
+                  placeholder="0"
+                />
+              </label>
+              <label className="flex items-center gap-3 px-4 py-2.5">
+                <span className="min-w-0 flex-1 text-sm">
+                  An- und Abreisetage
+                  <span className="block text-[13px] text-muted-foreground">oder über 8 Stunden, je {jahreswerte.verpflegungTeilTag} €</span>
+                </span>
+                <Input
+                  type="number"
+                  min={0}
+                  className="w-20 text-right"
+                  value={reiseTageTeil || ''}
+                  onChange={(e) => setReiseTageTeil(Number(e.target.value) || 0)}
+                  placeholder="0"
+                />
+              </label>
+            </Panel>
+          </Section>
+
+          {sonderausgaben > 0 && (
+            <Section
+              title="Sonderausgaben"
+              description="Kranken- und Pflegeversicherung, Altersvorsorge, Spenden. Sie mindern nicht den Gewinn, sondern in der Steuererklärung das zu versteuernde Einkommen."
+            >
+              <Panel>
+                <DefRow strong label="Summe" value={geld(sonderausgaben)} />
+              </Panel>
+            </Section>
+          )}
+
+          {p13b.belege.length > 0 && (
+            <Section
+              title="Umsatzsteuer nach § 13b"
+              description="Auf Leistungen aus dem Ausland. Sie wird mit einer Voranmeldung für das jeweilige Quartal gemeldet und gezahlt."
+            >
+              <Panel>
+                <DefList>
+                  {p13b.jeQuartal.map((q) => (
+                    <DefRow
+                      key={q.quartal}
+                      label={`${q.quartal}. Quartal`}
+                      hint={`19 % auf ${geld(q.bemessung)}`}
+                      value={geld(q.steuer)}
+                    />
+                  ))}
+                  <DefRow strong label="Schuldest du" value={geld(p13b.steuer)} />
+                </DefList>
+              </Panel>
+            </Section>
+          )}
+
+          {steuerregelung === 'regelbesteuerung' && (
+            <Section title="Umsatzsteuer">
+              <Panel>
+                <DefList>
+                  <DefRow label="Eingenommen" hint="aus deinen Rechnungen" value={geld(ustEinnahmen)} />
+                  <DefRow label="Vorsteuer" hint="in deinen Einkäufen gezahlt" value={geld(vorsteuer)} />
+                  <DefRow strong label={ustZahllast >= 0 ? 'An das Finanzamt' : 'Erstattung'} value={geld(Math.abs(ustZahllast))} />
+                </DefList>
+              </Panel>
+            </Section>
+          )}
+        </div>
+      </div>
+
+      {/* ── Wirtschaftsgüter ── */}
       {anlagegueter.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex flex-wrap items-center gap-2">
-              <Calculator className="h-4 w-4 text-violet-600" /> Wirtschaftsgüter {selectedYear}
-              <InfoTooltip text={`Wirtschaftsgüter über ${jahreswerte.gwgSofortGrenze} € netto werden über die Nutzungsdauer abgeschrieben. Bis ${jahreswerte.gwgSofortGrenze} € netto ist ein Sofortabzug möglich – aber nur, wenn das Gut für sich allein nutzbar ist. Bildschirme und Drucker sind das nicht.`} side="right" />
-              <Badge variant="outline" className="text-[10px]">
-                Abschreibung {selectedYear}: {fmtCurrency(afaJahresgesamt, privacyMode)}
-              </Badge>
-              {anlagevermoegen_kaufpreis > 0 && (
-                <Badge variant="secondary" className="text-[10px]">
-                  Zugänge {fmtCurrency(anlagevermoegen_kaufpreis, privacyMode)} → davon {fmtCurrency(afaJahresgesamt, privacyMode)} in diesem Jahr
-                </Badge>
-              )}
-              {steuerregelung === 'kleinunternehmer' && (
-                <Badge variant="secondary" className="text-[10px]">
-                  Bemessung brutto (§ 9b EStG)
-                </Badge>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Section
+          title="Anschaffungen und Abschreibung"
+          description={
+            `${geld(afaJahresgesamt)} Abschreibung in ${selectedYear}`
+            + (anlagevermoegen_kaufpreis > 0 ? ` · ${geld(anlagevermoegen_kaufpreis)} neu angeschafft` : '')
+            + (steuerregelung === 'kleinunternehmer' ? ' · abgeschrieben wird der Bruttobetrag' : '')
+          }
+        >
+          <Panel>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Wirtschaftsgut</TableHead>
-                  <TableHead>Typ</TableHead>
-                  <TableHead className="text-right">
-                    <span className="flex items-center justify-end gap-1">
-                      Bemessung
-                      <InfoTooltip text={`Der Betrag, der abgeschrieben wird. Wer keine Vorsteuer ziehen darf, schreibt brutto ab – die Umsatzsteuer gehört dann zu den Anschaffungskosten (§ 9b Abs. 1 EStG). Die ${jahreswerte.gwgSofortGrenze}-€-Grenze wird davon unabhängig immer am Nettobetrag gemessen.`} side="top" />
-                    </span>
-                  </TableHead>
+                  <TableHead>Gegenstand</TableHead>
+                  <TableHead>Art</TableHead>
                   <TableHead>
                     <span className="flex items-center gap-1">
                       Methode
-                      <InfoTooltip text={`Sofortabzug bis ${jahreswerte.gwgSofortGrenze} € netto. Degressive AfA: 30 % vom Restbuchwert, möglich für Anschaffungen vom 01.07.2025 bis 31.12.2027; die App wechselt automatisch zur linearen AfA, sobald das mehr bringt. Computerhardware darf über ein Jahr abgeschrieben werden.`} side="top" />
+                      <InfoTooltip text={`Sofortabzug bis ${jahreswerte.gwgSofortGrenze} € netto. Sonst wird der Betrag über die Nutzungsdauer verteilt – gleichmäßig (linear) oder anfangs stärker (degressiv).`} side="top" />
                     </span>
                   </TableHead>
-                  <TableHead className="text-right">ND (Jahre)</TableHead>
-                  <TableHead className="text-right">
-                    <span className="flex items-center justify-end gap-1">
-                      AfA {selectedYear}
-                      <InfoTooltip text="Abschreibungsbetrag im gewählten Jahr. Er mindert als Betriebsausgabe den Gewinn." side="top" />
-                    </span>
-                  </TableHead>
-                  <TableHead className="text-right">Restbuchwert</TableHead>
+                  <TableHead className="text-right">Jahre</TableHead>
+                  <TableHead className="text-right">Kaufpreis</TableHead>
+                  <TableHead className="text-right">In {selectedYear}</TableHead>
+                  <TableHead className="text-right">Restwert</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {anlagegueter.map((a) => (
                   <TableRow key={a.invoice.id}>
-                    <TableCell className="text-xs">
-                      <div className="font-medium">{a.invoice.description || '—'}</div>
-                      <div className="text-muted-foreground">{a.invoice.partner} · {a.invoice.date.slice(0, 10)}</div>
-                      {a.hinweis && (
-                        <div className="text-[10px] text-muted-foreground mt-0.5 max-w-md">{a.hinweis}</div>
-                      )}
+                    <TableCell className="max-w-[360px] whitespace-normal">
+                      <div className="truncate font-medium">{a.invoice.description || '—'}</div>
+                      <div className="truncate text-[13px] text-muted-foreground">
+                        {a.invoice.partner} · {new Date(a.invoice.date).toLocaleDateString('de-DE')}
+                      </div>
+                      {a.hinweis && <div className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{a.hinweis}</div>}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{a.assetLabel}</TableCell>
-                    <TableCell className="text-right text-xs font-mono">
-                      {fmtCurrency(a.bemessung, privacyMode)}
-                      {Math.abs(a.bemessung - a.pruefBetrag) > 0.005 && (
-                        <div className="text-[10px] text-muted-foreground">netto {fmtCurrency(a.pruefBetrag, privacyMode)}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-muted-foreground">{a.assetLabel}</TableCell>
+                    <TableCell className="text-muted-foreground">
                       {AFA_METHODE_LABELS[a.methode]}
                       {a.methode === 'degressiv' && a.linearImJahr > 0 && (
-                        <div className="text-[10px]">linear wären {fmtCurrency(a.linearImJahr, privacyMode)}</div>
+                        <div className="text-[13px]">linear wären {geld(a.linearImJahr)}</div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right text-xs">{a.nutzungsdauer}</TableCell>
-                    <TableCell className="text-right text-xs font-mono font-semibold text-violet-600">
-                      {a.jahresAfa > 0 ? fmtCurrency(a.jahresAfa, privacyMode) : <span className="text-muted-foreground">—</span>}
+                    <TableCell className="text-right text-muted-foreground">{a.nutzungsdauer}</TableCell>
+                    <TableCell className="text-right">
+                      {geld(a.bemessung)}
+                      {Math.abs(a.bemessung - a.pruefBetrag) > 0.005 && (
+                        <div className="text-[13px] text-muted-foreground">netto {geld(a.pruefBetrag)}</div>
+                      )}
                     </TableCell>
-                    <TableCell className="text-right text-xs font-mono text-muted-foreground">
-                      {fmtCurrency(a.restbuchwert, privacyMode)}
+                    <TableCell className="text-right font-medium">
+                      {a.jahresAfa > 0 ? geld(a.jahresAfa) : <span className="text-muted-foreground">—</span>}
                     </TableCell>
+                    <TableCell className="text-right text-muted-foreground">{geld(a.restbuchwert)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-            <p className="text-xs text-muted-foreground mt-2">
-              * Aufgeführt sind alle Wirtschaftsgüter aus allen Jahren. Vollständig abgeschriebene stehen mit 0 € in der Jahresspalte und einem Restbuchwert von 0 €.
-            </p>
-          </CardContent>
-        </Card>
+          </Panel>
+          <p className="text-[13px] text-muted-foreground">
+            Art und Nutzungsdauer werden aus der Beschreibung des Belegs erkannt. Stimmt eine Zeile nicht, ändere die Beschreibung im Beleg.
+          </p>
+        </Section>
       )}
 
-      {/* USt-Zusammenfassung (nur Regelbesteuerung) */}
-      {steuerregelung === 'regelbesteuerung' && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Receipt className="h-4 w-4" /> Umsatzsteuer-Zusammenfassung
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4 text-sm">
-              <div>
-                <p className="text-muted-foreground text-xs flex items-center gap-1">
-                  USt aus Einnahmen
-                  <InfoTooltip text="Umsatzsteuer, die du von deinen Kunden eingenommen und ans Finanzamt weiterzuleiten hast." side="top" />
-                </p>
-                <p className="font-semibold text-green-600">{fmtCurrency(ustEinnahmen, privacyMode)}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs flex items-center gap-1">
-                  Vorsteuer aus Ausgaben
-                  <InfoTooltip text="Vorsteuer: Die USt, die du in deinen eigenen Einkäufen bezahlt hast. Als Regelbesteuerer kannst du diese vom Finanzamt zurückfordern (Vorsteuerabzug)." side="top" />
-                </p>
-                <p className="font-semibold text-red-600">{fmtCurrency(vorsteuer, privacyMode)}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs flex items-center gap-1">
-                  USt-Zahllast ans Finanzamt
-                  <InfoTooltip text="USt-Zahllast = Eingenommene USt − Vorsteuer. Dieser Betrag wird per UVA (Umsatzsteuervoranmeldung) ans Finanzamt abgeführt." side="top" />
-                </p>
-                <p className={`font-bold ${ustZahllast >= 0 ? 'text-orange-600' : 'text-green-600'}`}>{fmtCurrency(ustZahllast, privacyMode)}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Einnahmen nach Kategorie */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-green-600" /> Einnahmen nach Kategorie
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Kategorie</TableHead>
-                  <TableHead className="text-right">Netto</TableHead>
-                  <TableHead className="text-right">Anteil</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {einnahmenByKat.map((k) => (
-                  <TableRow key={k.category}>
-                    <TableCell className="text-xs">
-                      {CATEGORY_LABELS[k.category as keyof typeof CATEGORY_LABELS] ?? k.category}
-                      {k.steuerlich === 0 && (
-                        <Badge variant="secondary" className="ml-1 text-[9px]">kein Gewinn</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right text-xs font-mono">{fmtCurrency(k.betrag, privacyMode)}</TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {k.steuerlich === 0
-                        ? '—'
-                        : einnahmen > 0 ? ((k.betrag / einnahmen) * 100).toFixed(1) + ' %' : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {einnahmenByKat.length === 0 && (
-                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground text-xs py-4">Keine Einnahmen</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        {/* Ausgaben nach Kategorie */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <TrendingDown className="h-4 w-4 text-red-600" /> Ausgaben nach Kategorie
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Kategorie</TableHead>
-                  <TableHead className="text-right">
-                    <span className="flex items-center justify-end gap-1">
-                      {steuerregelung === 'kleinunternehmer' ? 'Gezahlt' : 'Netto'}
-                      <InfoTooltip
-                        text={steuerregelung === 'kleinunternehmer'
-                          ? 'Der volle Rechnungsbetrag. Ohne Vorsteuerabzug ist die Umsatzsteuer Teil deiner Kosten.'
-                          : 'Nettobetrag ohne Umsatzsteuer – die ziehst du als Vorsteuer. Bei Kategorien ohne Vorsteuerabzug steht hier der Bruttobetrag.'}
-                        side="top"
-                      />
-                    </span>
-                  </TableHead>
-                  <TableHead className="text-right">
-                    <span className="flex items-center justify-end gap-1">
-                      Mindert den Gewinn
-                      <InfoTooltip text="Nur Betriebsausgaben mindern den Gewinn der EÜR. Kranken- und Pflegeversicherung, Altersvorsorge und Spenden sind Sonderausgaben – sie wirken erst in der Einkommensteuererklärung und stehen deshalb nicht in dieser Spalte." side="top" />
-                    </span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ausgabenByKat.map((k) => {
-                  const isAfaCat = regelFuer(k.category).ueberAfa === true;
-                  const mindertGewinn = k.wirkung === 'betriebsausgabe';
-                  const steuerlichBetrag = k.steuerlich;
-                  const gekuerzt = mindertGewinn && !isAfaCat && Math.abs(k.steuerlich - k.betrag) > 0.005;
-                  return (
-                    <TableRow key={k.category}>
-                      <TableCell className="text-xs">
-                        {CATEGORY_LABELS[k.category as keyof typeof CATEGORY_LABELS] ?? k.category}
-                        {isAfaCat && <Badge variant="outline" className="ml-1 text-[9px]">über die Nutzungsdauer</Badge>}
-                        {gekuerzt && <Badge variant="outline" className="ml-1 text-[9px]">70 %</Badge>}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-mono text-muted-foreground">{fmtCurrency(k.betrag, privacyMode)}</TableCell>
-                      <TableCell className="text-right text-xs font-mono font-semibold">
-                        {mindertGewinn
-                          ? <span className={isAfaCat || gekuerzt ? 'text-violet-600' : ''}>{fmtCurrency(steuerlichBetrag, privacyMode)}</span>
-                          : (
-                            <span title={WIRKUNG_ERKLAERUNG[k.wirkung]}>
-                              <Badge variant="secondary" className="text-[10px] font-normal">{WIRKUNG_KURZ[k.wirkung]}</Badge>
-                            </span>
-                          )
-                        }
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-                {ausgabenByKat.length === 0 && (
-                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground text-xs py-4">Keine Ausgaben</TableCell></TableRow>
-                )}
-                {euer.zahlungsgebuehren > 0 && (
-                  <TableRow className="border-t-2">
-                    <TableCell className="text-xs">
-                      Einbehaltene Gebühren der Zahlungsanbieter
-                      <Badge variant="outline" className="ml-1 text-[9px] text-blue-600 border-blue-300">ohne eigenen Beleg</Badge>
-                    </TableCell>
-                    <TableCell className="text-right text-xs font-mono text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">{fmtCurrency(euer.zahlungsgebuehren, privacyMode)}</TableCell>
-                  </TableRow>
-                )}
-                {euer.verpflegungsmehraufwand > 0 && (
-                  <TableRow className="border-t-2">
-                    <TableCell className="text-xs">
-                      Verpflegungsmehraufwand ({reiseTageVoll} × {jahreswerte.verpflegungVollerTag} €, {reiseTageTeil} × {jahreswerte.verpflegungTeilTag} €)
-                      <Badge variant="outline" className="ml-1 text-[9px] text-blue-600 border-blue-300">Pauschale</Badge>
-                    </TableCell>
-                    <TableCell className="text-right text-xs font-mono text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">{fmtCurrency(euer.verpflegungsmehraufwand, privacyMode)}</TableCell>
-                  </TableRow>
-                )}
-                {/* km-Pauschale aus Fahrtenbuch als eigene Zeile */}
-                {fahrtAbsetzbar > 0 && (
-                  <TableRow className="border-t-2">
-                    <TableCell className="text-xs">
-                      🚗 km-Pauschale Fahrtenbuch ({fahrtKmDienst.toFixed(0)} km × {kmPauschale.toFixed(2).replace('.', ',')} €)
-                      <Badge variant="outline" className="ml-1 text-[9px] text-blue-600 border-blue-300">Fahrtenbuch</Badge>
-                    </TableCell>
-                    <TableCell className="text-right text-xs font-mono text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">{fmtCurrency(fahrtAbsetzbar, privacyMode)}</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Sonderausgaben */}
-      {sonderausgaben > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Sonderausgaben (privat absetzbar)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm">Summe: <span className="font-bold">{fmtCurrency(sonderausgaben, privacyMode)}</span></p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Kranken- und Pflegeversicherung, Altersvorsorge und Spenden mindern <strong>nicht</strong> den
-              Gewinn deiner EÜR – sie gehören in die Einkommensteuererklärung (Anlage Vorsorgeaufwand bzw.
-              Sonderausgaben) und senken dort das zu versteuernde Einkommen. Wer sie als Betriebsausgabe
-              bucht, dem streicht das Finanzamt sie wieder heraus.
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Monatliche Übersicht */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Monatliche Übersicht {selectedYear}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      {/* ── Monate ── */}
+      <Section title={`Monate ${selectedYear}`} description="Nach Belegdatum. Anschaffungen stehen hier mit dem vollen Kaufpreis im Monat des Kaufs.">
+        <Panel>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Monat</TableHead>
                 <TableHead className="text-right">Einnahmen</TableHead>
-                <TableHead className="text-right">Ausgaben (Cash)</TableHead>
-                <TableHead className="text-right">Saldo (Cash)</TableHead>
+                <TableHead className="text-right">Ausgaben</TableHead>
+                <TableHead className="text-right">Übrig</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {monthly.map((m) => (
-                <TableRow key={m.label}>
-                  <TableCell className="text-xs font-medium">{m.label}</TableCell>
-                  <TableCell className="text-right text-xs text-green-600 font-mono">{m.einnahmen > 0 ? fmtCurrency(m.einnahmen, privacyMode) : '—'}</TableCell>
-                  <TableCell className="text-right text-xs text-red-600 font-mono">{m.ausgaben > 0 ? fmtCurrency(m.ausgaben, privacyMode) : '—'}</TableCell>
-                  <TableCell className={`text-right text-xs font-mono font-semibold ${m.saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {(m.einnahmen > 0 || m.ausgaben > 0) ? fmtCurrency(m.saldo, privacyMode) : '—'}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {monthly.map((m) => {
+                const leer = m.einnahmen <= 0 && m.ausgaben <= 0;
+                return (
+                  <TableRow key={m.label} className={leer ? 'text-muted-foreground' : undefined}>
+                    <TableCell>{m.label}</TableCell>
+                    <TableCell className="text-right">{m.einnahmen > 0 ? geld(m.einnahmen) : '—'}</TableCell>
+                    <TableCell className="text-right">{m.ausgaben > 0 ? geld(m.ausgaben) : '—'}</TableCell>
+                    <TableCell className={cn('text-right font-medium', !leer && m.saldo < 0 && 'text-destructive')}>
+                      {leer ? '—' : geld(m.saldo)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
-          <div className="mt-3 pt-3 border-t flex flex-wrap justify-end gap-4 text-sm">
-            <span>Einnahmen: <strong className="text-green-600">{fmtCurrency(einnahmen, privacyMode)}</strong></span>
-            <span>Ausgaben (Cash): <strong className="text-red-600">{fmtCurrency(euer.cashAusgaben, privacyMode)}</strong></span>
-            <span>Steuerl. Gewinn: <strong className={gewinnSteuerlich >= 0 ? 'text-violet-600' : 'text-red-600'}>{fmtCurrency(gewinnSteuerlich, privacyMode)}</strong></span>
-          </div>
-        </CardContent>
-      </Card>
+        </Panel>
+      </Section>
 
-      {/* Steuerlicher Hinweis */}
-      <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
-        <CardContent className="pt-4">
-          <p className="text-xs text-amber-800 dark:text-amber-200">
-            ⚠️ <strong>Hinweis:</strong> Diese Auswertung dient nur zur Orientierung und ersetzt keine Steuerberatung. Die AfA-Berechnung basiert auf automatisch erkannten Wirtschaftsgut-Typen und typischen Nutzungsdauern – bitte mit deinem Steuerberater abstimmen. Die 30-%-Kürzung bei der Bewirtung nimmt die App bereits vor. Was sie nicht wissen kann: private Nutzungsanteile bei Telefon, Internet und Fahrzeug sowie eine abweichende Abschreibungsmethode.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      <p className="max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+        Diese Auswertung hilft dir beim Überblick und bei der Vorbereitung. Sie ersetzt keine Steuerberatung.
+        Die Anlage EÜR wird elektronisch über ELSTER abgegeben.
+      </p>
+    </Page>
   );
 }

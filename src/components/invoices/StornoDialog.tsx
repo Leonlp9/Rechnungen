@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { stornoInvoice, updateInvoice, getAllInvoices } from '@/lib/db';
+import { stornoInvoice, getAllInvoices } from '@/lib/db';
 import { copyPdfToAppData, readPdfAsBase64 } from '@/lib/pdf';
 import { analyzeInvoicePdf } from '@/lib/gemini';
 import { useAppStore } from '@/store';
@@ -152,7 +152,7 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
       const result = await analyzeInvoicePdf(base64, allInvoices);
       if (!result.is_invoice) {
         toast.warning(
-          `⚠️ Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '. Bitte prüfe das hochgeladene Dokument.'}`,
+          `Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '. Bitte prüfe das hochgeladene Dokument.'}`,
           { duration: 6000 }
         );
         return;
@@ -172,45 +172,22 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
     if (!invoice) return;
     setSaving(true);
     try {
-      const storno = await stornoInvoice(invoice.id);
-
-      let pdf_path = storno.pdf_path;
+      // Beträge, Partner und Kurs kommen unverändert aus dem Original – der
+      // Gegenbeleg wird in einem Schritt fertig angelegt und festgeschrieben.
+      let pdf_path: string | undefined;
       if (pdfPath) {
-        const fileName = `storno-${storno.id}-${Date.now()}.pdf`;
-        pdf_path = await copyPdfToAppData(pdfPath, fileName);
+        pdf_path = await copyPdfToAppData(pdfPath, `storno-${invoice.id}-${Date.now()}.pdf`);
       }
-
-      const updated: Invoice = {
-        ...storno,
+      const storno = await stornoInvoice(invoice.id, {
         date: data.date,
-        year: new Date(data.date).getFullYear(),
-        month: new Date(data.date).getMonth() + 1,
         description: data.description,
-        partner: data.partner,
-        netto: data.netto,
-        ust: data.ust,
-        brutto: data.brutto,
-        type: data.type,
-        category: data.category,
-        currency: data.currency,
         note: data.note,
         pdf_path,
-        updated_at: new Date().toISOString(),
-        // Kurs des Originalbelegs übernehmen – sonst würde die Stornobuchung
-        // mit dem heutigen Kurs umgerechnet und der Saldo ginge nicht auf null.
-        netto_original: data.netto,
-        ust_original: data.ust,
-        brutto_original: data.brutto,
-        fee_original: 0,
-        fx_rate: invoice.fx_rate ?? 1,
-        fx_date: invoice.fx_date ?? invoice.date,
-        fx_source: normalizeCurrency(data.currency) === 'EUR' ? 'identity' : 'manual',
-      };
-      await updateInvoice(updated);
+      });
 
       const all = await getAllInvoices();
       setInvoices(all);
-      toast.success(`Stornobuchung erstellt: ${updated.description}`);
+      toast.success(`Storniert: ${storno.description}`);
       onSuccess(storno.id);
     } catch (e) {
       toast.error('Fehler: ' + String(e));
@@ -239,15 +216,15 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
             <div className="rounded-lg border bg-muted/40 p-4 space-y-3 text-sm">
               <p>Es wird eine <strong>Stornobuchung mit negativen Beträgen</strong> erstellt, die diesen Beleg buchhalterisch aufhebt.</p>
               <p>Der <strong>Originalbeleg bleibt erhalten</strong> und wird gleichzeitig festgeschrieben (gesperrt).</p>
-              <div className="flex items-start gap-2 rounded bg-amber-500/10 border border-amber-400/30 p-3">
-                <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-                <span className="text-amber-700 dark:text-amber-400">
+              <div className="flex items-start gap-2 rounded bg-warning/10 border border-warning/30 p-3">
+                <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
+                <span className="text-warning">
                   Im nächsten Schritt wirst du aufgefordert, einen <strong>PDF-Storno-Nachweis</strong> anzuhängen (empfohlen, aber optional).
                 </span>
               </div>
               <div className="rounded bg-muted p-3 text-xs space-y-1 font-mono">
                 <div>Partner: {invoice.partner}</div>
-                <div>Brutto: {invoice.brutto.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })} → <span className="text-red-500">−{Math.abs(invoice.brutto).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</span></div>
+                <div>Brutto: {invoice.brutto.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })} → <span className="text-destructive">−{Math.abs(invoice.brutto).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</span></div>
               </div>
             </div>
             <div className="flex justify-end gap-2">
@@ -310,24 +287,24 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
                     className="bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:from-violet-600 hover:to-fuchsia-600"
                   >
                     {aiLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                    {aiLoading ? 'Analysiere...' : '✨ KI-Erfassung'}
+                    {aiLoading ? 'Analysiere...' : 'KI-Erfassung'}
                   </Button>
                 )}
               </div>
 
               {/* Validation hints */}
               {(bruttoMismatch || partnerMismatch) && (
-                <div className="rounded-lg border border-amber-400/40 bg-amber-500/5 p-3 space-y-1 text-xs">
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-600">
+                <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-1 text-xs">
+                  <div className="flex items-center gap-1.5 font-semibold text-warning">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Felder müssen mit dem Original übereinstimmen:
                   </div>
-                  {partnerMismatch && <p className="text-amber-700 dark:text-amber-400">• Partner muss „{invoice.partner}" sein</p>}
-                  {bruttoMismatch && <p className="text-amber-700 dark:text-amber-400">• Brutto muss {fmtOriginal(-originalBrutto, stornoCurrency)} sein</p>}
+                  {partnerMismatch && <p className="text-warning">• Partner muss „{invoice.partner}" sein</p>}
+                  {bruttoMismatch && <p className="text-warning">• Brutto muss {fmtOriginal(-originalBrutto, stornoCurrency)} sein</p>}
                 </div>
               )}
               {!bruttoMismatch && !partnerMismatch && (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-2 rounded-lg border border-positive/40 bg-positive/5 px-3 py-2 text-xs text-positive">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Partner und Beträge stimmen mit dem Original überein.
                 </div>
@@ -340,7 +317,7 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className={cn(partnerMismatch && 'text-amber-500')}>
+                  <Label className={cn(partnerMismatch && 'text-warning')}>
                     {partnerMismatch && <AlertTriangle className="inline h-3.5 w-3.5 mr-1" />}
                     Partner (muss übereinstimmen)
                   </Label>
@@ -361,7 +338,7 @@ export function StornoDialog({ open: isOpen, invoice, onClose, onSuccess }: Prop
                   <Input type="number" step="0.01" {...form.register('ust', { valueAsNumber: true })} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className={cn(bruttoMismatch && 'text-amber-500')}>
+                  <Label className={cn(bruttoMismatch && 'text-warning')}>
                     {bruttoMismatch && <AlertTriangle className="inline h-3.5 w-3.5 mr-1" />}
                     Brutto (muss übereinstimmen)
                   </Label>

@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { nurText } from '@/lib/sicheresHtml';
+import { EmptyState, Page, Panel } from '@/components/ui/page';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { projects } from '@/lib/db';
@@ -19,9 +22,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { FolderKanban, Plus, Trash2, ChevronRight, Receipt } from 'lucide-react';
+import { FolderKanban, Plus, Trash2, ChevronRight } from 'lucide-react';
 import { useAppStore } from '@/store';
-import { fmtCurrency } from '@/lib/utils';
+import { cn, fmtCurrency } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
@@ -222,7 +225,7 @@ export default function ProjectsPage() {
                         </span>
                       </span>
                       {stats.total !== 0 && (
-                        <span className={`shrink-0 text-[17px] ${stats.total >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        <span className={`shrink-0 text-[17px] ${stats.total >= 0 ? 'text-positive' : 'text-destructive'}`}>
                           {fmtCurrency(stats.total, privacyMode)}
                         </span>
                       )}
@@ -251,99 +254,77 @@ export default function ProjectsPage() {
     );
   }
 
+  // ── Desktop: Liste statt Kachelwand ──
   return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <FolderKanban className="h-6 w-6" />
-            Projekte
-          </h1>
+    <Page width="wide" className="space-y-4 md:space-y-4">
+      <PageHeader
+        title="Projekte"
+        subtitle="Fasst Belege zu einem Vorhaben zusammen – so siehst du, was es gekostet und gebracht hat."
+        actions={
           <Button onClick={() => { setNewTitle(''); setCreateOpen(true); }}>
-            <Plus className="mr-2 h-4 w-4" />
-            Neues Projekt
+            <Plus className="h-4 w-4" />Neues Projekt
           </Button>
-        </div>
+        }
+      />
 
+      <Panel>
         {isLoading ? (
-            <p className="text-sm text-muted-foreground text-center py-16">Lade…</p>
+          <p className="py-12 text-center text-sm text-muted-foreground">Lade …</p>
         ) : projectList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                <FolderKanban className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="font-semibold">Noch keine Projekte</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Erstelle ein Projekt, um Rechnungen zu gruppieren und die Gesamtkosten im Blick zu behalten.
-                </p>
-              </div>
-              <Button onClick={() => { setNewTitle(''); setCreateOpen(true); }}>
-                <Plus className="mr-2 h-4 w-4" />
-                Erstes Projekt erstellen
-              </Button>
-            </div>
+          <EmptyState
+            icon={<FolderKanban />}
+            title="Noch keine Projekte"
+            text="Leg ein Projekt an und ordne ihm Belege zu – im Beleg selbst oder beim Rechnungschreiben."
+            action={<Button onClick={() => { setNewTitle(''); setCreateOpen(true); }}><Plus className="h-4 w-4" />Neues Projekt</Button>}
+          />
         ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Projekt</TableHead>
+                <TableHead className="text-right">Belege</TableHead>
+                <TableHead className="text-right">Ergebnis</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {projectList.map((project) => {
                 const stats = statsById[project.id] ?? { count: 0, total: 0 };
+                const text = nurText(project.description);
                 return (
-                    <div
-                        key={project.id}
-                        className="group relative rounded-xl border bg-card hover:border-primary/50 hover:shadow-md transition-all cursor-pointer"
-                        onClick={() => navigate(`/projects/${project.id}`)}
-                    >
-                      <div className="p-5 space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                              <FolderKanban className="h-5 w-5 text-primary" />
-                            </div>
-                            <h2 className="font-semibold truncate text-sm leading-tight">{project.title}</h2>
-                          </div>
-                          <button
-                              className="shrink-0 rounded p-1 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-destructive/10 transition-all"
-                              onClick={(e) => { e.stopPropagation(); setDeletingId(project.id); }}
-                              title="Projekt löschen"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-
-                        {/* Beschreibung: HTML aus dem Rich-Text-Editor korrekt rendern */}
-                        {project.description && (
-                            <div
-                                className={[
-                                  'text-xs text-muted-foreground line-clamp-2',
-                                  '[&_ul]:list-disc [&_ul]:pl-4',
-                                  '[&_ol]:list-decimal [&_ol]:pl-4',
-                                  '[&_b]:font-bold [&_strong]:font-bold',
-                                  '[&_i]:italic [&_em]:italic',
-                                  '[&_u]:underline',
-                                ].join(' ')}
-                                dangerouslySetInnerHTML={{ __html: project.description }}
-                            />
-                        )}
-
-                        <div className="flex items-center justify-between pt-1 border-t">
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Receipt className="h-3.5 w-3.5" />
-                            <span>{stats.count} Rechnung{stats.count !== 1 ? 'en' : ''}</span>
-                          </div>
-                          <div className={`text-sm font-semibold ${stats.total >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {stats.total !== 0 && (stats.total >= 0 ? '+' : '')}
-                            {fmtCurrency(stats.total, privacyMode)}
-                          </div>
-                        </div>
-                      </div>
-                      <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
+                  <TableRow key={project.id} className="group cursor-pointer" onClick={() => navigate(`/projects/${project.id}`)}>
+                    <TableCell className="max-w-[520px]">
+                      <div className="truncate font-medium">{project.title}</div>
+                      {text && <div className="truncate text-[13px] text-muted-foreground">{text}</div>}
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">{stats.count}</TableCell>
+                    <TableCell className={cn('text-right font-medium', stats.total > 0 && 'text-positive')}>
+                      {stats.count === 0
+                        ? <span className="font-normal text-muted-foreground">—</span>
+                        : `${stats.total > 0 ? '+' : stats.total < 0 ? '−' : ''}${fmtCurrency(Math.abs(stats.total), privacyMode)}`}
+                    </TableCell>
+                    <TableCell className="py-0 text-right" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Projekt löschen"
+                        aria-label={`Projekt ${project.title} löschen`}
+                        className="text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
+                        onClick={() => setDeletingId(project.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </div>
+            </TableBody>
+          </Table>
         )}
+      </Panel>
 
-        {createModal}
-        {deleteConfirm}
-      </div>
+      {createModal}
+      {deleteConfirm}
+    </Page>
   );
 }

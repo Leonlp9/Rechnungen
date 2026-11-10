@@ -10,7 +10,7 @@ const DEFAULT_W = 380;
 const DEFAULT_H = 520;
 const MIN_W = 280;
 const MIN_H = 340;
-const BTN_SIZE = 56;
+const BTN_SIZE = 44;
 const MARGIN = 24;
 
 const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26, mass: 0.85 };
@@ -170,7 +170,7 @@ export function AIChatFloat() {
     <motion.div
       animate={isOpen ? openAnim : closeAnim}
       transition={SPRING}
-      className="fixed z-50 overflow-hidden border bg-card text-foreground shadow-2xl"
+      className="fixed z-50 overflow-hidden border border-border bg-card text-foreground shadow-lg"
       style={isOpen ? glassWindow : {}}
     >
       {/* ── Closed state: FAB icon ── */}
@@ -184,11 +184,12 @@ export function AIChatFloat() {
             transition={{ duration: 0.15 }}
             onClick={() => setOpen(true)}
             data-tutorial="ai-chat-btn"
-            className="absolute inset-0 flex items-center justify-center bg-primary text-primary-foreground cursor-pointer hover:brightness-110 transition-[filter] w-full h-full rounded-full"
+            className="absolute inset-0 flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-card text-foreground transition-colors hover:bg-muted"
             style={glassFab}
             title="KI-Assistent öffnen"
+            aria-label="KI-Assistent öffnen"
           >
-            <Bot className="h-6 w-6" />
+            <Bot className="h-5 w-5" strokeWidth={1.75} />
           </motion.button>
         )}
       </AnimatePresence>

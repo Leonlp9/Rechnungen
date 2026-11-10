@@ -72,7 +72,7 @@ function SidebarDraggableItem({ type, label, icon, description, tooltip, onPrevi
       <div className="min-w-0 flex-1">
         <div className="text-xs font-medium truncate">{label}</div>
         {description && (
-          <div className="text-[10px] text-muted-foreground truncate">{description}</div>
+          <div className="text-[11px] text-muted-foreground truncate">{description}</div>
         )}
       </div>
       {tooltip && (
@@ -117,7 +117,7 @@ function SidebarDraggableItem({ type, label, icon, description, tooltip, onPrevi
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+      <div className="px-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
         {title}
       </div>
       <div className="space-y-1.5">{children}</div>

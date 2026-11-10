@@ -408,7 +408,7 @@ export function MobileDashboard({ layout, onChange, onReset, editMode, onEditMod
             >
               {editMode && (
                 <div className="mb-1 flex items-center gap-0.5 rounded-t-lg bg-muted/60 px-1.5 py-1">
-                  <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground">
                     {ELEMENT_LABELS[item.type as keyof typeof ELEMENT_LABELS] ?? item.type}
                   </span>
                   <IconBtn label="Nach oben" disabled={idx === 0} onClick={() => moveItem(item.id, -1)}>
@@ -774,7 +774,7 @@ function ElementPicker({
           )}
           {sections.map(([section, items]) => (
             <div key={section} className="space-y-1.5">
-              <p className="px-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <p className="px-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {section}
               </p>
               <div className="overflow-hidden rounded-xl border">
@@ -803,7 +803,7 @@ function ElementPicker({
                       )}
                     </span>
                     {added === item.type ? (
-                      <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+                      <Check className="h-4 w-4 shrink-0 text-positive" />
                     ) : (
                       <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
@@ -896,7 +896,7 @@ function PageManager({
                   onFocus={() => onSelect(p.id)}
                   className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
                 />
-                <span className="shrink-0 pr-1 text-[10px] text-muted-foreground">
+                <span className="shrink-0 pr-1 text-[11px] text-muted-foreground">
                   {p.items.length}
                 </span>
                 <IconBtn label="Nach oben" disabled={idx === 0} onClick={() => move(p.id, -1)}>

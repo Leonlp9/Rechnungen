@@ -28,8 +28,8 @@ const AUSSEHEN: Record<Schwere, { farbe: string; hintergrund: string; symbol: Re
     wort: 'Fehler',
   },
   warnung: {
-    farbe: 'text-amber-600 dark:text-amber-500',
-    hintergrund: 'border-amber-500/30 bg-amber-500/5',
+    farbe: 'text-warning',
+    hintergrund: 'border-warning/30 bg-warning/5',
     symbol: <AlertTriangle className="h-4 w-4" />,
     wort: 'Warnung',
   },
@@ -88,8 +88,8 @@ export function Pruefbericht({
     >
       <div className="space-y-4">
         {sauber && (
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3">
-            <Check className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-500" />
+          <div className="flex items-center gap-3 rounded-xl border border-positive/30 bg-positive/5 px-4 py-3">
+            <Check className="h-5 w-5 shrink-0 text-positive" />
             <p className="text-[15px] leading-snug">
               Nichts gefunden. Die Rechnung kann so heraus.
             </p>

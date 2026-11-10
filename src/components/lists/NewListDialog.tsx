@@ -144,7 +144,7 @@ export function NewListDialog({ open, onClose, onCreate }: Props) {
                 >
                   {icon}
                   <span className="text-xs font-medium">{label}</span>
-                  <span className="text-[10px] leading-tight text-muted-foreground">{desc}</span>
+                  <span className="text-[11px] leading-tight text-muted-foreground">{desc}</span>
                 </button>
               ))}
             </div>

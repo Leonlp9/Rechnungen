@@ -160,25 +160,11 @@ async function applyRowOp(ctx: EngineContext, op: RowOp): Promise<boolean> {
     if (isSettingKeyExcluded(key)) return false;
   }
 
-  // LWW-Vergleich gegen die lokale Zeilen-Uhr
-  const metaRows: { mt: string; del: number }[] = await db.select(
-    'SELECT mt, del FROM _sync_rowmeta WHERE tbl = $1 AND row_id = $2',
-    [t.name, op.id],
-  );
-  const local = metaRows[0];
-  if (local) {
-    if (local.mt > op.mt) return false; // lokal ist neuer
-    if (local.mt === op.mt) {
-      // Deterministischer Tiebreak bei exakt gleichem Zeitstempel
-      const localRow = await readRow(db, t, op.id);
-      const localHash = localRow ? await rowHash(localRow) : DELETED_HASH;
-      const remoteHash = op.del ? DELETED_HASH : await rowHash(op.d);
-      if (remoteHash <= localHash) return false;
-    }
-  }
-
   if (t.mode === 'seqmax') {
-    // Rechnungsnummern-Sequenzen: niemals zurückdrehen – MAX gewinnt
+    // Rechnungsnummern: niemals zurückdrehen, die höhere Nummer gewinnt.
+    // Steht bewusst VOR dem Zeitvergleich: Hat das andere Gerät die höhere
+    // Nummer, aber die ältere Uhrzeit, blieb sonst die niedrigere stehen –
+    // und die nächste Rechnung bekam eine Nummer, die es schon gibt.
     const remoteNum = Number(op.d?.last_number ?? 0);
     const vals = pkValues(t, op.id);
     const rows: { last_number: number }[] = await db.select(
@@ -196,6 +182,23 @@ async function applyRowOp(ctx: EngineContext, op: RowOp): Promise<boolean> {
     return true;
   }
 
+  // LWW-Vergleich gegen die lokale Zeilen-Uhr
+  const metaRows: { mt: string; del: number }[] = await db.select(
+    'SELECT mt, del FROM _sync_rowmeta WHERE tbl = $1 AND row_id = $2',
+    [t.name, op.id],
+  );
+  const local = metaRows[0];
+  if (local) {
+    if (local.mt > op.mt) return false; // lokal ist neuer
+    if (local.mt === op.mt) {
+      // Deterministischer Tiebreak bei exakt gleichem Zeitstempel
+      const localRow = await readRow(db, t, op.id);
+      const localHash = localRow ? await rowHash(localRow) : DELETED_HASH;
+      const remoteHash = op.del ? DELETED_HASH : await rowHash(op.d);
+      if (remoteHash <= localHash) return false;
+    }
+  }
+
   try {
     if (op.del === 1) {
       await db.execute(`DELETE FROM ${t.name} WHERE ${pkWhere(t)}`, pkValues(t, op.id));
@@ -208,8 +211,19 @@ async function applyRowOp(ctx: EngineContext, op: RowOp): Promise<boolean> {
       const names = entries.map(([k]) => k).join(', ');
       const placeholders = entries.map((_, i) => `$${i + 1}`).join(', ');
       const values = entries.map(([, v]) => v);
+      // Kein `INSERT OR REPLACE`: Das löscht bei einem UNIQUE-Treffer auf
+      // einer ANDEREN Spalte (gleiche Kundennummer, gleicher Bankumsatz)
+      // stillschweigend die fremde lokale Zeile, und es setzt Spalten, die
+      // ein Gerät mit älterem Aufbau nicht mitschickt, auf ihre Vorgabe
+      // zurück. Stattdessen: anlegen oder – bei gleichem Schlüssel – nur die
+      // gelieferten Spalten überschreiben. Ein anderer Konflikt landet im
+      // `catch` und wird als Konflikt aufgehoben.
+      const zuAendern = entries.map(([k]) => k).filter((k) => !t.pk.includes(k));
+      const beiTreffer = zuAendern.length > 0
+        ? `DO UPDATE SET ${zuAendern.map((k) => `${k} = excluded.${k}`).join(', ')}`
+        : 'DO NOTHING';
       await db.execute(
-        `INSERT OR REPLACE INTO ${t.name} (${names}) VALUES (${placeholders})`,
+        `INSERT INTO ${t.name} (${names}) VALUES (${placeholders}) ON CONFLICT(${t.pk.join(', ')}) ${beiTreffer}`,
         values,
       );
       await setRowmeta(db, t.name, op.id, op.mt, 0);

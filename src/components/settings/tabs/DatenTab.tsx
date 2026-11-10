@@ -119,9 +119,9 @@ export function DatenTab({
       setIntegrityResult(result);
       setIntegrityOpen(true);
       if (result.ok) {
-        toast.success(`✅ Audit-Trail integer – alle ${result.total} Einträge bestätigt`);
+        toast.success(`Audit-Trail integer – alle ${result.total} Einträge bestätigt`);
       } else {
-        toast.error(`❌ ${result.brokenEntries} von ${result.total} Einträgen beschädigt`);
+        toast.error(`${result.brokenEntries} von ${result.total} Einträgen beschädigt`);
       }
     } catch (e) {
       toast.error('Prüfung fehlgeschlagen: ' + String(e));
@@ -161,13 +161,13 @@ export function DatenTab({
               <TableBody>
                 {auditLog.map((entry) => (
                   <TableRow key={entry.id} className="text-xs">
-                    <TableCell className="font-mono text-[10px]">{new Date(entry.timestamp).toLocaleString('de-DE')}</TableCell>
+                    <TableCell className="font-mono text-[11px]">{new Date(entry.timestamp).toLocaleString('de-DE')}</TableCell>
                     <TableCell>
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${entry.action === 'created' ? 'bg-green-500/10 text-green-700 dark:text-green-400' : entry.action === 'deleted' ? 'bg-red-500/10 text-red-700 dark:text-red-400' : entry.action === 'updated' ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : entry.action === 'updated' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {entry.action === 'created' ? 'Erstellt' : entry.action === 'deleted' ? 'Gelöscht' : entry.action === 'updated' ? 'Geändert' : entry.action === 'restored' ? 'Wiederhergestellt' : entry.action}
                       </span>
                     </TableCell>
-                    <TableCell className="font-mono text-[10px] max-w-[100px] truncate" title={entry.invoice_id}>{entry.invoice_id.slice(0, 12)}…</TableCell>
+                    <TableCell className="font-mono text-[11px] max-w-[100px] truncate" title={entry.invoice_id}>{entry.invoice_id.slice(0, 12)}…</TableCell>
                     <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
                     <TableCell className="max-w-[120px] truncate text-red-600/70" title={entry.old_value ?? ''}>{entry.old_value ?? '–'}</TableCell>
                     <TableCell className="max-w-[120px] truncate text-green-600/70" title={entry.new_value ?? ''}>{entry.new_value ?? '–'}</TableCell>
@@ -189,7 +189,7 @@ export function DatenTab({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {integrityResult?.ok
-              ? <CheckCircle2 className="h-5 w-5 text-green-500" />
+              ? <CheckCircle2 className="h-5 w-5 text-positive" />
               : <AlertTriangle className="h-5 w-5 text-destructive" />}
             Audit-Trail Integritätsprüfung
           </DialogTitle>
@@ -198,10 +198,10 @@ export function DatenTab({
         {integrityResult && (
           <div className="space-y-4">
             {/* Summary */}
-            <div className={`rounded-lg border p-4 ${integrityResult.ok ? 'border-green-500/30 bg-green-500/5' : 'border-destructive/30 bg-destructive/5'}`}>
+            <div className={`rounded-lg border p-4 ${integrityResult.ok ? 'border-positive/30 bg-positive/5' : 'border-destructive/30 bg-destructive/5'}`}>
               <div className="flex items-center gap-3">
                 {integrityResult.ok
-                  ? <CheckCircle2 className="h-6 w-6 text-green-500 shrink-0" />
+                  ? <CheckCircle2 className="h-6 w-6 text-positive shrink-0" />
                   : <AlertTriangle className="h-6 w-6 text-destructive shrink-0" />}
                 <div>
                   <p className="font-semibold text-sm">
@@ -220,7 +220,7 @@ export function DatenTab({
 
             {/* Erklärung bei Fehlern */}
             {!integrityResult.ok && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-1">
+              <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-warning space-y-1">
                 <p className="font-semibold">ℹ️ Warum passiert das?</p>
                 <p>Hash-Fehler (<code>hash_mismatch</code>) entstehen oft durch ein früheres Software-Problem: Der Zeitstempel im Hash wurde im JS-Format berechnet, aber in der Datenbank im SQLite-Format gespeichert – diese Formate stimmen nicht überein. Dieser Fehler wurde in der aktuellen Version behoben; neue Einträge sind korrekt.</p>
                 <p>Kettenbrüche (<code>chain_break</code>) deuten auf eine Unterbrechung der Verkettung hin, z.B. durch manuelle DB-Änderungen.</p>
@@ -247,20 +247,20 @@ export function DatenTab({
                       {integrityResult.details.map((entry) => (
                         <TableRow key={entry.id} className="text-xs">
                           <TableCell className="font-mono text-muted-foreground">{entry.id}</TableCell>
-                          <TableCell className="font-mono text-[10px]">
+                          <TableCell className="font-mono text-[11px]">
                             {new Date(entry.timestamp).toLocaleString('de-DE')}
                           </TableCell>
-                          <TableCell className="font-mono text-[10px] max-w-[120px] truncate" title={entry.invoice_id}>
+                          <TableCell className="font-mono text-[11px] max-w-[120px] truncate" title={entry.invoice_id}>
                             {entry.invoice_id.slice(0, 14)}…
                           </TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${entry.action === 'created' ? 'bg-green-500/10 text-green-700 dark:text-green-400' : entry.action === 'deleted' ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400'}`}>
+                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
                               {entry.action}
                             </span>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
                           <TableCell>
-                            <Badge variant={entry.reason === 'chain_break' ? 'destructive' : 'secondary'} className="text-[10px]">
+                            <Badge variant={entry.reason === 'chain_break' ? 'destructive' : 'secondary'} className="text-[11px]">
                               {entry.reason === 'hash_mismatch' ? 'Hash-Fehler' : 'Kettenbruch'}
                             </Badge>
                           </TableCell>
@@ -393,7 +393,7 @@ export function DatenTab({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            ⚠️ Beim Wiederherstellen werden alle aktuellen Daten überschrieben. Die <code className="font-mono">.rmbackup</code>-Datei ist ein ZIP-Archiv.
+            Beim Wiederherstellen werden alle aktuellen Daten überschrieben. Die <code className="font-mono">.rmbackup</code>-Datei ist ein ZIP-Archiv.
           </p>
         </CardContent>
       </Card>
@@ -415,7 +415,7 @@ export function DatenTab({
               <FileDown className="mr-2 h-4 w-4" />Als CSV exportieren
             </Button>
             <Button variant="outline" onClick={handleCheckIntegrity} disabled={integrityLoading}>
-              🔒 {integrityLoading ? 'Prüfe…' : 'Integrität prüfen'}
+              {integrityLoading ? 'Prüfe…' : 'Integrität prüfen'}
             </Button>
           </div>
         </CardContent>

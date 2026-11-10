@@ -3,6 +3,33 @@ import { persist } from 'zustand/middleware';
 import type { DashboardNode } from '@/types/dashboard';
 import { DEFAULT_LAYOUT, DEFAULT_MOBILE_LAYOUT } from '@/types/dashboard';
 
+/**
+ * Die mitgelieferten Seiten hießen früher „📊 Übersicht", „📅 Monat" usw.
+ * Die Symbole sind entfallen. Gespeicherte Layouts tragen die alten Namen
+ * aber weiter – hier werden genau diese (und nur diese) bereinigt. Wer einer
+ * eigenen Seite bewusst ein Symbol gegeben hat, behält es.
+ */
+const FRUEHERE_SEITENNAMEN = new Set([
+  'Übersicht', 'Monat', 'Jahr', 'Steuer & AfA', 'Cashflow', 'Analyse', 'Gesamt', 'Fahrtenbuch',
+]);
+
+function ohneFruehereSymbole<T extends DashboardNode | undefined>(node: T): T {
+  if (!node) return node;
+  const label = (text: string): string => {
+    const rest = text.replace(/^\p{Extended_Pictographic}\uFE0F?\s+/u, '');
+    return rest !== text && FRUEHERE_SEITENNAMEN.has(rest) ? rest : text;
+  };
+  return {
+    ...node,
+    children: node.children?.map((c) => ohneFruehereSymbole(c)),
+    pages: node.pages?.map((p) => ({
+      ...p,
+      label: label(p.label),
+      children: p.children.map((c) => ohneFruehereSymbole(c)),
+    })),
+  };
+}
+
 interface DashboardStore {
   layout: DashboardNode;
   setLayout: (layout: DashboardNode) => void;
@@ -34,12 +61,15 @@ export const useDashboardStore = create<DashboardStore>()(
       // Nur die Layouts persistieren – activePageIds wird NICHT gespeichert
       partialize: (s) => ({ layout: s.layout, mobileLayout: s.mobileLayout }),
       // Ältere Stände kennen mobileLayout noch nicht → Standard nachziehen
-      merge: (persisted, current) => ({
-        ...current,
-        ...(persisted as object),
-        mobileLayout:
-          (persisted as Partial<DashboardStore> | undefined)?.mobileLayout ?? DEFAULT_MOBILE_LAYOUT,
-      }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<DashboardStore> | undefined;
+        return {
+          ...current,
+          ...(saved as object),
+          layout: ohneFruehereSymbole(saved?.layout) ?? current.layout,
+          mobileLayout: ohneFruehereSymbole(saved?.mobileLayout) ?? DEFAULT_MOBILE_LAYOUT,
+        };
+      },
     },
   ),
 );

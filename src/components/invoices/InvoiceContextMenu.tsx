@@ -111,7 +111,7 @@ export function InvoiceContextMenu({ invoice, x, y, onClose }: Props) {
               key={i}
               onClick={item.onClick}
               className={`flex w-full items-center gap-3 px-3 py-2 transition-colors hover:bg-muted ${
-                item.danger ? 'text-red-600 dark:text-red-400' : ''
+                item.danger ? 'text-destructive' : ''
               }`}
             >
               <item.icon className="h-4 w-4 shrink-0" />

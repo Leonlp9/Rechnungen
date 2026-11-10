@@ -53,7 +53,7 @@ export function TopAusgabenCard({ loading, invoices, privacyMode }: Props) {
                 <TableCell className="text-xs">{format(new Date(inv.date), 'dd.MM.yy', { locale: de })}</TableCell>
                 <TableCell className="max-w-[120px] truncate">{inv.partner}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{CATEGORY_LABELS[inv.category]}</TableCell>
-                <TableCell className="text-right font-medium text-red-600">
+                <TableCell className="text-right font-medium text-destructive">
                   {fmtCurrency(inv.brutto, privacyMode)}
                 </TableCell>
               </TableRow>

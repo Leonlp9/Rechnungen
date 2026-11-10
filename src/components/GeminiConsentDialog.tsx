@@ -17,14 +17,16 @@ export function GeminiConsentDialog({ open, onConsent, onCancel }: Props) {
       <AlertDialogContent className="max-w-lg">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-amber-500" />
+            <ShieldAlert className="h-5 w-5 text-warning" />
             Datenschutzhinweis – KI-Nutzung
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>
-                Beim Verwenden der KI-Funktionen werden Daten (z.&nbsp;B. PDF-Inhalte, Rechnungstexte)
-                an <strong>Google Gemini</strong> (generativelanguage.googleapis.com) übermittelt.
+                Beim Verwenden der KI-Funktionen werden Daten übermittelt: der Inhalt des Belegs, dein Name und deine
+                Anschrift (damit die KI erkennt, wer auf dem Beleg du bist), deine Steuerregelung und die Namen deiner
+                letzten Geschäftspartner. Im Chat kommen die Zahlen dazu, nach denen du fragst. Diese Daten gehen
+                an <strong>Google Gemini</strong> (generativelanguage.googleapis.com).
               </p>
               <p>
                 Googles Server befinden sich in den USA. Die Übermittlung erfolgt auf Grundlage des

@@ -58,13 +58,13 @@ export function MonatsuebersichtCard({ loading, invoices, selectedYear, privacyM
               {rows.map((row) => (
                 <TableRow key={row.label} className={row.ein === 0 && row.aus === 0 ? 'opacity-40' : ''}>
                   <TableCell className="font-medium text-xs">{row.label}</TableCell>
-                  <TableCell className="text-right text-xs text-green-600">
+                  <TableCell className="text-right text-xs text-positive">
                     {row.ein > 0 ? fmtCurrency(row.ein, privacyMode) : '—'}
                   </TableCell>
-                  <TableCell className="text-right text-xs text-red-600">
+                  <TableCell className="text-right text-xs text-destructive">
                     {row.aus > 0 ? fmtCurrency(row.aus, privacyMode) : '—'}
                   </TableCell>
-                  <TableCell className={cn('text-right text-xs font-medium', row.saldo >= 0 ? 'text-green-700' : 'text-red-600')}>
+                  <TableCell className={cn('text-right text-xs font-medium', row.saldo >= 0 ? 'text-positive' : 'text-destructive')}>
                     {row.ein === 0 && row.aus === 0 ? '—' : fmtCurrency(row.saldo, privacyMode)}
                   </TableCell>
                 </TableRow>
@@ -72,13 +72,13 @@ export function MonatsuebersichtCard({ loading, invoices, selectedYear, privacyM
               {/* Total row */}
               <TableRow className="border-t-2 font-semibold">
                 <TableCell className="text-xs font-bold">Gesamt</TableCell>
-                <TableCell className="text-right text-xs text-green-600 font-bold">
+                <TableCell className="text-right text-xs text-positive font-bold">
                   {fmtCurrency(totalEin, privacyMode)}
                 </TableCell>
-                <TableCell className="text-right text-xs text-red-600 font-bold">
+                <TableCell className="text-right text-xs text-destructive font-bold">
                   {fmtCurrency(totalAus, privacyMode)}
                 </TableCell>
-                <TableCell className={cn('text-right text-xs font-bold', totalSaldo >= 0 ? 'text-green-700' : 'text-red-600')}>
+                <TableCell className={cn('text-right text-xs font-bold', totalSaldo >= 0 ? 'text-positive' : 'text-destructive')}>
                   {fmtCurrency(totalSaldo, privacyMode)}
                 </TableCell>
               </TableRow>

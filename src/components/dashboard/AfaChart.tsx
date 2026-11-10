@@ -47,7 +47,7 @@ export function AfaBarChart() {
   return (
     <div className="rounded-xl border bg-card p-4 shadow-sm h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
-        <Calculator className="h-4 w-4 text-violet-500" />
+        <Calculator className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold">AfA nach Typ – {selectedYear}</span>
       </div>
       <div className="flex-1 min-h-0">
@@ -96,7 +96,7 @@ export function AfaDonutChart() {
   return (
     <div className="rounded-xl border bg-card p-4 shadow-sm h-full flex flex-col">
       <div className="flex items-center gap-2 mb-2">
-        <Calculator className="h-4 w-4 text-violet-500" />
+        <Calculator className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold">AfA-Verteilung – {selectedYear}</span>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center">
@@ -252,10 +252,10 @@ function renderChart(
     <div className="rounded-xl border bg-card p-4 shadow-sm h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-violet-500" />
+          <Calculator className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">AfA-Zeitverlauf</span>
         </div>
-        <div className="flex rounded-md border text-[10px] overflow-hidden">
+        <div className="flex rounded-md border text-[11px] overflow-hidden">
           <button
             type="button"
             onClick={() => setMode('yearly')}
@@ -316,7 +316,7 @@ function renderChart(
       {/* Legende */}
       <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 px-1">
         {itemLabels.map((label, i) => (
-          <div key={i} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <div key={i} className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <div className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: itemColors[i] }} />
             <span className="truncate max-w-[120px]">{label}</span>
           </div>

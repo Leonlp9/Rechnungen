@@ -29,8 +29,8 @@ function daysLabel(date: Date) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diff = differenceInDays(date, today);
-  if (diff === 0) return <span className="text-orange-500 font-medium text-xs">Heute</span>;
-  if (diff === 1) return <span className="text-orange-400 text-xs">Morgen</span>;
+  if (diff === 0) return <span className="text-warning font-medium text-xs">Heute</span>;
+  if (diff === 1) return <span className="text-warning text-xs">Morgen</span>;
   return <span className="text-muted-foreground text-xs">in {diff} Tagen</span>;
 }
 
@@ -78,11 +78,11 @@ export function Forecast28DaysList({ invoices, privacyMode, loading }: Props) {
           </CardTitle>
           {forecasts.length > 0 && (
             <div className="flex gap-3 text-sm">
-              <span className="text-green-600 font-medium flex items-center gap-1">
+              <span className="text-positive font-medium flex items-center gap-1">
                 <TrendingUp className="h-3 w-3" />
                 +{fmtCurrency(totalEin, privacyMode ?? false)}
               </span>
-              <span className="text-red-600 font-medium flex items-center gap-1">
+              <span className="text-destructive font-medium flex items-center gap-1">
                 <TrendingDown className="h-3 w-3" />
                 −{fmtCurrency(totalAus, privacyMode ?? false)}
               </span>
@@ -141,7 +141,7 @@ export function Forecast28DaysList({ invoices, privacyMode, loading }: Props) {
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                   {confidenceBadge(f.pattern.confidence)}
-                  <span className={`font-semibold ${f.pattern.type === 'einnahme' ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`font-semibold ${f.pattern.type === 'einnahme' ? 'text-positive' : 'text-destructive'}`}>
                     {f.pattern.type === 'einnahme' ? '+' : '−'}
                     {fmtCurrency(f.expectedBrutto, privacyMode ?? false)}
                   </span>

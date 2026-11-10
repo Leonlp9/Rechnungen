@@ -29,7 +29,7 @@ export function FahrtenbuchMapWidget({ fahrtFahrten, fahrtFahrtenMonat, selected
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
         <div className="flex items-center gap-2">
-          <Car className="h-4 w-4 text-blue-500" />
+          <Car className="h-4 w-4 text-primary" />
           <span className="font-semibold text-sm">Fahrten auf Karte – {label}</span>
           {fahrten.length > 0 && (
             <span className="text-xs text-muted-foreground">

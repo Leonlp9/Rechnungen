@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
-import { Topbar } from './Topbar';
 import { NewInvoiceDialog } from '@/components/invoices/NewInvoiceDialog';
 import { ExportDialog } from '@/components/invoices/ExportDialog';
 import { DraftsPanel } from '@/components/invoices/DraftsPanel';
@@ -21,6 +20,8 @@ import { MobileNav } from './MobileNav';
 import { MobileBackLink, usePageBar } from './MobileBackLink';
 import { MobileSyncBar } from './MobileSyncBar';
 import { MobileMoreSheet } from './MobileMoreSheet';
+import { MobileCreateSheet } from './MobileCreateSheet';
+import { useShellStore } from '@/store/shellStore';
 
 /** Seiten, die ihre Höhe selbst verwalten (eigenes Scrolling im Inneren). */
 const FULL_HEIGHT_ROUTES = ['/invoice-designer', '/write-invoice', '/lists', '/gmail', '/calendar', '/settings'];
@@ -28,10 +29,16 @@ const FULL_HEIGHT_ROUTES = ['/invoice-designer', '/write-invoice', '/lists', '/g
 /** Dasselbe für das Handy – hier scrollt sonst Seite UND Inhalt gleichzeitig. */
 const MOBILE_FULL_HEIGHT_ROUTES = ['/settings', '/lists', '/write-invoice', '/invoice-designer', '/invoices/'];
 
+/** Steht kurz da, während eine Seite zum ersten Mal geladen wird. */
+const SEITE_LAEDT = <div className="p-6 text-sm text-muted-foreground" role="status">Lade …</div>;
+
 export function AppLayout() {
-  const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [draftsOpen, setDraftsOpen] = useState(false);
+  const newInvoiceOpen = useShellStore((s) => s.newInvoiceOpen);
+  const setNewInvoiceOpen = useShellStore((s) => s.setNewInvoiceOpen);
+  const exportOpen = useShellStore((s) => s.exportOpen);
+  const setExportOpen = useShellStore((s) => s.setExportOpen);
+  const draftsOpen = useShellStore((s) => s.draftsOpen);
+  const setDraftsOpen = useShellStore((s) => s.setDraftsOpen);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
@@ -46,6 +53,16 @@ export function AppLayout() {
   const setDrafts = useAppStore((s) => s.setDrafts);
 
   useKeyboardShortcuts(() => setShortcutsOpen(true));
+
+  // Gewählte Startseite – einmal beim Öffnen der App. Wer über einen Link
+  // oder eine Datei gezielt woanders einsteigt, bleibt dort.
+  const navigate = useNavigate();
+  useEffect(() => {
+    const { startseite, hiddenNavItems } = useAppStore.getState();
+    if (pathname === '/' && startseite !== '/' && !hiddenNavItems.includes(startseite)) {
+      navigate(startseite, { replace: true });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cloud-Sync (falls konfiguriert) im Hintergrund starten
   useEffect(() => {
@@ -89,13 +106,6 @@ export function AppLayout() {
         style={isMobile ? { paddingTop: 'env(safe-area-inset-top, 0px)' } : undefined}
       >
         {isMobile && <MobileSyncBar />}
-        {!isMobile && (
-          <Topbar
-            onNewInvoice={() => setNewInvoiceOpen(true)}
-            onExport={() => setExportOpen(true)}
-            onDrafts={() => setDraftsOpen(true)}
-          />
-        )}
         <main
           data-app-main
           className={
@@ -130,15 +140,16 @@ export function AppLayout() {
           {isMobile && !pageHeaderMounted && <MobileBackLink {...pageBar} />}
           {isMobile && fullHeight ? (
             <div className="min-h-0 flex-1 overflow-hidden">
-              <Outlet />
+              <Suspense fallback={SEITE_LAEDT}><Outlet /></Suspense>
             </div>
           ) : (
-            <Outlet />
+            <Suspense fallback={SEITE_LAEDT}><Outlet /></Suspense>
           )}
         </main>
         {isMobile && <MobileNav onOpenMore={() => setMoreOpen(true)} moreOpen={moreOpen} />}
       </div>
       {isMobile && <MobileAIChat />}
+      {isMobile && <MobileCreateSheet />}
       {isMobile && (
         <MobileMoreSheet
           open={moreOpen}

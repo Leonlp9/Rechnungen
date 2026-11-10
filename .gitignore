@@ -36,3 +36,6 @@ src-tauri/.tauri/
 # öffentlich, und die Datei enthält Name, Anschrift, Steuernummer, IBAN und
 # alle Belege. Fehlt sie, zeigt der Mock eine einzelne Demo-Buchung.
 src/lib/devdaten/
+
+# Prüfberichte mit echten Zahlen und Namen – gehören nicht ins öffentliche Repo
+/pruefbericht/

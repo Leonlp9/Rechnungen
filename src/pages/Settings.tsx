@@ -3,12 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getSetting, setSetting } from '@/lib/db';
 import { getGeminiApiKey, saveGeminiApiKey } from '@/lib/gemini';
 import type { AuditLogEntry } from '@/lib/db';
-import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { useTutorialStore } from '@/store/tutorialStore';
 import { TUTORIAL_STEPS } from '@/tutorial/tutorialSteps';
-import { User, Bot, Palette, DatabaseBackup, Info, Bug, Cloud, ChevronRight } from 'lucide-react';
+import { User, Bot, Palette, DatabaseBackup, Info, Bug, Cloud, ChevronRight, FileText } from 'lucide-react';
+import { RechnungenTab } from '@/components/settings/tabs/RechnungenTab';
 import { getVersion } from '@tauri-apps/api/app';
 import { BackupProgressOverlay } from '@/components/BackupProgressOverlay';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ import { DevTab } from '@/components/settings/tabs/DevTab';
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export type { };
 
-type TabId = 'profil' | 'ki' | 'erscheinungsbild' | 'daten' | 'sync' | 'ueber' | 'dev';
+type TabId = 'profil' | 'rechnungen' | 'ki' | 'erscheinungsbild' | 'daten' | 'sync' | 'ueber' | 'dev';
 
 interface SettingsTab {
   id: TabId;
@@ -43,13 +43,14 @@ interface SettingsTab {
 }
 
 const TABS: SettingsTab[] = [
-  { id: 'profil', label: 'Profil & Steuer', icon: User, tint: 'gray', hint: 'Firmendaten, Steuerregelung' },
-  { id: 'ki', label: 'KI & API', icon: Bot, tint: 'purple', hint: 'Gemini-Schlüssel, Assistent' },
-  { id: 'erscheinungsbild', label: 'Erscheinungsbild', icon: Palette, tint: 'blue', hint: 'Design, Themes, Animationen' },
-  { id: 'daten', label: 'Daten & Backup', icon: DatabaseBackup, tint: 'green', hint: 'Sichern, wiederherstellen' },
-  { id: 'sync', label: 'Cloud-Sync', icon: Cloud, tint: 'teal', hint: 'Geräte synchronisieren' },
-  { id: 'ueber', label: 'Über', icon: Info, tint: 'indigo', hint: 'Version und Updates' },
-  { id: 'dev', label: 'Dev Debug', icon: Bug, devOnly: true, tint: 'yellow' },
+  { id: 'profil', label: 'Profil und Steuer', icon: User, tint: 'gray', hint: 'Anschrift, Steuernummer, Bank' },
+  { id: 'rechnungen', label: 'Rechnungen', icon: FileText, tint: 'orange', hint: 'Zahlungsziel, Nummern, Vorlagen' },
+  { id: 'erscheinungsbild', label: 'Darstellung', icon: Palette, tint: 'blue', hint: 'Farben, Design, Navigation' },
+  { id: 'ki', label: 'KI-Assistent', icon: Bot, tint: 'purple', hint: 'Schlüssel und Anweisungen' },
+  { id: 'daten', label: 'Daten und Sicherung', icon: DatabaseBackup, tint: 'green', hint: 'Sichern, wiederherstellen, Protokoll' },
+  { id: 'sync', label: 'Abgleich', icon: Cloud, tint: 'teal', hint: 'Mehrere Geräte auf demselben Stand' },
+  { id: 'ueber', label: 'Über Klevr', icon: Info, tint: 'indigo', hint: 'Version und Updates' },
+  { id: 'dev', label: 'Entwicklung', icon: Bug, devOnly: true, tint: 'yellow' },
 ];
 
 /**
@@ -59,8 +60,8 @@ const TABS: SettingsTab[] = [
  * Der Eintrag steht als Profilzeile darüber.
  */
 const MOBILE_GROUPS: TabId[][] = [
-  ['ki'],
-  ['erscheinungsbild'],
+  ['rechnungen'],
+  ['erscheinungsbild', 'ki'],
   ['daten', 'sync'],
   ['ueber', 'dev'],
 ];
@@ -232,9 +233,6 @@ export default function SettingsPage() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-  const activeIdx = visibleTabs.findIndex((t) => t.id === activeTab);
-  const prevTab = activeIdx > 0 ? visibleTabs[activeIdx - 1] : null;
-  const nextTab = activeIdx < visibleTabs.length - 1 ? visibleTabs[activeIdx + 1] : null;
 
   const tutorialActive = useTutorialStore((s) => s.isActive);
   const tutorialStep = useTutorialStore((s) => s.currentStep);
@@ -253,6 +251,8 @@ export default function SettingsPage() {
           {activeTab === 'profil' && (
         <ProfilTab profile={profile} setProfile={setProfile} profileSaving={profileSaving} saveProfile={saveProfile} />
       )}
+
+      {activeTab === 'rechnungen' && <RechnungenTab />}
 
       {activeTab === 'ki' && (
         <KiTab
@@ -403,63 +403,35 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden md:flex-row">
-      {/* Tab-Navigation: Desktop links als Spalte, Mobile oben als scrollbare Leiste */}
-      <nav className="flex shrink-0 gap-1 overflow-x-auto px-2 py-2 md:w-52 md:flex-col md:space-y-1 md:gap-0 md:overflow-y-auto md:overflow-x-visible md:px-3 md:py-6">
-        <h1 className="hidden md:block text-xl font-bold mb-4 px-2">Einstellungen</h1>
+    <div className="flex h-full overflow-hidden">
+      {/* Bereiche der Einstellungen als eigene Spalte, Inhalt daneben. */}
+      <nav aria-label="Einstellungen" className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-border px-3 py-6">
+        <h1 className="mb-4 px-2.5 text-xl font-semibold">Einstellungen</h1>
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
-          const isDev = tab.devOnly;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { setActiveTab(tab.id); contentRef.current?.scrollTo({ top: 0 }); }}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all text-left whitespace-nowrap md:w-full md:py-2.5',
-                isActive && !isDev && 'bg-primary/10 text-primary',
-                isActive && isDev && 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400',
-                !isActive && !isDev && 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                !isActive && isDev && 'text-yellow-600/70 dark:text-yellow-500/70 hover:bg-yellow-500/10 hover:text-yellow-600 dark:hover:text-yellow-400',
+                'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] whitespace-nowrap transition-colors',
+                isActive ? 'bg-accent font-medium text-accent-foreground' : 'text-foreground/75 hover:bg-accent/70 hover:text-foreground',
               )}
             >
-              <Icon className={cn('h-4 w-4 shrink-0', isDev && 'text-yellow-500')} />
-              <span>{tab.label}</span>
-              {isDev && (
-                <span className="ml-auto text-[10px] font-bold bg-yellow-400/20 text-yellow-600 dark:text-yellow-400 rounded px-1">DEV</span>
-              )}
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">{tab.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Divider */}
-      <div className="h-px w-full bg-border shrink-0 md:h-auto md:w-px md:mr-6" />
-
-      {/* Content – scrollable */}
-      <div ref={contentRef} className="flex-1 min-w-0 overflow-y-auto">
-        <div className="space-y-6 pb-6 max-w-2xl px-3 pt-4 md:px-0 md:pt-6 md:pr-6 md:pb-2">
-
+      <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto">
+        <div className="max-w-3xl space-y-8 px-8 pt-6 pb-12">
+          <h2 className="text-xl font-semibold">{TABS.find((t) => t.id === activeTab)?.label}</h2>
           {tabContent}
-
-          {/* Scroll-Footer */}
-          <div className="mt-8 mb-4 rounded-xl border border-border bg-muted/20 px-5 py-4 flex items-center justify-between gap-4">
-            {prevTab ? (
-              <Button variant="outline" size="sm" onClick={() => { setActiveTab(prevTab.id); contentRef.current?.scrollTo({ top: 0 }); }} className="gap-2">
-                ← {prevTab.label}
-              </Button>
-            ) : <span />}
-            <p className="text-xs text-muted-foreground select-none">Du hast das Ende erreicht</p>
-            {nextTab ? (
-              <Button variant="outline" size="sm"
-                onClick={() => { setActiveTab(nextTab.id); contentRef.current?.scrollTo({ top: 0 }); }}
-                className={cn('gap-2', nextTab.devOnly && 'border-yellow-400/50 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/10')}>
-                {nextTab.label} →
-              </Button>
-            ) : <span />}
-          </div>
-
         </div>
       </div>
 

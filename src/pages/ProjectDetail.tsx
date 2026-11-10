@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { sicheresHtml } from '@/lib/sicheresHtml';
+import { Stat, StatStrip } from '@/components/ui/page';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { projects } from '@/lib/db';
@@ -20,8 +22,6 @@ import {
   ExternalLink,
   PlayCircle,
   Receipt,
-  TrendingUp,
-  TrendingDown,
   Link2,
 } from 'lucide-react';
 import { fmtCurrency } from '@/lib/utils';
@@ -299,7 +299,7 @@ export default function ProjectDetailPage() {
                     autoFocus
                     value={titleDraft}
                     onChange={(e) => setTitleDraft(e.target.value)}
-                    className="text-xl font-bold h-9 max-w-xs"
+                    className="h-9 max-w-xs text-xl font-semibold"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         save({ title: titleDraft.trim() || project.title });
@@ -326,7 +326,7 @@ export default function ProjectDetailPage() {
               </div>
           ) : (
               <div className="flex items-center gap-2 flex-1 min-w-0">
-                <h1 className="text-2xl font-bold truncate">{project.title}</h1>
+                <h1 className="truncate text-xl font-semibold">{project.title}</h1>
                 <button
                     className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
                     onClick={() => {
@@ -341,36 +341,22 @@ export default function ProjectDetailPage() {
           )}
         </div>
 
-        {/* ── Stats ── */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="rounded-xl border bg-card p-4 space-y-1">
-            <p className="text-xs text-muted-foreground">Rechnungen</p>
-            <p className="text-2xl font-bold">{projectInvoices.length}</p>
-          </div>
-          <div className="rounded-xl border bg-card p-4 space-y-1">
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <TrendingDown className="h-3 w-3 text-red-500" />
-              Ausgaben
-            </div>
-            <p className="text-2xl font-bold text-red-600">
-              {fmtCurrency(totalExpenses, privacyMode)}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-4 space-y-1">
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <TrendingUp className="h-3 w-3 text-green-500" />
-              Einnahmen
-            </div>
-            <p className="text-2xl font-bold text-green-600">
-              {fmtCurrency(totalIncome, privacyMode)}
-            </p>
-          </div>
-        </div>
+        {/* ── Kennzahlen ── */}
+        <StatStrip>
+          <Stat label="Einnahmen" value={fmtCurrency(totalIncome, privacyMode)} tone="positive" />
+          <Stat label="Ausgaben" value={fmtCurrency(totalExpenses, privacyMode)} />
+          <Stat
+            label="Ergebnis"
+            value={fmtCurrency(totalBrutto, privacyMode)}
+            tone={totalBrutto < 0 ? 'negative' : undefined}
+            hint={`${projectInvoices.length} ${projectInvoices.length === 1 ? 'Beleg' : 'Belege'}`}
+          />
+        </StatStrip>
 
         {/* ── Description ── */}
         <div className="rounded-xl border bg-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-sm">Beschreibung</h2>
+            <h2 className="text-[15px] font-semibold">Beschreibung</h2>
             {!editingDesc && (
                 <button
                     className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
@@ -402,11 +388,11 @@ export default function ProjectDetailPage() {
                     '[&_i]:italic [&_em]:italic',
                     '[&_u]:underline',
                   ].join(' ')}
-                  dangerouslySetInnerHTML={{ __html: project.description }}
+                  dangerouslySetInnerHTML={{ __html: sicheresHtml(project.description) }}
               />
           ) : (
-              <p className="text-sm text-muted-foreground italic">
-                Keine Beschreibung. Klicke auf den Stift, um eine hinzuzufügen.
+              <p className="text-sm text-muted-foreground">
+                Noch keine Beschreibung.
               </p>
           )}
         </div>
@@ -414,7 +400,7 @@ export default function ProjectDetailPage() {
         {/* ── Links & Medien (nur wenn Inhalt vorhanden) ── */}
         {hasLinksOrMedia && (
             <div className="rounded-xl border bg-card p-5 space-y-4">
-              <h2 className="font-semibold text-sm">Links & Medien</h2>
+              <h2 className="text-[15px] font-semibold">Links & Medien</h2>
 
               {/* Web-Links */}
               {project.links.length > 0 && (
@@ -456,7 +442,7 @@ export default function ProjectDetailPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <PlayCircle className="h-3.5 w-3.5 text-red-500" />
+                        <PlayCircle className="h-3.5 w-3.5 text-destructive" />
                         YouTube-Video
                       </div>
                       <button
@@ -529,7 +515,7 @@ export default function ProjectDetailPage() {
         ) : addMode === 'youtube' ? (
             <div className="rounded-xl border bg-card p-5 space-y-3">
               <h2 className="font-semibold text-sm flex items-center gap-1.5">
-                <PlayCircle className="h-4 w-4 text-red-500" />
+                <PlayCircle className="h-4 w-4 text-destructive" />
                 YouTube-Video hinzufügen
               </h2>
               <Input
@@ -581,7 +567,7 @@ export default function ProjectDetailPage() {
                         }}
                         className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-muted flex items-center gap-2.5 transition-colors"
                     >
-                      <PlayCircle className="h-3.5 w-3.5 text-red-500" />
+                      <PlayCircle className="h-3.5 w-3.5 text-destructive" />
                       YouTube-Video
                     </button>
                   </div>
@@ -612,7 +598,7 @@ export default function ProjectDetailPage() {
                         <div className="flex items-center gap-2">
                           <Badge
                               variant={inv.type === 'einnahme' ? 'default' : 'secondary'}
-                              className="text-[10px] px-1.5 py-0"
+                              className="text-[11px] px-1.5 py-0"
                           >
                             {TYPE_LABELS[inv.type]}
                           </Badge>
@@ -630,9 +616,9 @@ export default function ProjectDetailPage() {
                   <span
                       className={`font-semibold text-sm ${
                           inv.type === 'einnahme'
-                              ? 'text-green-600'
+                              ? 'text-positive'
                               : inv.type === 'ausgabe'
-                                  ? 'text-red-600'
+                                  ? 'text-destructive'
                                   : 'text-muted-foreground'
                       }`}
                   >
@@ -649,7 +635,7 @@ export default function ProjectDetailPage() {
               <div className="flex justify-end pt-1">
                 <p className="text-sm font-semibold">
                   Gesamt:{' '}
-                  <span className={totalBrutto >= 0 ? 'text-green-600' : 'text-red-600'}>
+                  <span className={totalBrutto >= 0 ? 'text-positive' : 'text-destructive'}>
                 {totalBrutto >= 0 ? '+' : ''}
                     {fmtCurrency(totalBrutto, privacyMode)}
               </span>

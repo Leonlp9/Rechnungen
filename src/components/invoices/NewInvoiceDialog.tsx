@@ -36,7 +36,7 @@ import { copyPdfToAppData, readPdfAsBase64, copyPdfToDraftsFolder, getAbsolutePd
 import { analyzeInvoicePdf } from '@/lib/gemini';
 import { useAppStore } from '@/store';
 import type { InvoiceDraft } from '@/store';
-import { Upload, Sparkles, Loader2, FileText, AlertTriangle, ExternalLink, Files, BookmarkPlus } from 'lucide-react';
+import { Upload, Sparkles, Loader2, FileText, AlertTriangle, ExternalLink, BookmarkPlus } from 'lucide-react';
 import { ProjectSelector } from '@/components/projects/ProjectSelector';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -270,7 +270,7 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
       const result = await analyzeInvoicePdf(base64 as string, allInvoices);
       if (!result.is_invoice) {
         toast.warning(
-            `⚠️ Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '. Bitte prüfe das hochgeladene Dokument.'}`,
+            `Kein Buchhaltungsdokument erkannt${result.rejection_reason ? `: ${result.rejection_reason}` : '. Bitte prüfe das hochgeladene Dokument.'}`,
             { duration: 6000 }
         );
         return;
@@ -285,7 +285,7 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
       form.setValue('currency', normalizeCurrency(result.currency));
       form.setValue('type', result.type);
       form.setValue('category', result.suggested_category);
-      toast.success('KI-Erfassung abgeschlossen!');
+      toast.success('Angaben ausgelesen – bitte kurz prüfen.');
     } catch (e) {
       toast.error(String(e));
     } finally {
@@ -393,7 +393,7 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
         <Dialog open={showDuplicateWarning} onOpenChange={(v) => { if (!v) setShowDuplicateWarning(false); }}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-amber-600">
+              <DialogTitle className="flex items-center gap-2 text-warning">
                 <AlertTriangle className="h-5 w-5" />
                 Möglicher Duplikat-Beleg
               </DialogTitle>
@@ -421,7 +421,7 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
                       <p className="text-xs text-muted-foreground truncate">{inv.description}</p>
                       <p className="text-xs text-muted-foreground">{format(new Date(inv.date), 'dd.MM.yyyy', { locale: de })}</p>
                     </div>
-                    <span className={`font-semibold text-sm shrink-0 ml-3 ${inv.type === 'einnahme' ? 'text-green-600' : 'text-red-600'}`}>
+                    <span className={`font-semibold text-sm shrink-0 ml-3 ${inv.type === 'einnahme' ? 'text-positive' : 'text-destructive'}`}>
                 {inv.type === 'einnahme' ? '+' : inv.type === 'ausgabe' ? '−' : ''}{fmtCurrency(inv.brutto, false)}
               </span>
                   </div>
@@ -708,32 +708,27 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
         <Dialog open={isOpen} onOpenChange={(v) => { if (!v) handleClose(); }}>
           <DialogContent className={step === 2 ? 'max-w-[90vw] w-[90vw] max-h-[92vh] overflow-hidden' : 'max-w-lg'}>
             <DialogHeader>
-              <DialogTitle>Neue Rechnung</DialogTitle>
+              <DialogTitle>{step === 2 ? 'Beleg prüfen und speichern' : 'Beleg hinzufügen'}</DialogTitle>
             </DialogHeader>
 
             {step === 1 && (
                 <div
                     ref={dropZoneRef}
-                    className={`flex flex-col items-center gap-5 py-10 px-6 border-2 border-dashed rounded-xl transition-colors select-none cursor-pointer
-              ${isDragOver
-                        ? 'border-primary bg-primary/10 scale-[1.01]'
-                        : 'border-border bg-muted/20 hover:bg-muted/40'
-                    }`}
+                    className={cn(
+                      'flex cursor-pointer flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-10 text-center transition-colors select-none',
+                      isDragOver ? 'border-primary bg-primary/5' : 'border-input hover:bg-muted/50',
+                    )}
                     onClick={selectPdf}
                 >
-                  <div className={`flex h-20 w-20 items-center justify-center rounded-full transition-colors ${isDragOver ? 'bg-primary/20' : 'bg-muted'}`}>
-                    <Upload className={`h-10 w-10 transition-colors ${isDragOver ? 'text-primary' : 'text-muted-foreground'}`} />
-                  </div>
-                  <div className="text-center space-y-1">
-                    <p className="text-lg font-semibold">{isDragOver ? 'Loslassen zum Hinzufügen' : 'PDF hochladen'}</p>
-                    <p className="text-sm text-muted-foreground">Hierher ziehen oder klicken · eine oder mehrere PDFs</p>
-                    <p className="text-xs text-muted-foreground/60 flex items-center justify-center gap-1">
-                      <Files className="h-3 w-3" /> Mehrere Dateien werden als Entwürfe gespeichert
+                  <Upload className={cn('h-7 w-7', isDragOver ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.5} />
+                  <div className="space-y-1">
+                    <p className="text-[15px] font-semibold">{isDragOver ? 'Hier loslassen' : 'PDF hierher ziehen'}</p>
+                    <p className="text-sm text-muted-foreground">
+                      oder eine Datei auswählen. Mehrere auf einmal landen als Entwürfe, die du nacheinander durchgehst.
                     </p>
                   </div>
-                  <Button onClick={(e) => { e.stopPropagation(); selectPdf(); }} size="lg">
-                    <FileText className="mr-2 h-4 w-4" />
-                    PDF auswählen
+                  <Button onClick={(e) => { e.stopPropagation(); selectPdf(); }}>
+                    Datei auswählen
                   </Button>
                 </div>
             )}
@@ -765,124 +760,100 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
                     'flex-1 min-w-0 overflow-y-auto pr-1 space-y-4',
                     isMobile && mobileView === 'pdf' && 'hidden',
                   )}>
-                    {/* PDF info + AI button */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 p-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <FileText className="h-4 w-4" />
-                        <span className="truncate max-w-[200px]">{pdfName}</span>
-                      </div>
-                      <Button
-                          onClick={handleAiAnalyze}
-                          disabled={aiLoading}
-                          className="bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:from-violet-600 hover:to-fuchsia-600"
-                      >
-                        {aiLoading ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                            <Sparkles className="mr-2 h-4 w-4" />
-                        )}
-                        {aiLoading ? 'Analysiere...' : '✨ KI-Erfassung'}
+                    {/* Datei und Auslesen: Die Angaben stehen auf dem Beleg –
+                        ein Klick füllt das Formular, du prüfst nur noch. */}
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted px-3 py-2.5">
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-sm">{pdfName}</span>
+                      <Button type="button" variant="outline" onClick={handleAiAnalyze} disabled={aiLoading} className="bg-background">
+                        {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                        {aiLoading ? 'Lese aus …' : 'Angaben auslesen'}
                       </Button>
                     </div>
 
-                    {/* Form */}
-                    <form onSubmit={form.handleSubmit(onSubmit, (errs) => reportInvalid(errs))} className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&_input]:min-w-0">
-                      <div className="space-y-1.5">
-                        <Label>Datum</Label>
-                        <Input type="date" {...form.register('date')} />
-                        {form.formState.errors.date && <p className="text-xs text-destructive">{form.formState.errors.date.message}</p>}
+                    <form
+                      onSubmit={form.handleSubmit(onSubmit, (errs) => reportInvalid(errs))}
+                      className="space-y-4 [&_[data-slot=select-trigger]]:w-full [&_input]:min-w-0"
+                    >
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
+                        <div className="space-y-1.5">
+                          <Label>Datum</Label>
+                          <Input type="date" {...form.register('date')} />
+                          {form.formState.errors.date && <p className="text-[13px] text-destructive">{form.formState.errors.date.message}</p>}
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Von oder an</Label>
+                          <Input {...form.register('partner')} placeholder="Firma oder Person" />
+                          {form.formState.errors.partner && <p className="text-[13px] text-destructive">{form.formState.errors.partner.message}</p>}
+                        </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label>Partner</Label>
-                        <Input {...form.register('partner')} />
-                        {form.formState.errors.partner && <p className="text-xs text-destructive">{form.formState.errors.partner.message}</p>}
+                        <Label>Wofür</Label>
+                        <Input {...form.register('description')} placeholder="z. B. Monitor, Hosting März, Honorar Projekt X" />
+                        {form.formState.errors.description && <p className="text-[13px] text-destructive">{form.formState.errors.description.message}</p>}
                       </div>
 
-                      <div className="sm:col-span-2 space-y-1.5">
-                        <Label>Beschreibung</Label>
-                        <Input {...form.register('description')} />
-                        {form.formState.errors.description && <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label>
+                            Betrag (brutto)
+                            <InfoTooltip text="Der Gesamtbetrag, wie er auf dem Beleg steht – einschließlich Umsatzsteuer." side="top" />
+                          </Label>
+                          <Input type="number" step="0.01" className="text-right font-medium" {...form.register('brutto', { valueAsNumber: true })} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Währung</Label>
+                          <CurrencySelect
+                            value={form.watch('currency')}
+                            onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
+                          />
+                        </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          Netto
-                          <InfoTooltip text="Nettobetrag: Rechnungsbetrag ohne Umsatzsteuer. Basis für steuerliche Berechnungen (EÜR)." side="top" />
-                        </Label>
-                        <Input type="number" step="0.01" {...form.register('netto', { valueAsNumber: true })} />
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="space-y-1.5">
+                          <Label>
+                            Umsatzsteuer
+                            <InfoTooltip text="Nur eintragen, wenn sie auf dem Beleg ausgewiesen ist. Sonst 0." side="top" />
+                          </Label>
+                          <Input type="number" step="0.01" className="text-right" {...form.register('ust', { valueAsNumber: true })} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Netto</Label>
+                          <Input type="number" step="0.01" className="text-right" {...form.register('netto', { valueAsNumber: true })} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>
+                            Gebühr
+                            <InfoTooltip text="Was ein Zahlungsanbieter einbehalten hat, z. B. PayPal oder Wise. Steht bei Ausgaben schon im Betrag." side="top" />
+                          </Label>
+                          <Input type="number" step="0.01" min="0" className="text-right" {...form.register('fee', { valueAsNumber: true })} />
+                        </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          USt
-                          <InfoTooltip text="Umsatzsteuer (auch MwSt.): Steuer die auf den Nettobetrag aufgeschlagen wird. Als Kleinunternehmer (§ 19 UStG) weist du keine USt aus → hier 0 eintragen." side="top" />
-                        </Label>
-                        <Input type="number" step="0.01" {...form.register('ust', { valueAsNumber: true })} />
-                      </div>
+                      <CurrencyConversionHint
+                        brutto={form.watch('brutto') || 0}
+                        currency={form.watch('currency')}
+                        date={form.watch('date')}
+                      />
 
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          Gebuehren (Fee)
-                          <InfoTooltip text="Plattformgebühren oder Transaktionskosten, die beim Zahlungseingang abgezogen werden (z. B. PayPal, Stripe). Werden separat gespeichert." side="top" />
-                        </Label>
-                        <Input type="number" step="0.01" min="0" {...form.register('fee', { valueAsNumber: true })} />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          Brutto
-                          <InfoTooltip text="Bruttobetrag: Netto + USt = Gesamtbetrag der Rechnung. Dieser Betrag wird für die Kleinunternehmergrenze (§ 19 UStG) verwendet." side="top" />
-                        </Label>
-                        <Input type="number" step="0.01" {...form.register('brutto', { valueAsNumber: true })} />
-                      </div>
-
-                      <p className="sm:col-span-2 text-xs text-muted-foreground">
-                        Gebuehren werden separat gespeichert. Netto/Brutto bleiben der Beleg-Gesamtbetrag.
-                      </p>
-
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          Währung
-                          <InfoTooltip text="Währung wie auf dem Beleg. Fremdwährungen werden mit dem EZB-Referenzkurs vom Belegdatum einmalig in Euro umgerechnet – alle Auswertungen rechnen dann in Euro." side="top" />
-                        </Label>
-                        <CurrencySelect
-                          value={form.watch('currency')}
-                          onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
+                      <div className="space-y-1.5 border-t border-border pt-4">
+                        <Label>Art</Label>
+                        <Segmented
+                          value={form.watch('type')}
+                          onChange={(newType) => {
+                            form.setValue('type', newType);
+                            form.setValue('category', getDefaultCategoryForType(newType));
+                          }}
+                          options={INVOICE_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))}
                         />
                       </div>
 
-                      <div className="sm:col-span-2">
-                        <CurrencyConversionHint
-                          brutto={form.watch('brutto') || 0}
-                          currency={form.watch('currency')}
-                          date={form.watch('date')}
-                        />
-                      </div>
-
                       <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
-                          Typ
-                          <InfoTooltip text="Einnahme = Geld erhalten (z. B. Honorar). Ausgabe = Geld bezahlt (z. B. Software-Abo). Info = neutraler Vermerk ohne Buchungswirkung." side="top" />
-                        </Label>
-                        <Select value={form.watch('type')} onValueChange={(v) => {
-                          const newType = v as 'einnahme' | 'ausgabe' | 'info';
-                          form.setValue('type', newType);
-                          form.setValue('category', getDefaultCategoryForType(newType));
-                        }}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {INVOICE_TYPES.map((t) => (
-                                <SelectItem key={t} value={t}>{TYPE_LABELS[t]}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="flex items-center gap-1">
+                        <Label>
                           Kategorie
-                          <InfoTooltip text="Kategorien helfen bei der steuerlichen Einordnung. Einnahmen: z. B. Honorar, Provision. Ausgaben: z. B. Software/Abos, Bürobedarf, Fahrtkosten. Anlagevermögen wird per AfA abgeschrieben." side="top" />
+                          <InfoTooltip text="Bestimmt, wie der Beleg in der Steuer zählt – als Betriebsausgabe, über mehrere Jahre abgeschrieben, privat oder gar nicht." side="top" />
                         </Label>
                         <Select value={form.watch('category')} onValueChange={(v) => form.setValue('category', v as typeof CATEGORIES[number])}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
@@ -894,27 +865,28 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
                         </Select>
                       </div>
 
-                      <div className="sm:col-span-2 space-y-1.5">
-                        <Label>Notiz</Label>
-                        <Input {...form.register('note')} />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label>Projekt</Label>
+                          <ProjectSelector
+                              value={form.watch('project_id')}
+                              onChange={(v) => form.setValue('project_id', v)}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Notiz</Label>
+                          <Input {...form.register('note')} placeholder="freiwillig" />
+                        </div>
                       </div>
 
-                      <div className="sm:col-span-2 space-y-1.5">
-                        <Label>Projekt</Label>
-                        <ProjectSelector
-                            value={form.watch('project_id')}
-                            onChange={(v) => form.setValue('project_id', v)}
-                        />
-                      </div>
-
-                      <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-                        <Button type="button" variant="outline" onClick={handleClose}>Abbrechen</Button>
-                        <Button type="button" variant="outline" onClick={saveAsDraft}>
-                          <BookmarkPlus className="mr-2 h-4 w-4" />
-                          {currentDraftId ? 'Entwurf behalten' : 'Als Entwurf speichern'}
+                      <div className="sticky bottom-0 -mx-1 flex items-center gap-2 border-t border-border bg-popover px-1 pt-3 pb-1">
+                        <Button type="button" variant="ghost" className="text-muted-foreground" onClick={saveAsDraft}>
+                          <BookmarkPlus className="h-4 w-4" />
+                          {currentDraftId ? 'Als Entwurf lassen' : 'Später fertig machen'}
                         </Button>
-                        <Button type="submit" disabled={saving}>
-                          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <Button type="button" variant="outline" className="ml-auto" onClick={handleClose}>Abbrechen</Button>
+                        <Button type="submit" disabled={saving} className="min-w-28">
+                          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                           Speichern
                         </Button>
                       </div>

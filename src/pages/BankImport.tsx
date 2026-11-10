@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,6 +17,8 @@ import { toast } from 'sonner';
 import { useInvoices } from '@/hooks/useInvoices';
 import { fmtCurrency } from '@/lib/utils';
 import { useAppStore } from '@/store';
+import { EmptyState, Page, Panel, Stat, StatStrip } from '@/components/ui/page';
+import { PageHeader } from '@/components/layout/PageHeader';
 import {
   getAllBankTransactions, saveBankTransactions, deleteAllBankTransactions,
   deleteBankTransaction, updateBankTransactionMatch,
@@ -90,7 +91,15 @@ export default function BankImportPage() {
       // Auto-match
       const matchMap = new Map<string, string>();
       result.transactions.forEach((tx) => {
+        // 0,00-€-Zeilen („Abrechnung") passten sonst zu jedem Beleg ohne
+        // Betrag – so hingen ein Vertrag und ein Formular an Bankumsätzen.
+        if (Math.abs(tx.amount) < 0.005) return;
         const candidate = invoices.find((inv) => {
+          if (inv.type === 'info' || Math.abs(inv.brutto) < 0.005) return false;
+          // Geld kommt → Einnahme, Geld geht → Ausgabe.
+          if ((tx.amount > 0) !== (inv.type === 'einnahme')) return false;
+          // Jeder Beleg höchstens einmal.
+          if ([...matchMap.values()].includes(inv.id)) return false;
           const grossMatch = Math.abs(Math.abs(inv.brutto) - Math.abs(tx.amount)) < 0.01;
           const payoutMatch = Math.abs(Math.abs(inv.brutto - (inv.fee ?? 0)) - Math.abs(tx.amount)) < 0.01;
           const amountMatch = grossMatch || payoutMatch;
@@ -177,156 +186,130 @@ export default function BankImportPage() {
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Auf dem Handy untereinander: Titel und Knopf nebeneinander schoben
-          den Knopf zur Hälfte aus dem Bild. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Landmark className="h-6 w-6 shrink-0" /> Bankimport
-        </h1>
-        <div className="flex shrink-0 gap-2">
-          {transactions.length > 0 && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm">
-                  <Trash2 className="mr-2 h-4 w-4" /> Alle löschen
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Alle Transaktionen löschen?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {transactions.length} Transaktionen werden unwiderruflich gelöscht.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteAll}>Löschen</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-          <Button onClick={handleImport} disabled={importing} className="flex-1 sm:flex-none">
-            <Upload className="mr-2 h-4 w-4" />
-            {importing ? 'Importiere…' : 'Dateien importieren'}
-          </Button>
-        </div>
-      </div>
+  const offen = transactions.length - matchedCount;
 
-      <p className="text-sm text-muted-foreground">
-        Importiere Bankumsätze aus XML (CAMT.053), CSV, MT940 oder ZIP-Dateien. Du kannst mehrere Dateien gleichzeitig auswählen – der Dateityp wird automatisch erkannt.
-      </p>
+  return (
+    <Page width="wide" className="space-y-4 md:space-y-5">
+      <PageHeader
+        title="Bank"
+        subtitle="Kontoumsätze einlesen und mit Belegen abgleichen – so fällt auf, wozu noch ein Beleg fehlt."
+        actions={
+          <>
+            {transactions.length > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="text-muted-foreground">Alle entfernen</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Alle Umsätze entfernen?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {transactions.length} eingelesene Umsätze werden gelöscht. Deine Belege bleiben, wie sie sind.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteAll}>Entfernen</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            <Button onClick={handleImport} disabled={importing}>
+              <Upload className="h-4 w-4" />
+              {importing ? 'Lese ein …' : 'Kontoauszug einlesen'}
+            </Button>
+          </>
+        }
+      />
 
       {transactions.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="pt-4 pb-3">
-              <p className="text-xs text-muted-foreground">Transaktionen</p>
-              <p className="text-2xl font-bold">{transactions.length}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4 pb-3">
-              <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowDownLeft className="h-3 w-3 text-green-500" /> Einnahmen</p>
-              <p className="text-2xl font-bold text-green-600">{fmtCurrency(totalEinnahmen, privacyMode)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4 pb-3">
-              <p className="text-xs text-muted-foreground flex items-center gap-1"><ArrowUpRight className="h-3 w-3 text-red-500" /> Ausgaben</p>
-              <p className="text-2xl font-bold text-red-600">{fmtCurrency(totalAusgaben, privacyMode)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4 pb-3">
-              <p className="text-xs text-muted-foreground flex items-center gap-1"><CheckCircle className="h-3 w-3" /> Zugeordnet</p>
-              <p className="text-2xl font-bold">{matchedCount} / {transactions.length}</p>
-            </CardContent>
-          </Card>
-        </div>
+        <StatStrip>
+          <Stat label="Eingegangen" value={fmtCurrency(totalEinnahmen, privacyMode)} tone="positive" />
+          <Stat label="Abgegangen" value={fmtCurrency(totalAusgaben, privacyMode)} />
+          <Stat label="Mit Beleg" value={`${matchedCount} von ${transactions.length}`} />
+          <Stat label="Ohne Beleg" value={String(offen)} hint={offen > 0 ? 'Zeile anklicken, um einen Beleg zuzuordnen' : 'alles zugeordnet'} />
+        </StatStrip>
       )}
 
-      {transactions.length > 0 ? (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[110px]">Datum</TableHead>
-                  <TableHead className="w-[130px]">Betrag</TableHead>
-                  <TableHead>Verwendungszweck</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-[160px]">Zuordnung</TableHead>
-                  <TableHead className="w-[50px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transactions.map((tx) => {
-                  const matched = getMatchedInvoice(tx);
-                  return (
-                    <TableRow
-                      key={tx.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => setSelected(tx)}
-                    >
-                      <TableCell className="font-mono text-sm">{tx.booking_date}</TableCell>
-                      <TableCell className={tx.amount > 0 ? 'text-green-600 font-medium' : 'text-red-600 font-medium'}>
-                        {tx.amount > 0 ? '+' : ''}{fmtCurrency(tx.amount, privacyMode)}
-                      </TableCell>
-                      <TableCell className="max-w-[250px] truncate text-sm" title={tx.remittance_info}>
-                        {tx.remittance_info || '–'}
-                      </TableCell>
-                      <TableCell className="text-sm">{tx.creditor_name || tx.debtor_name || '–'}</TableCell>
-                      <TableCell>
-                        {matched ? (
-                          <Badge variant="default" className="gap-1 text-xs">
-                            <CheckCircle className="h-3 w-3" /> {matched.partner || matched.description}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="text-xs">Offen</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost" size="icon" className="h-7 w-7"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Transaktion löschen?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                {tx.booking_date} · {fmtCurrency(tx.amount, false)} · {tx.creditor_name || tx.debtor_name || 'Unbekannt'}
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeleteSingle(tx.id)}>Löschen</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <Landmark className="h-12 w-12 mx-auto mb-4 opacity-30" />
-            <p className="text-lg font-medium">Keine Transaktionen vorhanden</p>
-            <p className="text-sm mt-1">Importiere Bankumsätze über den Button oben. Du kannst mehrere Dateien oder eine ZIP auswählen.</p>
-          </CardContent>
-        </Card>
-      )}
+      <Panel>
+        {transactions.length === 0 ? (
+          <EmptyState
+            icon={<Landmark />}
+            title="Noch keine Kontoumsätze"
+            text="Lade bei deiner Bank einen Kontoauszug als Datei herunter (CAMT/XML, CSV oder MT940) und lies ihn hier ein. Mehrere Dateien oder ein ZIP gehen auch."
+            action={<Button onClick={handleImport} disabled={importing}><Upload className="h-4 w-4" />Kontoauszug einlesen</Button>}
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[110px]">Datum</TableHead>
+                <TableHead>Umsatz</TableHead>
+                <TableHead>Beleg</TableHead>
+                <TableHead className="text-right">Betrag</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {transactions.map((tx) => {
+                const matched = getMatchedInvoice(tx);
+                const name = tx.creditor_name || tx.debtor_name;
+                return (
+                  <TableRow key={tx.id} className="group cursor-pointer" onClick={() => setSelected(tx)}>
+                    <TableCell className="text-muted-foreground">{new Date(tx.booking_date).toLocaleDateString('de-DE')}</TableCell>
+                    <TableCell className="max-w-[440px]">
+                      {name && <div className="truncate font-medium">{name}</div>}
+                      <div className={name ? 'truncate text-[13px] text-muted-foreground' : 'truncate'} title={tx.remittance_info}>
+                        {tx.remittance_info || '—'}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-[240px]">
+                      {matched ? (
+                        <span className="flex items-center gap-1.5 truncate">
+                          <CheckCircle className="h-3.5 w-3.5 shrink-0 text-positive" />
+                          <span className="truncate">{matched.partner || matched.description}</span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">fehlt noch</span>
+                      )}
+                    </TableCell>
+                    <TableCell className={tx.amount > 0 ? 'text-right font-medium text-positive' : 'text-right font-medium'}>
+                      {tx.amount > 0 ? '+' : tx.amount < 0 ? '−' : ''}{fmtCurrency(Math.abs(tx.amount), privacyMode)}
+                    </TableCell>
+                    <TableCell className="py-0 text-right" onClick={(e) => e.stopPropagation()}>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Umsatz entfernen"
+                            aria-label="Umsatz entfernen"
+                            className="text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Umsatz entfernen?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {new Date(tx.booking_date).toLocaleDateString('de-DE')} · {fmtCurrency(tx.amount, false)} · {name || 'ohne Namen'}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteSingle(tx.id)}>Entfernen</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent className="sm:max-w-lg overflow-y-auto">
@@ -348,7 +331,7 @@ export default function BankImportPage() {
           )}
         </SheetContent>
       </Sheet>
-    </div>
+    </Page>
   );
 }
 
@@ -368,8 +351,8 @@ function TransactionDetail({
     <>
       <SheetHeader>
         <SheetTitle className="flex items-center gap-2">
-          <div className={`p-2 rounded-full ${isIncome ? 'bg-green-100 dark:bg-green-900/40' : 'bg-red-100 dark:bg-red-900/40'}`}>
-            {isIncome ? <ArrowDownLeft className="h-5 w-5 text-green-600" /> : <ArrowUpRight className="h-5 w-5 text-red-600" />}
+          <div className={`p-2 rounded-full ${isIncome ? 'bg-green-100' : 'bg-red-100'}`}>
+            {isIncome ? <ArrowDownLeft className="h-5 w-5 text-positive" /> : <ArrowUpRight className="h-5 w-5 text-destructive" />}
           </div>
           <div>
             <span>{isIncome ? 'Eingang' : 'Ausgang'}</span>
@@ -381,8 +364,8 @@ function TransactionDetail({
 
       <div className="mt-6 space-y-5">
         {/* Betrag */}
-        <div className={`text-center py-5 rounded-xl border ${isIncome ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900' : 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900'}`}>
-          <p className={`text-3xl font-bold tracking-tight ${isIncome ? 'text-green-600' : 'text-red-600'}`}>
+        <div className={`text-center py-5 rounded-xl border ${isIncome ? 'bg-green-50 border-green-200 dark:border-green-900' : 'bg-red-50 border-red-200 dark:border-red-900'}`}>
+          <p className={`text-3xl font-bold tracking-tight ${isIncome ? 'text-positive' : 'text-destructive'}`}>
             {isIncome ? '+' : ''}{fmtCurrency(tx.amount, privacyMode)}
           </p>
         </div>
@@ -411,7 +394,7 @@ function TransactionDetail({
         {matched && (
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Zugeordneter Beleg</p>
-            <div className="rounded-xl border border-green-200 dark:border-green-900 bg-green-50/50 dark:bg-green-950/20 p-4 space-y-2">
+            <div className="rounded-xl border border-green-200 dark:border-green-900 bg-green-50/50 p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{matched.partner}</span>
                 <Badge variant="default" className="text-xs gap-1"><CheckCircle className="h-3 w-3" /> Zugeordnet</Badge>

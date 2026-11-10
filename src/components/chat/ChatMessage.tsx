@@ -132,7 +132,7 @@ export function ChatMessage({ message, onFollowUp }: Props) {
               title="Kopieren"
             >
               {copied
-                ? <><Check className="h-3 w-3 text-green-500" /><span className="text-green-500">Kopiert</span></>
+                ? <><Check className="h-3 w-3 text-positive" /><span className="text-positive">Kopiert</span></>
                 : <><Copy className="h-3 w-3" /><span>Kopieren</span></>
               }
             </button>

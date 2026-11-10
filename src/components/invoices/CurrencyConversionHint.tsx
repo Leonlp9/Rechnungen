@@ -51,7 +51,7 @@ export function CurrencyConversionHint({ brutto, currency, date }: Props) {
 
   if (state.kind === 'error') {
     return (
-      <p className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+      <p className="flex items-start gap-1.5 text-xs text-warning">
         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
           Kurs nicht abrufbar ({state.message}). Der Beleg wird gespeichert und automatisch

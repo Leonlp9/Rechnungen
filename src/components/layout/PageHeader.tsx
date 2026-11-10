@@ -78,17 +78,17 @@ export function PageHeader({ title, subtitle, actions, back, startExpanded, clas
       {!inBar && bar}
       <div data-page-header className={cn('flex items-start gap-3', className)}>
         <div data-page-title className="min-w-0 flex-1">
-          <h1 className="truncate text-[28px] leading-tight font-bold tracking-tight md:text-2xl">
+          <h1 className="truncate text-[28px] leading-tight font-bold tracking-tight md:text-xl md:leading-8 md:font-semibold md:tracking-normal">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-1 text-sm leading-snug text-muted-foreground">{subtitle}</p>
+            <p className="mt-1 text-[15px] leading-snug text-muted-foreground md:mt-0.5 md:text-sm">{subtitle}</p>
           )}
         </div>
         {actions && !slot && (
           // Eigener Haken, damit Themes die Aktionen getrennt platzieren
           // können – One UI hängt sie in die Leiste darunter.
-          <div data-page-actions className="flex shrink-0 items-center gap-1.5 pt-0.5">
+          <div data-page-actions className="flex shrink-0 items-center gap-2">
             {actions}
           </div>
         )}

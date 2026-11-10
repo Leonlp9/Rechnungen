@@ -97,7 +97,7 @@ export function AlleFahrtenMap({ fahrten, className }: Props) {
           <div style="font-size:12px;min-width:160px">
             <b>${new Date(fahrt.datum).toLocaleDateString('de-DE')}</b><br/>
             ${fahrt.abfahrt} → ${fahrt.ziel}<br/>
-            <span style="color:${isDienst ? '#16a34a' : '#6b7280'}">${isDienst ? '💼 Dienst' : '🏠 Privat'}</span>
+            <span style="color:${isDienst ? '#16a34a' : '#6b7280'}">${isDienst ? 'Dienst' : 'Privat'}</span>
             &nbsp;· ${fahrt.km.toFixed(1)} km<br/>
             <i>${fahrt.zweck}</i>
           </div>`;

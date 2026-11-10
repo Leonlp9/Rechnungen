@@ -54,6 +54,9 @@ pub fn create_backup(
     let db_path = app_data.join("rechnungen.db");
     let invoices_dir = app_data.join("invoices");
     let pdfs_dir = app_data.join("pdfs");
+    // E-Rechnungen (XML) und Entwürfe gehören zu den Daten und fehlten bisher.
+    let xrechnung_dir = app_data.join("xrechnung");
+    let entwuerfe_dir = app_data.join("entwuerfe");
 
     emit_progress(&app, "Analysiere Dateien…", 0, 1, 0, 0);
 
@@ -66,7 +69,12 @@ pub fn create_backup(
         all_files.push((db_path.clone(), "rechnungen.db".to_string()));
     }
 
-    for (dir, prefix) in [(&invoices_dir, "invoices"), (&pdfs_dir, "pdfs")] {
+    for (dir, prefix) in [
+        (&invoices_dir, "invoices"),
+        (&pdfs_dir, "pdfs"),
+        (&xrechnung_dir, "xrechnung"),
+        (&entwuerfe_dir, "entwuerfe"),
+    ] {
         if dir.exists() {
             if let Ok(entries) = std::fs::read_dir(dir) {
                 for entry in entries.flatten() {
@@ -189,11 +197,26 @@ pub fn restore_backup(app: tauri::AppHandle, src_path: String) -> Result<String,
     let mut archive2 = zip::ZipArchive::new(&mut file)
         .map_err(|e| format!("Ungültige Backup-Datei: {e}"))?;
 
+    // Reste des Schreibprotokolls der bisherigen Datenbank entfernen. Blieben
+    // sie liegen, würde SQLite sie auf die eingespielte Datei anwenden.
+    let _ = std::fs::remove_file(app_data.join("rechnungen.db-wal"));
+    let _ = std::fs::remove_file(app_data.join("rechnungen.db-shm"));
+
     for i in 0..archive2.len() {
         let mut zip_file = archive2.by_index(i).map_err(|e| e.to_string())?;
         let name = zip_file.name().to_string();
 
         if name == "localStorage.json" || name == "meta.json" {
+            continue;
+        }
+
+        // Nur Pfade innerhalb des App-Ordners zulassen. Ein präpariertes
+        // Archiv könnte sonst mit „../" an beliebige Stellen schreiben.
+        if name.contains("..")
+            || name.starts_with('/')
+            || name.starts_with('\\')
+            || name.contains(':')
+        {
             continue;
         }
 

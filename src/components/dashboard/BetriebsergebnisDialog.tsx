@@ -124,7 +124,7 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-violet-500" />
+            <Calculator className="h-5 w-5 text-primary" />
             {variant === 'cash' ? 'Cash-Gewinn' : 'Steuerlicher Gewinn (EÜR)'} – {selectedYear}
           </DialogTitle>
         </DialogHeader>
@@ -158,28 +158,28 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
                 {
                   label: 'Cash-Gewinn',
                   value: data.betriebsergebnisCashflow,
-                  color: 'text-violet-600 dark:text-violet-400',
+                  color: 'text-primary',
                   formula: 'Einnahmen − Betriebsausgaben (voller Kaufpreis)',
                   detail: 'Ohne Privat & Sonderausgaben, mit vollem Investitionsabzug',
                 },
                 {
                   label: 'Steuerlicher Gewinn',
                   value: data.betriebsergebnisNachAfa,
-                  color: 'text-amber-600 dark:text-amber-400',
+                  color: 'text-warning',
                   formula: 'Netto-Einnahmen − Netto-BA − zeitanteilige AfA',
                   detail: 'Basis für Einkommensteuer (EÜR)',
                 },
               ].map(({ label, value, color, formula, detail }) => (
                 <div key={label} className="px-3 py-3">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">{label}</div>
+                  <div className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">{label}</div>
                   <div className={`text-base font-bold ${color}`}>{fmt(value)}</div>
-                  <div className="text-[10px] text-muted-foreground mt-1.5 leading-relaxed">{formula}</div>
-                  <div className="text-[10px] italic text-muted-foreground/70 mt-0.5">{detail}</div>
+                  <div className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed">{formula}</div>
+                  <div className="text-[11px] italic text-muted-foreground/70 mt-0.5">{detail}</div>
                 </div>
               ))}
             </div>
             {data.privatAusgaben > 0 && (
-              <div className="px-4 py-2 bg-muted/30 border-t text-[10px] text-muted-foreground">
+              <div className="px-4 py-2 bg-muted/30 border-t text-[11px] text-muted-foreground">
                 <strong>Warum ist Saldo kleiner als Cash-Gewinn?</strong>&nbsp;
                 Weil {fmt(data.privatAusgaben)} an Privat-/Sonderausgaben den Saldo senken, aber <em>nicht</em> den betrieblichen Gewinn mindern.
               </div>
@@ -187,8 +187,8 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
           </div>
 
           {/* Erklärung */}
-          <div className="rounded-lg border border-blue-300/30 bg-blue-500/5 p-4 space-y-2">
-            <p className="font-semibold text-blue-700 dark:text-blue-400">
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-2">
+            <p className="font-semibold text-primary">
               {variant === 'cash' ? 'Was ist der Cash-Gewinn?' : 'Was ist der steuerliche Gewinn?'}
             </p>
             {variant === 'cash' ? (
@@ -213,9 +213,9 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
           {/* ── Einnahmen ─── */}
           <div className="rounded-lg border p-4 space-y-2">
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              <span className="font-semibold text-green-700 dark:text-green-400">Einnahmen</span>
-              <span className="ml-auto font-bold text-green-700 dark:text-green-400">{fmt(data.einnahmenGesamt)}</span>
+              <TrendingUp className="h-4 w-4 text-positive" />
+              <span className="font-semibold text-positive">Einnahmen</span>
+              <span className="ml-auto font-bold text-positive">{fmt(data.einnahmenGesamt)}</span>
             </div>
             <div className="divide-y">
               {Array.from(data.einnahmenByCategory.entries())
@@ -232,9 +232,9 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
           {/* ── Betriebsausgaben ─── */}
           <div className="rounded-lg border p-4 space-y-2">
             <div className="flex items-center gap-2">
-              <TrendingDown className="h-4 w-4 text-red-600" />
-              <span className="font-semibold text-red-700 dark:text-red-400">Betriebsausgaben</span>
-              <span className="ml-auto font-bold text-red-700 dark:text-red-400">− {fmt(data.betriebsausgabenGesamt)}</span>
+              <TrendingDown className="h-4 w-4 text-destructive" />
+              <span className="font-semibold text-destructive">Betriebsausgaben</span>
+              <span className="ml-auto font-bold text-destructive">− {fmt(data.betriebsausgabenGesamt)}</span>
             </div>
             <div className="divide-y">
               {Array.from(data.ausgabenByCategory.entries())
@@ -250,10 +250,10 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
 
           {/* ── Ergebnis (Cashflow-Basis) – nur bei Cash-Variante ─── */}
           {variant === 'cash' && (
-            <div className="rounded-lg border border-violet-300/40 bg-violet-500/5 p-4 space-y-3">
+            <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Cash-Gewinn</span>
-                <span className="text-lg font-bold text-violet-700 dark:text-violet-400">{fmt(data.betriebsergebnisCashflow)}</span>
+                <span className="text-lg font-bold text-primary">{fmt(data.betriebsergebnisCashflow)}</span>
               </div>
               <div className="text-[11px] text-muted-foreground space-y-1">
                 <div className="flex justify-between">
@@ -274,10 +274,10 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
 
           {/* ── Steuerlicher Gewinn (AfA-korrigiert) – nur bei AfA-Variante ─── */}
           {variant === 'afa' && (
-            <div className="rounded-lg border border-amber-300/40 bg-amber-500/5 p-4 space-y-3">
+            <div className="rounded-lg border border-warning/40 bg-warning/5 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Steuerlicher Gewinn (EÜR)</span>
-                <span className="text-lg font-bold text-amber-700 dark:text-amber-400">{fmt(data.betriebsergebnisNachAfa)}</span>
+                <span className="text-lg font-bold text-warning">{fmt(data.betriebsergebnisNachAfa)}</span>
               </div>
               <div className="text-[11px] space-y-1.5">
                 <div className="flex justify-between">
@@ -288,28 +288,28 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
                   <span className="text-muted-foreground">− Betriebsausgaben Netto (ohne Anlagevermögen &gt; 800 €)</span>
                   <span className="font-medium">− {fmt(data.ausgabenOhneAnlageNetto)}</span>
                 </div>
-                <div className="flex justify-between text-violet-600 dark:text-violet-400">
+                <div className="flex justify-between text-primary">
                   <span>− Zeitanteilige AfA Anlagevermögen ({selectedYear})</span>
                   <span>− {fmt(data.afaOnlyAbschreibung)}</span>
                 </div>
                 {fahrtAbsetzbar > 0 && (
-                  <div className="flex justify-between text-blue-600 dark:text-blue-400">
+                  <div className="flex justify-between text-primary">
                     <span>− km-Pauschale Fahrtenbuch ({fahrtKmDienst.toFixed(0)} km)</span>
                     <span>− {fmt(fahrtAbsetzbar)}</span>
                   </div>
                 )}
                 {data.afaVollkaufpreis > 0 && (
-                  <div className="flex justify-between text-[10px] text-muted-foreground pl-4">
+                  <div className="flex justify-between text-[11px] text-muted-foreground pl-4">
                     <span>davon AfA-Anlagen (Kaufpreis: {fmt(data.afaVollkaufpreis)}, nur zeitanteilig absetzbar)</span>
                   </div>
                 )}
                 <div className="border-t pt-1 flex justify-between font-bold">
                   <span>= Steuerlicher Gewinn</span>
-                  <span className="text-amber-700 dark:text-amber-400">{fmt(data.betriebsergebnisNachAfa)}</span>
+                  <span className="text-warning">{fmt(data.betriebsergebnisNachAfa)}</span>
                 </div>
               </div>
               {data.betriebsergebnisNachAfa !== data.betriebsergebnisCashflow && (
-                <div className="rounded bg-muted/50 p-2 text-[10px] text-muted-foreground">
+                <div className="rounded bg-muted/50 p-2 text-[11px] text-muted-foreground">
                   <strong>Vergleich zum Cash-Gewinn:</strong> Der Cash-Gewinn beträgt {fmt(data.betriebsergebnisCashflow)}.
                   Die Differenz entsteht durch netto-Basis (EÜR) sowie AfA-Korrektur (voller Kaufpreis vs. zeitanteilige Abschreibung).
                 </div>
@@ -333,7 +333,7 @@ export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
                   <span>{fmt(data.privatAusgaben)}</span>
                 </div>
               )}
-              <p className="text-[10px] text-muted-foreground italic">
+              <p className="text-[11px] text-muted-foreground italic">
                 Diese Beträge fließen erst in die Einkommensteuererklärung ein, nicht ins Betriebsergebnis.
               </p>
             </div>

@@ -1,129 +1,26 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-/*---break---*/
+
 @custom-variant dark (&:is(.dark *));
-/*.logo.vite:hover {*/
-/*  filter: drop-shadow(0 0 2em #747bff);*/
-/*}*/
 
-/*.logo.react:hover {*/
-/*  filter: drop-shadow(0 0 2em #61dafb);*/
-/*}*/
-/*:root {*/
-/*  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;*/
-/*  font-size: 16px;*/
-/*  line-height: 24px;*/
-/*  font-weight: 400;*/
+/* ══════════════════════════════════════════
+   Grundgerüst
+   ══════════════════════════════════════════
+   Schrift: die Systemschrift des Geräts. Unter Windows 11 ist das Segoe UI
+   Variable, auf dem Mac und iPhone San Francisco, unter Android Roboto bzw.
+   die Herstellerschrift. Damit fühlt sich die App auf jedem Gerät an wie die
+   Programme daneben – und es muss keine Schriftdatei mitgeliefert werden.
 
-/*  color: #0f0f0f;*/
-/*  background-color: #f6f6f6;*/
+   Farben: kühle Grautöne, eine einzige Akzentfarbe. Grün und Rot sind für
+   Bedeutung reserviert (Einnahme, Fehler) und tauchen nicht als Dekor auf. */
 
-/*  font-synthesis: none;*/
-/*  text-rendering: optimizeLegibility;*/
-/*  -webkit-font-smoothing: antialiased;*/
-/*  -moz-osx-font-smoothing: grayscale;*/
-/*  -webkit-text-size-adjust: 100%;*/
-/*}*/
-
-/*.container {*/
-/*  margin: 0;*/
-/*  padding-top: 10vh;*/
-/*  display: flex;*/
-/*  flex-direction: column;*/
-/*  justify-content: center;*/
-/*  text-align: center;*/
-/*}*/
-
-/*.logo {*/
-/*  height: 6em;*/
-/*  padding: 1.5em;*/
-/*  will-change: filter;*/
-/*  transition: 0.75s;*/
-/*}*/
-
-/*.logo.tauri:hover {*/
-/*  filter: drop-shadow(0 0 2em #24c8db);*/
-/*}*/
-
-/*.row {*/
-/*  display: flex;*/
-/*  justify-content: center;*/
-/*}*/
-
-/*a {*/
-/*  font-weight: 500;*/
-/*  color: #646cff;*/
-/*  text-decoration: inherit;*/
-/*}*/
-
-/*a:hover {*/
-/*  color: #535bf2;*/
-/*}*/
-
-/*h1 {*/
-/*  text-align: center;*/
-/*}*/
-
-/*input,*/
-/*button {*/
-/*  border-radius: 8px;*/
-/*  border: 1px solid transparent;*/
-/*  padding: 0.6em 1.2em;*/
-/*  font-size: 1em;*/
-/*  font-weight: 500;*/
-/*  font-family: inherit;*/
-/*  color: #0f0f0f;*/
-/*  background-color: #ffffff;*/
-/*  transition: border-color 0.25s;*/
-/*  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);*/
-/*}*/
-
-/*button {*/
-/*  cursor: pointer;*/
-/*}*/
-
-/*button:hover {*/
-/*  border-color: #396cd8;*/
-/*}*/
-/*button:active {*/
-/*  border-color: #396cd8;*/
-/*  background-color: #e8e8e8;*/
-/*}*/
-
-/*input,*/
-/*button {*/
-/*  outline: none;*/
-/*}*/
-
-/*#greet-input {*/
-/*  margin-right: 5px;*/
-/*}*/
-
-/*@media (prefers-color-scheme: dark) {*/
-/*  :root {*/
-/*    color: #f6f6f6;*/
-/*    background-color: #2f2f2f;*/
-/*  }*/
-
-/*  a:hover {*/
-/*    color: #24c8db;*/
-/*  }*/
-
-/*  input,*/
-/*  button {*/
-/*    color: #ffffff;*/
-/*    background-color: #0f0f0f98;*/
-/*  }*/
-/*  button:active {*/
-/*    background-color: #0f0f0f69;*/
-/*  }*/
-/*}*/
-/*---break---*/
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+      "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-heading: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+      "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "Cascadia Mono", "SF Mono", ui-monospace, "Roboto Mono", Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -141,6 +38,8 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
+    --color-positive: var(--positive);
+    --color-warning: var(--warning);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -163,89 +62,120 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
-/*---break---*/
+
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    /* Akzent – in den Einstellungen wählbar (siehe lib/akzent.ts). */
+    --brand: #2F5FE0;
+    --brand-foreground: #FFFFFF;
+
+    --background: #FFFFFF;
+    --foreground: #171A1F;
+    --card: #FFFFFF;
+    --card-foreground: #171A1F;
+    --popover: #FFFFFF;
+    --popover-foreground: #171A1F;
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: #EEF0F3;
+    --secondary-foreground: #171A1F;
+    --muted: #F3F4F6;
+    --muted-foreground: #5F6672;
+    --accent: #EEF0F3;
+    --accent-foreground: #171A1F;
+    --destructive: #D0342C;
+    --positive: #0B7A45;
+    --warning: #9A5B00;
+    --border: #E3E5E9;
+    --input: #CDD1D8;
+    --ring: color-mix(in oklab, var(--brand) 55%, transparent);
+    --chart-1: var(--brand);
+    --chart-2: #0B7A45;
+    --chart-3: #C77700;
+    --chart-4: #7A5AE0;
+    --chart-5: #8A909B;
+    --radius: 0.5rem;
+    --sidebar: #F5F6F8;
+    --sidebar-foreground: #171A1F;
+    --sidebar-primary: var(--brand);
+    --sidebar-primary-foreground: var(--brand-foreground);
+    --sidebar-accent: #E7E9ED;
+    --sidebar-accent-foreground: #171A1F;
+    --sidebar-border: #E3E5E9;
+    --sidebar-ring: var(--ring);
+
+    /* Bewegung: kurz und ohne Nachfedern. */
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
 }
-/*---break---*/
+
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --brand: #3F6BEE;
+    --brand-foreground: #FFFFFF;
+
+    --background: #111316;
+    --foreground: #ECEEF1;
+    --card: #17191D;
+    --card-foreground: #ECEEF1;
+    --popover: #1B1E23;
+    --popover-foreground: #ECEEF1;
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: #22262C;
+    --secondary-foreground: #ECEEF1;
+    --muted: #1C1F24;
+    --muted-foreground: #9AA1AC;
+    --accent: #22262C;
+    --accent-foreground: #ECEEF1;
+    --destructive: #F0635A;
+    --positive: #4CC38A;
+    --warning: #E0A23B;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 16%);
+    --ring: color-mix(in oklab, var(--brand) 70%, transparent);
+    --chart-1: #6C8FF5;
+    --chart-2: #4CC38A;
+    --chart-3: #E0A23B;
+    --chart-4: #A48BF0;
+    --chart-5: #7C838E;
+    --sidebar: #0C0E11;
+    --sidebar-foreground: #ECEEF1;
+    --sidebar-primary: var(--brand);
+    --sidebar-primary-foreground: var(--brand-foreground);
+    --sidebar-accent: #1E2227;
+    --sidebar-accent-foreground: #ECEEF1;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: var(--ring);
 }
-/*---break---*/
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     }
   body {
     @apply bg-background text-foreground;
     user-select: none;
     }
-  html {
-    @apply font-sans;
-    }
   input, textarea, [contenteditable] {
     user-select: text;
+    }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.011em;
+    }
+  /* Zahlen stehen in Tabellen und Summen untereinander – dafür müssen alle
+     Ziffern gleich breit sein, sonst springen die Kommas. */
+  table, [data-numeric], .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 28%, transparent);
     }
   /* Der Schreibzeiger braucht Platz an den Rändern. Felder schneiden ab,
      was über ihren Inhaltsbereich hinausragt – steht der Zeiger ganz links
@@ -259,37 +189,81 @@
     }
 }
 
-/* ── Custom Scrollbars ── */
+/* ── Tastaturfokus ──
+   Jedes bedienbare Element zeigt denselben Ring, sobald man es mit der
+   Tastatur erreicht. Mit der Maus erscheint er nicht. */
+:where(a, button, [role="button"], [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* In der Seitenleiste liegt der Ring innen – außen stieße er an die Kante
+   der Leiste und sähe aus wie ein Rahmen um den aktiven Eintrag. */
+aside :where(a, button):focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── Dunkles Klevr-Design: Felder heben sich von der Fläche ab ──
+   Eingabefelder bekommen eine eigene, etwas hellere Füllung und eine klare
+   Kante. Vorher waren sie auf dunklem Grund kaum von ihrer Umgebung zu
+   unterscheiden. */
+html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], [data-slot="select-trigger"], textarea) {
+  background-color: #191C21;
+  border-color: rgb(255 255 255 / 14%);
+}
+html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], textarea)::placeholder {
+  color: #7C838E;
+}
+
+/* ── Rechnung schreiben: Positionen ──
+   Breit: eine Zeile je Position. Schmal (Eingabespalte unter 600 px): die
+   Beschreibung bekommt eine eigene Zeile, die Zahlen stehen darunter. */
+.pos-raster {
+  display: grid;
+  align-items: center;
+  gap: 0.5rem;
+  grid-template-columns: 18px minmax(0, 1fr) 72px 112px 104px 28px;
+}
+.pos-raster.pos-raster-erweitert {
+  gap: 0.375rem;
+  grid-template-columns: 18px minmax(0, 1fr) 60px 64px 100px 56px 96px 28px;
+}
+@container (max-width: 599px) {
+  .pos-raster {
+    row-gap: 0.375rem;
+    grid-template-columns: 18px minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr) 28px;
+  }
+  .pos-raster.pos-raster-erweitert {
+    grid-template-columns: 18px minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 1.2fr) 28px;
+  }
+  .pos-raster > .pos-text { grid-row: 1; grid-column: 2 / -2; }
+  .pos-raster > .pos-weg { grid-row: 1; grid-column: -2 / -1; }
+  .pos-raster > .pos-menge { grid-column-start: 2; }
+  .pos-kopf > .pos-kopf-text { display: none; }
+}
+
+/* ── Bildlaufleisten: schmal, ohne Spur ── */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
-
-::-webkit-scrollbar-track {
-  background: var(--muted);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 9999px;
-  border: 2px solid var(--muted);
-  opacity: 0.6;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--foreground);
-  opacity: 0.8;
-}
-
+::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
-  background: var(--muted);
+  background: transparent;
 }
-
-/* Firefox */
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--foreground) 34%, transparent);
+  background-clip: content-box;
+}
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--muted-foreground) var(--muted);
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
 }
 
 /* ══════════════════════════════════════════
@@ -979,7 +953,7 @@
 }
 .apple26 [data-segmented] > button {
   border-radius: 7px;
-  font-weight: 590;
+  font-weight: 600;
   letter-spacing: -0.006em;
   color: var(--foreground);
 }
@@ -1023,7 +997,7 @@
 /* ── Kapsel-Buttons mit iOS-Trefferfläche ── */
 .apple26 [data-slot="button"] {
   border-radius: 9999px;
-  font-weight: 590;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -1068,7 +1042,7 @@
 }
 .apple26 [role="tab"] {
   border-radius: 0.5rem;
-  font-weight: 590;
+  font-weight: 600;
 }
 .apple26 [role="tab"][data-state="active"] {
   background: var(--card);
@@ -1139,13 +1113,13 @@
 /* ── Seitenleiste: Auswahl als gefüllte Kapsel ── */
 .apple26 aside nav a {
   border-radius: 0.625rem;
-  font-weight: 510;
+  font-weight: 500;
 }
 
 /* ── Badges ── */
 .apple26 [data-slot="badge"] {
   border-radius: 9999px;
-  font-weight: 590;
+  font-weight: 600;
 }
 
 /* ── Apple UI Kit 26: Formensprache ──
@@ -1170,7 +1144,7 @@
 }
 .apple26 [data-slot="card-title"] {
   font-size: 1.0625rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.012em;
 }
 .apple26 [data-slot="card-description"] {
@@ -1194,11 +1168,24 @@
 /* ── Große Titel wie in iOS ──
    Seitenüberschriften sind Large Titles (34 pt, fett, eng gesetzt).
    Der Titel in der Navigationsleiste bleibt dagegen klein und mittig. */
+/* Die 34 pt gehören aufs Telefon. Am Rechner steht der Titel neben einer
+   Seitenleiste und über breiten Tabellen – dort wirkt er in dieser Größe wie
+   ein Plakat und bricht in schmalen Spalten um. macOS setzt Fenstertitel
+   deutlich kleiner; daran hält sich die Desktop-Fassung. */
 .apple26 main h1 {
-  font-size: 2.125rem;
-  line-height: 1.18;
+  font-size: 1.375rem;
+  line-height: 1.3;
   font-weight: 700;
-  letter-spacing: -0.024em;
+  letter-spacing: -0.018em;
+}
+@media (max-width: 767px) {
+  .apple26 main h1 {
+    font-size: 2.125rem;
+    line-height: 1.18;
+    letter-spacing: -0.024em;
+  }
+}
+.apple26 main h1 {
   /* In dieser Größe passt manches lange Wort in keine Handy-Zeile mehr –
      dann lieber umbrechen als rechts aus dem Bild laufen. */
   overflow-wrap: break-word;
@@ -1218,7 +1205,7 @@
 /* ── Buttons: gefüllte Kapsel, getönte Kapsel, blauer Klartext ── */
 .apple26 [data-slot="button"] {
   border-radius: 9999px;
-  font-weight: 590;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .apple26 [data-slot="button"][data-variant="default"] {
@@ -1253,7 +1240,7 @@
   padding-bottom: 0.8125rem;
 }
 .apple26 thead th {
-  font-weight: 590;
+  font-weight: 600;
   font-size: 0.8125rem;
   color: var(--muted-foreground);
 }
@@ -2816,6 +2803,50 @@
     max-width: calc(100vw - 1.5rem);
   }
 
+  /* ── Klevr-Design auf dem Handy ──
+     Gilt nur, solange kein anderes Design gewählt ist – Apple, One UI und
+     Windows bringen ihre eigenen Maße mit.
+
+     Hintergrund: leicht getönt, damit Listen und Karten als Flächen darauf
+     stehen – so bauen beide Handy-Systeme ihre Einstellungen und Listen.
+
+     Tippflächen: 44 px für alles, was man mit dem Daumen treffen soll. Das ist
+     das Maß aus Apples Richtlinien; Android nennt 48 dp, WCAG 2.2 mindestens
+     24 px. Die kleinen Fassungen (xs, sm) bleiben für Stellen, an denen der
+     Platz fehlt, wachsen aber mit. Schrift in Feldern 16 px, darunter zoomen
+     manche Systeme beim Antippen ungefragt hinein. */
+  html:not(.apple26):not(.oneui):not(.windows11) {
+    --background: #F3F4F6;
+    --muted: #E9EBEF;
+    --app-main-px: 1rem;
+  }
+  html.dark:not(.apple26):not(.oneui):not(.windows11) {
+    --background: #0C0E11;
+    --muted: #1E2227;
+  }
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="button"]:not([data-size="xs"]):not([data-size="sm"]):not([data-size^="icon"]),
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="input"],
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="select-trigger"]:not([class*="border-0"]) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="button"][data-size="sm"] {
+    min-height: 2.25rem;
+    font-size: 0.9375rem;
+  }
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="button"][data-size="icon"],
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="button"][data-size="icon-lg"] {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  html:not(.apple26):not(.oneui):not(.windows11) [data-slot="card"] {
+    box-shadow: none;
+    border-radius: 0.875rem;
+  }
+  html:not(.apple26):not(.oneui):not(.windows11) [data-list-group] {
+    box-shadow: none;
+  }
+
   /* ── Aktiver Tab in der unteren Leiste ──
      Bisher unterschied ihn nur die Textfarbe; auf einem Handy, das man mit
      einem Blick liest, war das zu wenig. Die Icon-Fläche bekommt daher eine
@@ -2857,49 +2888,27 @@
 }
 
 /* ══════════════════════════════════════════
-   UI Animations (toggled via .animations-enabled on <html>)
-   ══════════════════════════════════════════ */
+   Bewegung (über .animations-enabled auf <html> abschaltbar)
+   ══════════════════════════════════════════
+   Regel: Bewegung antwortet auf eine Handlung – etwas öffnet sich, wechselt
+   den Zustand, wird bestätigt. Nichts hebt sich, wackelt oder rutscht, nur
+   weil die Maus darüberfährt. Die Themes setzen über die Variablen ihre
+   eigenen Kurven und Zeiten. */
 
-/* ══════════════════════════════════════════
-   UI Animations – CSS-Variablen-System
-   Jedes Theme kann die Variablen überschreiben
-   ══════════════════════════════════════════ */
-
-/* ── Basis-Variablen (Default Theme) ── */
 .animations-enabled {
-  /* Timing */
   --anim-duration-fast:   0.12s;
   --anim-duration-base:   0.20s;
   --anim-duration-slow:   0.30s;
-  /* Easing – kein Überschwingen im Default */
-  --anim-ease-spring:     cubic-bezier(0.25, 0.1, 0.25, 1);
-  --anim-ease-out:        cubic-bezier(0.22, 1, 0.36, 1);
-  --anim-ease-page:       cubic-bezier(0.22, 1, 0.36, 1);
-  /* Card-Lift */
-  --anim-card-y:          -2px;
-  --anim-card-scale:      1.004;
-  --anim-card-shadow:
-    0 6px 20px -4px oklch(0 0 0 / 12%),
-    0 2px 6px  -2px oklch(0 0 0 / 8%),
-    0 0 0 1px oklch(0 0 0 / 10%);
-  /* Button */
-  --anim-btn-y:           -1px;
-  --anim-btn-scale:       1.02;
-  --anim-btn-shadow:      0 3px 10px -2px oklch(0 0 0 / 15%);
-  /* Nav-Icon-Rotation */
-  --anim-nav-icon-rotate: 0deg;
-  --anim-nav-icon-scale:  1.12;
-  /* Fade-Up */
-  --anim-fadeup-y:        8px;
-  --anim-fadeup-dur:      0.24s;
+  --anim-ease-spring:     cubic-bezier(0.2, 0, 0, 1);
+  --anim-ease-out:        cubic-bezier(0.2, 0, 0, 1);
+  --anim-ease-page:       cubic-bezier(0.2, 0, 0, 1);
+  --anim-fadeup-y:        0px;
+  --anim-fadeup-dur:      0.14s;
 }
 
-/* ── Apple UI Kit 26 – iOS-Federn ──
-   Apples Bewegungen sind Federn, keine reinen Kurven. Die Werte bilden die
-   iOS-Kennwerte nach: Präsentationen laufen auf cubic-bezier(0.32, 0.72, 0, 1)
-   (die Kurve, mit der iOS Sheets einblendet), interaktive Elemente federn mit
-   leichtem Überschwingen nach (response ~0.3 s, dampingFraction ~0.6).
-   Getippte Elemente schrumpfen kurz – so fühlt sich iOS an. */
+/* ── Apple – iOS-Kurven ──
+   Präsentationen laufen auf cubic-bezier(0.32, 0.72, 0, 1), der Kurve, mit
+   der iOS Sheets einblendet. Getippte Elemente geben kurz nach. */
 .animations-enabled.apple26 {
   --anim-duration-fast:   0.15s;
   --anim-duration-base:   0.30s;
@@ -2907,67 +2916,39 @@
   --anim-ease-spring:     cubic-bezier(0.32, 1.28, 0.5, 1);
   --anim-ease-out:        cubic-bezier(0.32, 0.72, 0, 1);
   --anim-ease-page:       cubic-bezier(0.32, 0.72, 0, 1);
-  --anim-card-y:          -1px;
-  --anim-card-scale:      1.006;
-  --anim-card-shadow:
-    0 12px 32px -8px rgba(0, 0, 0, 0.18),
-    0 2px 8px -2px rgba(0, 0, 0, 0.10);
-  --anim-btn-y:           0px;
-  --anim-btn-scale:       1.03;
-  --anim-btn-shadow:      0 4px 14px -3px rgba(0, 122, 255, 0.35);
-  --anim-nav-icon-rotate: 0deg;
-  --anim-nav-icon-scale:  1.08;
-  --anim-fadeup-y:        10px;
-  --anim-fadeup-dur:      0.34s;
+  --anim-fadeup-y:        6px;
+  --anim-fadeup-dur:      0.28s;
 }
 
-/* iOS drückt Elemente beim Antippen zusammen statt sie zu verschieben. */
 .animations-enabled.apple26 [data-slot="button"]:not(:disabled):active,
 .animations-enabled.apple26 [data-mobile-nav] a:active,
 .animations-enabled.apple26 [data-mobile-nav] button:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
   transition-duration: 0.08s;
 }
 
-/* Die schwebende Leiste federt beim Wechsel mit. */
 .animations-enabled.apple26 [data-mobile-nav] span.rounded-full {
   transition: background-color var(--anim-duration-base) var(--anim-ease-out),
               transform var(--anim-duration-base) var(--anim-ease-spring);
 }
 
-/* Seitenwechsel gleiten wie in iOS herein statt zu blitzen. */
-.animations-enabled.apple26 main > * {
-  animation: rm-fade-up var(--anim-fadeup-dur) var(--anim-ease-page) both;
-}
-
-/* ── Windows 11 – flüssig & präzise (Fluent Motion) ── */
+/* ── Windows 11 – Fluent Motion ── */
 .animations-enabled.windows11 {
-  --anim-ease-spring:     cubic-bezier(0.22, 1, 0.36, 1);
-  --anim-ease-out:        cubic-bezier(0.22, 1, 0.36, 1);
-  --anim-ease-page:       cubic-bezier(0.22, 1, 0.36, 1);
   --anim-duration-fast:   0.10s;
   --anim-duration-base:   0.18s;
   --anim-duration-slow:   0.28s;
-  --anim-card-y:          -2px;
-  --anim-card-scale:      1.003;
-  --anim-card-shadow:
-    0 4px 16px -4px oklch(0.50 0.19 257 / 18%),
-    0 1px 4px  -1px oklch(0 0 0 / 10%),
-    0 0 0 1px oklch(0.50 0.19 257 / 12%);
-  --anim-btn-y:           -1px;
-  --anim-btn-scale:       1.015;
-  --anim-btn-shadow:      0 2px 10px -2px oklch(0.50 0.19 257 / 30%);
-  --anim-nav-icon-rotate: 0deg;
-  --anim-nav-icon-scale:  1.10;
-  --anim-fadeup-y:        6px;
-  --anim-fadeup-dur:      0.18s;
+  --anim-fadeup-y:        4px;
+  --anim-fadeup-dur:      0.16s;
 }
 
-/* ─────────────────────────────────────────
-   Keyframes (nutzen die Variablen)
-   ───────────────────────────────────────── */
+/* ── One UI – weich auslaufend ── */
+.animations-enabled.oneui {
+  --anim-fadeup-y:        8px;
+  --anim-fadeup-dur:      0.26s;
+}
+
 @keyframes rm-fade-up {
-  from { opacity: 0; transform: translateY(var(--anim-fadeup-y, 8px)); }
+  from { opacity: 0; transform: translateY(var(--anim-fadeup-y, 0px)); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -2990,144 +2971,48 @@
 }
 
 @keyframes rm-scale-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.98); }
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* ─────────────────────────────────────────
-   Anwendung
-   ───────────────────────────────────────── */
-
-/* Page content fade-in */
-.animations-enabled main > *,
-.animations-enabled [data-slot="content"] > * {
+/* Seiteninhalt blendet beim Wechsel kurz ein – einmal, als Ganzes. */
+.animations-enabled main > * {
   animation: rm-fade-up var(--anim-fadeup-dur) var(--anim-ease-page) both;
 }
 
-/* Stagger für Grid-Kinder */
-.animations-enabled .grid > *:nth-child(1) { animation-delay: 0ms; }
-.animations-enabled .grid > *:nth-child(2) { animation-delay: 45ms; }
-.animations-enabled .grid > *:nth-child(3) { animation-delay: 90ms; }
-.animations-enabled .grid > *:nth-child(4) { animation-delay: 135ms; }
-.animations-enabled .grid > *:nth-child(5) { animation-delay: 180ms; }
-
-/* ── Cards ── */
-.animations-enabled [data-slot="card"] {
-  transition:
-    transform  var(--anim-duration-base) var(--anim-ease-spring),
-    box-shadow var(--anim-duration-base) ease;
-  will-change: transform;
-}
-.animations-enabled [data-slot="card"]:hover {
-  transform: translateY(var(--anim-card-y)) scale(var(--anim-card-scale));
-  box-shadow: var(--anim-card-shadow);
-}
-
-/* ── Buttons ── */
-.animations-enabled [data-slot="button"]:not(:disabled) {
-  transition:
-    transform          var(--anim-duration-fast) var(--anim-ease-spring),
-    box-shadow         var(--anim-duration-fast) ease,
-    background-color   var(--anim-duration-fast) ease,
-    border-color       var(--anim-duration-fast) ease;
-  will-change: transform;
-}
-.animations-enabled [data-slot="button"]:not(:disabled):hover {
-  transform: translateY(var(--anim-btn-y)) scale(var(--anim-btn-scale));
-  box-shadow: var(--anim-btn-shadow);
-}
-.animations-enabled [data-slot="button"]:not(:disabled):active {
-  transform: scale(0.96);
-  box-shadow: none;
-  transition-duration: 0.07s;
-}
-
-/* ── Tabellen-Zeilen ── */
-.animations-enabled tbody tr {
-  transition:
-    transform        var(--anim-duration-fast) var(--anim-ease-out),
-    background-color var(--anim-duration-fast) ease;
-}
-.animations-enabled tbody tr:hover {
-  transform: translateX(3px);
-}
-
-/* ── Sidebar-Nav ── */
+/* Zustandswechsel: nur Farbe und Kante, keine Verschiebung. */
+.animations-enabled [data-slot="button"],
+.animations-enabled [data-slot="select-trigger"],
+.animations-enabled [data-slot="badge"],
+.animations-enabled [role="tab"],
+.animations-enabled [role="menuitem"],
 .animations-enabled nav a,
-.animations-enabled nav button {
-  transition:
-    transform        var(--anim-duration-base) var(--anim-ease-spring),
-    background-color var(--anim-duration-base) ease,
-    color            var(--anim-duration-base) ease;
-}
-.animations-enabled nav a:hover,
-.animations-enabled nav button:hover {
-  transform: translateX(3px);
-}
-.animations-enabled nav a svg,
-.animations-enabled nav button svg {
-  transition: transform var(--anim-duration-base) var(--anim-ease-spring);
-}
-.animations-enabled nav a:hover svg,
-.animations-enabled nav button:hover svg {
-  transform: scale(var(--anim-nav-icon-scale)) rotate(var(--anim-nav-icon-rotate));
-}
-
-/* ── Tabs ── */
-.animations-enabled [role="tab"] {
-  transition:
-    transform        var(--anim-duration-fast) var(--anim-ease-spring),
-    background-color var(--anim-duration-fast) ease;
-}
-.animations-enabled [role="tab"]:hover:not([data-state="active"]) {
-  transform: translateY(-1px);
-}
-.animations-enabled [role="tabpanel"] {
-  animation: rm-scale-in var(--anim-duration-base) var(--anim-ease-out) both;
-}
-
-/* ── Badge ── */
-.animations-enabled [data-slot="badge"] {
-  transition: transform var(--anim-duration-fast) var(--anim-ease-spring);
-}
-.animations-enabled [data-slot="badge"]:hover {
-  transform: scale(1.07);
-}
-
-/* ── Select-Trigger ── */
-.animations-enabled [data-slot="select-trigger"] {
-  transition:
-    transform    var(--anim-duration-fast) var(--anim-ease-spring),
-    box-shadow   var(--anim-duration-fast) ease,
-    border-color var(--anim-duration-fast) ease;
-}
-.animations-enabled [data-slot="select-trigger"]:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px -2px oklch(0 0 0 / 12%);
-}
-
-/* ── Inputs ── */
+.animations-enabled nav button,
+.animations-enabled tbody tr,
 .animations-enabled input:not([type="checkbox"]):not([type="radio"]),
 .animations-enabled textarea {
-  transition: box-shadow var(--anim-duration-fast) ease,
-              border-color var(--anim-duration-fast) ease,
-              transform var(--anim-duration-fast) ease;
-}
-.animations-enabled input:not([type="checkbox"]):not([type="radio"]):focus,
-.animations-enabled textarea:focus {
-  transform: scale(1.005);
-}
-
-/* ── Dropdown-Items ── */
-.animations-enabled [role="menuitem"] {
   transition:
-    transform        var(--anim-duration-fast) var(--anim-ease-spring),
-    background-color var(--anim-duration-fast) ease;
-}
-.animations-enabled [role="menuitem"]:hover {
-  transform: translateX(4px);
+    background-color var(--anim-duration-fast) ease,
+    border-color     var(--anim-duration-fast) ease,
+    color            var(--anim-duration-fast) ease,
+    box-shadow       var(--anim-duration-fast) ease,
+    opacity          var(--anim-duration-fast) ease;
 }
 
+/* Wer im System „Bewegung reduzieren" eingestellt hat, bekommt keine. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    /* 0s, nicht „fast null": Schon eine winzige Dauer macht aus JEDER
+       Stiländerung jedes Elements einen Übergang. In der Rechnungsvorschau
+       blieben Schriftgrößen dadurch auf dem alten Maßstab hängen. */
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* Laufbalken der Sync-Anzeige auf dem Handy (siehe MobileSyncBar) */
 @keyframes rm-sync-slide {
@@ -3146,7 +3031,7 @@
    seiner eigenen, rahmenlosen Optik. */
 [data-slot="card"] {
   --tw-ring-shadow: 0 0 #0000;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 

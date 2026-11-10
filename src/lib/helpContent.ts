@@ -58,10 +58,10 @@ Kategorien sind nach Typ getrennt – jede Kategorie steht nur für den passende
 - ust_erstattung: USt-Erstattung vom Finanzamt
 - privateinlage: Privates Geld ins Unternehmen eingelegt (kein steuerpflichtiger Gewinn)
 - anlagenverkauf: Erlös aus Verkauf von Firmenvermögen (Laptop, Möbel usw.)
-- erstattungen: Erstattungen / Auslagen (durchlaufender Posten – mindert zuvor gebuchte Ausgaben)
+- erstattungen: Erstattungen / Auslagen – zählt als Betriebseinnahme und gleicht damit die Ausgabe aus, die vorher in ihrer eigenen Kategorie abgezogen wurde
 - sponsoring: Sponsoring / Werbeleistung – Zahlungen von Sponsoren für Werbeplatzierungen
 - affiliate: Affiliate / Vermittlungsprovision – Provisionen aus Affiliate-Links
-- donations_tips: Donations / Tips (Streaming) – freiwillige Zuschauerzahlungen, sind Betriebseinnahmen wenn Gegenleistung (z.B. Vorlesen)
+- donations_tips: Donations / Tips (Streaming) – freiwillige Zuschauerzahlungen; für die Einkommensteuer immer Betriebseinnahme. Ob eine Gegenleistung vorliegt (z.B. Vorlesen), entscheidet nur über die Umsatzsteuer
 - sachzuwendungen: Sachzuwendungen (Marktwert) – erhaltene Produkte, Marktwert als Einnahme ansetzen (außer Rückgabepflicht/Pauschalversteuerung § 37b/Streuartikel < 10 €)
 - sonstige_einnahmen: Alle anderen Einnahmen
 
@@ -77,7 +77,7 @@ Kategorien sind nach Typ getrennt – jede Kategorie steht nur für den passende
 - weiterbildung: Kurse, Seminare, Fachbücher
 - miete: Büromiete, Co-Working, Lagermiete, häusliches Arbeitszimmer
 - versicherungen_betrieb: Betriebliche Versicherungen. Auch die Beiträge zur Berufsgenossenschaft (gesetzliche Unfallversicherung) gehören hierher. Eine Berufsunfähigkeitsversicherung dagegen nicht – sie ist sonstige Vorsorgeaufwendung und damit Sonderausgabe.
-- fahrzeugkosten: KFZ-Kosten, Benzin, Leasing
+- fahrzeugkosten: KFZ-Kosten, Benzin, Leasing – nur wenn das Fahrzeug zum Betrieb gehört. Bei einem privaten Fahrzeug gilt die Kilometerpauschale aus dem Fahrtenbuch; Tanken und Werkstatt sind damit abgegolten und werden nicht zusätzlich abgezogen
 - kommunikation: Telefon, Internet, Mobilfunk (bei privater Mitbenutzung: Anteil abziehen)
 
 **Sonderausgaben (type=ausgabe, aber KEIN Betriebsaufwand):**
@@ -110,7 +110,7 @@ Der Unterschied zu den Sonderausgaben ist wichtig: Sonderausgaben wirken sich st
 - Über 800 € netto: Lineare AfA über Nutzungsdauer (z.B. PC = 3 Jahre, digitale WG = 1 Jahr).
 - Pro Jahr: Entweder GWG-Sofortabschreibung ODER Poolabschreibung – nicht beides.
 - Die Wertgrenzen (250 / 800 / 1.000 €) werden IMMER am Nettobetrag geprüft, auch beim Kleinunternehmer. Abgeschrieben wird beim Kleinunternehmer dagegen der Bruttobetrag, weil die Umsatzsteuer mangels Vorsteuerabzug zu den Anschaffungskosten gehört (§ 9b Abs. 1 EStG).
-- Monitore, Drucker und Tastaturen sind nicht selbständig nutzungsfähig (§ 6 Abs. 2 S. 2 EStG) und deshalb KEIN GWG, auch unter 800 €. Als Computerhardware dürfen sie aber über ein Jahr abgeschrieben werden (BMF vom 22.02.2022), was praktisch auf dasselbe hinausläuft.
+- Monitore und Drucker sind nicht selbständig nutzungsfähig (§ 6 Abs. 2 S. 2 EStG) und deshalb KEIN GWG, auch unter 800 €. Als Computerhardware dürfen sie aber über ein Jahr abgeschrieben werden (BMF vom 22.02.2022), was praktisch auf dasselbe hinausläuft.
 - Degressive AfA (§ 7 Abs. 2 EStG): 30 % vom Restbuchwert für bewegliche Wirtschaftsgüter, die zwischen dem 01.07.2025 und dem 31.12.2027 angeschafft werden. Die 30 % sind die Obergrenze; erlaubt ist höchstens das Dreifache des linearen Satzes (bei 13 Jahren Nutzungsdauer also nur 23,1 %). Im ersten Jahr monatsgenau gezwölftelt. Software ist ausgenommen. Der Wechsel zur linearen AfA ist erlaubt, sobald sie mehr bringt; der Rückweg nicht.
 
 ### GoBD-Audit-Trail

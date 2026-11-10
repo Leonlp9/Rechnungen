@@ -99,12 +99,14 @@ Gesamtbelege (alle Zeit): ${invoices.length}
 Verfügbare Jahre: ${years.join(', ')}
 
 ── ${currentYear} im Überblick ──
-  Einnahmen (brutto): ${fmtEur(einnahmenY)}
-  Ausgaben (brutto): ${fmtEur(ausgabenY)}
-  Gewinn/Verlust (brutto): ${fmtEur(einnahmenY - ausgabenY)}
+  Alle Einnahmebelege (brutto): ${fmtEur(einnahmenY)}
+  Alle Ausgabebelege (brutto, EINSCHLIESSLICH privater Belege und Krankenversicherung): ${fmtEur(ausgabenY)}
+  Saldo aller Belege: ${fmtEur(einnahmenY - ausgabenY)}
+  ACHTUNG: Dieser Saldo ist NICHT der steuerliche Gewinn. Der Gewinn (EÜR) lässt private Belege und
+  Sonderausgaben weg und verteilt Anschaffungen über die Abschreibung – er steht auf der Seite Steuer
+  ([Steuer](/steuerbericht)). Nenne den Saldo nie „Gewinn".
   Netto-Einnahmen: ${fmtEur(nettoEinnahmenY)}
   Netto-Ausgaben: ${fmtEur(nettoAusgabenY)}
-  Netto-Saldo: ${fmtEur(nettoEinnahmenY - nettoAusgabenY)}
   Belege ${currentYear}: ${thisYear.length}
 
 ── Aktueller Monat (${now.toLocaleString('de-DE', { month: 'long' })} ${now.getFullYear()}) ──

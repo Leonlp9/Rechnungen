@@ -1,4 +1,7 @@
-import ExcelJS from 'exceljs';
+// Nur der Typ – die Bibliothek selbst (rund 0,9 MB) wird erst geladen, wenn
+// tatsächlich eine Excel-Datei geschrieben wird. Vorher steckte sie im
+// Startpaket, weil der Export-Dialog immer eingehängt ist.
+import type ExcelJSType from 'exceljs';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile, readFile } from '@tauri-apps/plugin-fs';
 import type { Category, Invoice } from '@/types';
@@ -83,6 +86,7 @@ export async function exportToXlsx(invoices: Invoice[], year: number | string) {
   });
   if (!path) return;
 
+  const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Klevr';
   wb.created = new Date();
@@ -191,7 +195,7 @@ export async function exportToXlsx(invoices: Invoice[], year: number | string) {
   await writeFile(path, new Uint8Array(buffer as ArrayBuffer));
 }
 
-function styleHeaderRow(ws: ExcelJS.Worksheet) {
+function styleHeaderRow(ws: ExcelJSType.Worksheet) {
   const row = ws.getRow(1);
   row.font = { bold: true };
   row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
@@ -239,15 +243,18 @@ function ustSatzVon(inv: Invoice): number {
  * auch beim Kleinunternehmer, der gar keine ausweist, und auch bei steuerfreien
  * Umsätzen. Deshalb entscheidet jetzt der Beleg selbst, wohin er gehört.
  */
-function erloesKonto(inv: Invoice): string {
+function erloesKonto(inv: Invoice, regelung: Steuerregelung): string {
   // § 13b UStG: Die Steuer schuldet der Leistungsempfänger, beim Leistenden
-  // bleibt der Erlös ohne Umsatzsteuer stehen.
-  if (inv.category === 'reverse_charge') return '8195';
+  // bleibt der Erlös ohne Umsatzsteuer stehen. Im SKR03 ist das 8337.
+  // (Vorher stand hier 8195 – das ist das Konto für Kleinunternehmer-Erlöse.)
+  if (inv.category === 'reverse_charge') return '8337';
+  // Kleinunternehmer nach § 19 UStG haben ein eigenes Erlöskonto.
+  if (regelung === 'kleinunternehmer') return '8195';
   const satz = ustSatzVon(inv);
   if (satz >= 15) return '8400'; // Erlöse 19 % USt
   if (satz >= 5) return '8300';  // Erlöse 7 % USt
-  // Ohne ausgewiesene Steuer: Kleinunternehmer nach § 19 UStG oder ein nach
-  // § 4 UStG steuerfreier Umsatz. 8200 ist das Erlöskonto ohne Steuerautomatik.
+  // Ohne ausgewiesene Steuer: ein nach § 4 UStG steuerfreier Umsatz.
+  // 8200 ist das Erlöskonto ohne Steuerautomatik.
   return '8200';
 }
 
@@ -270,6 +277,8 @@ const SKR03_AUFWAND: Partial<Record<Category, string>> = {
   kommunikation: '4920',       // Telefon
   buerobedarf: '4930',
   weiterbildung: '4945',       // Fortbildungskosten
+  software_abos: '4964',       // Zeitlich befristete Überlassung von Rechten (Lizenzen)
+  fremdleistungen: '3100',     // Fremdleistungen
 };
 
 /**
@@ -281,9 +290,9 @@ const SKR03_AUFWAND: Partial<Record<Category, string>> = {
  * Sonderausgabe (§ 10 Abs. 1 Nr. 3 EStG) – vom Firmenkonto bezahlt ist sie eine
  * Privatentnahme und sonst nichts.
  */
-function belegKonto(inv: Invoice): string {
+function belegKonto(inv: Invoice, regelung: Steuerregelung): string {
   if (inv.type === 'einnahme') {
-    if (istBetriebseinnahme(inv.category)) return erloesKonto(inv);
+    if (istBetriebseinnahme(inv.category)) return erloesKonto(inv, regelung);
     // Die Erstattung des Finanzamts ist kein Erlös, sondern die Gegenbuchung
     // zur abgeführten Umsatzsteuer.
     if (inv.category === 'ust_erstattung') return '1780'; // Umsatzsteuer-Vorauszahlungen
@@ -378,17 +387,20 @@ export async function exportToSteuerberaterCsv(
       // Die Beträge der App stehen immer schon in Euro – deshalb ist der
       // Währungsschlüssel hier immer EUR, unabhängig von der Belegwährung.
       fmtEur(Math.abs(inv.brutto)),
-      inv.type === 'ausgabe' ? 'S' : 'H',
+      // Ein Storno trägt einen negativen Betrag. Im Stapel steht der Betrag
+      // immer ohne Vorzeichen – die Richtung dreht sich stattdessen um. Vorher
+      // wurde ein Storno wie ein zweiter Umsatz gebucht.
+      (inv.type === 'ausgabe') !== (inv.brutto < 0) ? 'S' : 'H',
       'EUR',
-      belegKonto(inv),
+      belegKonto(inv, regelung),
       GEGENKONTO,
       buSchluessel(inv, regelung),
       belegDatum,
       belegfeld1,
       `${inv.partner} – ${inv.description}`.slice(0, 60),
       fmtEur(ustSatzVon(inv)),
-      fmtEur(inv.netto),
-      fmtEur(inv.ust),
+      fmtEur(Math.abs(inv.netto)),
+      fmtEur(Math.abs(inv.ust)),
       CATEGORY_LABELS[inv.category] ?? inv.category,
       wirkungText(inv),
     ].map(csvFeld).join(';'));
@@ -396,7 +408,9 @@ export async function exportToSteuerberaterCsv(
     // Was der Zahlungsanbieter einbehält, ist eine eigene Betriebsausgabe: Auf
     // dem Konto kommt nur der Rest an, verdient und ausgegeben wurde aber
     // beides. Ohne diese Zeile fehlte der Betrag in der Buchführung.
-    if ((inv.fee ?? 0) > 0) {
+    // Nur bei Einnahmen: Auf einem Ausgabebeleg steckt die Gebühr schon im
+    // Bruttobetrag (so rechnet auch die EÜR) und stünde sonst doppelt da.
+    if (inv.type === 'einnahme' && istBetriebseinnahme(inv.category) && (inv.fee ?? 0) > 0) {
       rows.push([
         fmtEur(Math.abs(inv.fee)),
         'S',

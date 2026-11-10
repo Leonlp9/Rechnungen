@@ -24,6 +24,7 @@
 
 import { ensureGeminiConsent, getGeminiApiKey, hasGeminiConsent } from '@/lib/gemini';
 import { blatttext, type Befund, type PruefEingabe } from './pruefung';
+import { GEMINI_ADRESSE, geminiKopf } from '@/lib/gemini';
 
 /** Gibt es überhaupt einen Schlüssel? Fragt bewusst nicht nach Zustimmung. */
 export async function kiSchluesselDa(): Promise<boolean> {
@@ -113,10 +114,9 @@ ${positionen || '(keine)'}
 ═══ DAS HAT DAS PROGRAMM SCHON GEFUNDEN – NICHT WIEDERHOLEN ═══
 ${bereitsGemeldet}`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-  const antwort = await fetch(url, {
+  const antwort = await fetch(GEMINI_ADRESSE, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: geminiKopf(apiKey),
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {

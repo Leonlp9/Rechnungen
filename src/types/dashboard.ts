@@ -294,7 +294,7 @@ export const DEFAULT_MOBILE_LAYOUT: DashboardNode = {
   pages: [
     {
       id: 'mpage1',
-      label: '📊 Übersicht',
+      label: 'Übersicht',
       children: [
         {
           id: 'mb1',
@@ -312,7 +312,7 @@ export const DEFAULT_MOBILE_LAYOUT: DashboardNode = {
     },
     {
       id: 'mpage2',
-      label: '📅 Monat',
+      label: 'Monat',
       children: [
         {
           id: 'mb2',
@@ -328,7 +328,7 @@ export const DEFAULT_MOBILE_LAYOUT: DashboardNode = {
     },
     {
       id: 'mpage3',
-      label: '📈 Jahr',
+      label: 'Jahr',
       children: [
         {
           id: 'mb3',
@@ -353,7 +353,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 1: Übersicht ──────────────────────────────────────────────────
     {
       id: 'page1',
-      label: '📊 Übersicht',
+      label: 'Übersicht',
       children: [
         {
           id: 'b1',
@@ -379,7 +379,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 2: Monat ──────────────────────────────────────────────────────
     {
       id: 'page2',
-      label: '📅 Monat',
+      label: 'Monat',
       children: [
         {
           id: 'b2',
@@ -402,7 +402,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 3: Jahr ───────────────────────────────────────────────────────
     {
       id: 'page3',
-      label: '📈 Jahr',
+      label: 'Jahr',
       children: [
         {
           id: 'b3',
@@ -431,7 +431,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 4: Steuer & AfA ───────────────────────────────────────────────
     {
       id: 'page4',
-      label: '🧾 Steuer & AfA',
+      label: 'Steuer & AfA',
       children: [
         {
           id: 'b4',
@@ -460,7 +460,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 5: Cashflow & Prognose ────────────────────────────────────────
     {
       id: 'page5',
-      label: '💰 Cashflow',
+      label: 'Cashflow',
       children: [
         {
           id: 'b5',
@@ -490,7 +490,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 6: Analyse & Top-Listen ───────────────────────────────────────
     {
       id: 'page6',
-      label: '📋 Analyse',
+      label: 'Analyse',
       children: [
         {
           id: 'sb1',
@@ -538,7 +538,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 7: Gesamt (alle Jahre) ────────────────────────────────────────
     {
       id: 'page7',
-      label: '🌍 Gesamt',
+      label: 'Gesamt',
       children: [
         {
           id: 'b7',
@@ -565,7 +565,7 @@ export const DEFAULT_LAYOUT: DashboardNode = {
     // ── Seite 8: Fahrtenbuch ─────────────────────────────────────────────────
     {
       id: 'page8',
-      label: '🚗 Fahrtenbuch',
+      label: 'Fahrtenbuch',
       children: [
         {
           id: 'b8',

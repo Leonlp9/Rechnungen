@@ -44,7 +44,7 @@ export function SaveInvoiceDialog({ open, onClose, prefill }: Props) {
   const [date, setDate] = useState(prefill.date);
   const [description, setDescription] = useState(prefill.description);
   const [type, setType] = useState<InvoiceType>('einnahme');
-  const [category, setCategory] = useState<Category>('umsatz_pflichtig');
+  const [category, setCategory] = useState<Category>(() => getDefaultCategoryForType('einnahme'));
   const [brutto, setBrutto] = useState(prefill.brutto.toFixed(2));
   const [projectId, setProjectId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -115,7 +115,7 @@ export function SaveInvoiceDialog({ open, onClose, prefill }: Props) {
         </DialogHeader>
 
         {prefill.xrechnungPath && (
-          <div className="flex items-center gap-2 rounded-lg border border-green-500/30 bg-green-500/5 px-3 py-2 text-xs text-green-700 dark:text-green-400">
+          <div className="flex items-center gap-2 rounded-lg border border-positive/30 bg-positive/5 px-3 py-2 text-xs text-positive">
             <FileCode2 className="h-4 w-4 shrink-0" />
             <span>
               <strong>E-Rechnung archiviert</strong> – XRechnung (UBL 2.1) automatisch als revisionssicheres Original gespeichert.

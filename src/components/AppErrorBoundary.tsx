@@ -63,7 +63,7 @@ export class AppErrorBoundary extends Component<Props, State> {
             </button>
 
             {showDetails && (
-              <pre className="rounded-lg bg-muted/60 border border-border p-3 text-[10px] font-mono leading-relaxed overflow-auto max-h-48 text-muted-foreground whitespace-pre-wrap break-all">
+              <pre className="rounded-lg bg-muted/60 border border-border p-3 text-[11px] font-mono leading-relaxed overflow-auto max-h-48 text-muted-foreground whitespace-pre-wrap break-all">
                 {error.stack}
               </pre>
             )}

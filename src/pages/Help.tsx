@@ -371,17 +371,17 @@ const ARTICLES: HelpArticle[] = [
         <Section title="Einnahmen (Typ = Einnahme)">
           <div className="space-y-3 text-sm">
             {[
-              { name: 'Umsatzerlöse (steuerpflichtig)', color: 'bg-green-500/15 text-green-700 dark:text-green-400', desc: 'Standard für Rechnungen mit 19% oder 7% MwSt. In der Anlage EÜR die Zeile „Umsatzsteuerpflichtige Betriebseinnahmen".' },
-              { name: 'Umsatzerlöse (steuerfrei / §19 UStG)', color: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', desc: 'Einnahmen ohne MwSt – z.B. Kleinunternehmer, Exporte, steuerfreie Leistungen. In der Anlage EÜR die Zeile „Umsatzsteuerfreie … Betriebseinnahmen".' },
-              { name: 'Reverse Charge (§ 13b UStG)', color: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400', desc: 'Einnahmen von ausländischen Plattformen (Twitch, YouTube, Amazon). Steuerschuldumkehr – Netto-Rechnung mit USt-IdNr. beider Parteien.' },
-              { name: 'USt-Erstattung vom Finanzamt', color: 'bg-teal-500/15 text-teal-700 dark:text-teal-400', desc: 'Geld, das du vom Finanzamt zurückbekommst (Umsatzsteuererklärung). In der Anlage EÜR die Zeile „Vom Finanzamt erstattete Umsatzsteuer".' },
-              { name: 'Privateinlage', color: 'bg-blue-500/15 text-blue-700 dark:text-blue-400', desc: 'Privates Geld, das du ins Unternehmen einlegst. Kein steuerpflichtiger Gewinn, erhöht aber dein Konto.' },
-              { name: 'Verkauf von Anlagevermögen', color: 'bg-violet-500/15 text-violet-700 dark:text-violet-400', desc: 'Erlös aus dem Verkauf von Firmenvermögen (alter Laptop, Möbel, Fahrzeug). Buchhalterisch anders als normale Umsätze.' },
-              { name: 'Erstattungen / Auslagen', color: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400', desc: 'Rückerstattungen, Auslagenerstattungen (durchlaufender Posten). Mindert zuvor gebuchte Ausgaben.' },
+              { name: 'Umsatzerlöse (steuerpflichtig)', color: 'bg-positive/15 text-positive', desc: 'Standard für Rechnungen mit 19% oder 7% MwSt. In der Anlage EÜR die Zeile „Umsatzsteuerpflichtige Betriebseinnahmen".' },
+              { name: 'Umsatzerlöse (steuerfrei / §19 UStG)', color: 'bg-positive/15 text-positive', desc: 'Einnahmen ohne MwSt – z.B. Kleinunternehmer, Exporte, steuerfreie Leistungen. In der Anlage EÜR die Zeile „Umsatzsteuerfreie … Betriebseinnahmen".' },
+              { name: 'Reverse Charge (§ 13b UStG)', color: 'bg-primary/15 text-primary', desc: 'Einnahmen von ausländischen Plattformen (Twitch, YouTube, Amazon). Steuerschuldumkehr – Netto-Rechnung mit USt-IdNr. beider Parteien.' },
+              { name: 'USt-Erstattung vom Finanzamt', color: 'bg-primary/15 text-primary', desc: 'Geld, das du vom Finanzamt zurückbekommst (Umsatzsteuererklärung). In der Anlage EÜR die Zeile „Vom Finanzamt erstattete Umsatzsteuer".' },
+              { name: 'Privateinlage', color: 'bg-primary/15 text-primary', desc: 'Privates Geld, das du ins Unternehmen einlegst. Kein steuerpflichtiger Gewinn, erhöht aber dein Konto.' },
+              { name: 'Verkauf von Anlagevermögen', color: 'bg-primary/15 text-primary', desc: 'Erlös aus dem Verkauf von Firmenvermögen (alter Laptop, Möbel, Fahrzeug). Buchhalterisch anders als normale Umsätze.' },
+              { name: 'Erstattungen / Auslagen', color: 'bg-primary/15 text-primary', desc: 'Rückerstattungen und Auslagen, die dir jemand ersetzt. Zählt als Einnahme und gleicht so die Ausgabe aus, die du vorher gebucht hast.' },
               { name: 'Sponsoring / Werbeleistung', color: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-400', desc: 'Zahlungen von Sponsoren für Werbeplatzierung, Product Placement, gesponserte Beiträge.' },
-              { name: 'Affiliate / Vermittlungsprovision', color: 'bg-rose-500/15 text-rose-700 dark:text-rose-400', desc: 'Provisionen aus Affiliate-Links, Empfehlungsprogrammen (Amazon PartnerNet, etc.).' },
-              { name: 'Donations / Tips (Streaming)', color: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', desc: 'Freiwillige Zuschauerzahlungen (Twitch Bits, YouTube Super Chat, Ko-fi). Sind Betriebseinnahmen, keine steuerfreien Spenden!' },
-              { name: 'Sachzuwendungen (Marktwert)', color: 'bg-orange-500/15 text-orange-700 dark:text-orange-400', desc: 'Erhaltene Produkte/PR-Samples. Marktwert als Einnahme ansetzen. Ausnahme: Rückgabepflicht, Pauschalversteuerung § 37b, Streuartikel < 10 €.' },
+              { name: 'Affiliate / Vermittlungsprovision', color: 'bg-destructive/15 text-destructive', desc: 'Provisionen aus Affiliate-Links, Empfehlungsprogrammen (Amazon PartnerNet, etc.).' },
+              { name: 'Donations / Tips (Streaming)', color: 'bg-warning/15 text-warning', desc: 'Freiwillige Zuschauerzahlungen (Twitch Bits, YouTube Super Chat, Ko-fi). Sind Betriebseinnahmen, keine steuerfreien Spenden!' },
+              { name: 'Sachzuwendungen (Marktwert)', color: 'bg-warning/15 text-warning', desc: 'Erhaltene Produkte/PR-Samples. Marktwert als Einnahme ansetzen. Ausnahme: Rückgabepflicht, Pauschalversteuerung § 37b, Streuartikel < 10 €.' },
               { name: 'Sonstige Einnahmen', color: 'bg-lime-500/15 text-lime-700 dark:text-lime-400', desc: 'Alle anderen Einnahmen: Crowdfunding, nicht zuordenbare Erträge.' },
             ].map(({ name, color, desc }) => (
               <div key={name} className="flex items-start gap-3">
@@ -394,19 +394,19 @@ const ARTICLES: HelpArticle[] = [
         <Section title="Betriebsausgaben (Typ = Ausgabe)">
           <div className="space-y-3 text-sm">
             {[
-              { name: 'Anlagevermögen / AfA', color: 'bg-purple-500/15 text-purple-700 dark:text-purple-400', desc: 'Wirtschaftsgüter >800€ netto mit Nutzungsdauer >1 Jahr (z.B. Laptop, Maschinen). Werden über mehrere Jahre abgeschrieben.' },
-              { name: 'GWG (Geringwertige Wirtschaftsgüter)', color: 'bg-orange-500/15 text-orange-700 dark:text-orange-400', desc: 'Selbständig nutzbare Anschaffungen bis 800€ netto – sofort vollständig abziehbar (Bürostuhl, Werkzeug, Mikrofon). Monitor, Drucker und Tastatur sind hier ausgenommen, siehe AfA-Artikel.' },
-              { name: 'Software & Abos', color: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400', desc: 'Lizenzkosten, SaaS-Abos, App-Subscriptions, Cloud-Dienste (Adobe, GitHub, Hosting).' },
-              { name: 'Fremdleistungen', color: 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400', desc: 'Unterauftragnehmer, externe Dienstleister, Freelancer, Agenturen.' },
+              { name: 'Anlagevermögen / AfA', color: 'bg-primary/15 text-primary', desc: 'Wirtschaftsgüter >800€ netto mit Nutzungsdauer >1 Jahr (z.B. Laptop, Maschinen). Werden über mehrere Jahre abgeschrieben.' },
+              { name: 'GWG (Geringwertige Wirtschaftsgüter)', color: 'bg-warning/15 text-warning', desc: 'Selbständig nutzbare Anschaffungen bis 800€ netto – sofort vollständig abziehbar (Bürostuhl, Werkzeug, Mikrofon). Monitor, Drucker und Tastatur sind hier ausgenommen, siehe AfA-Artikel.' },
+              { name: 'Software & Abos', color: 'bg-primary/15 text-primary', desc: 'Lizenzkosten, SaaS-Abos, App-Subscriptions, Cloud-Dienste (Adobe, GitHub, Hosting).' },
+              { name: 'Fremdleistungen', color: 'bg-warning/15 text-warning', desc: 'Unterauftragnehmer, externe Dienstleister, Freelancer, Agenturen.' },
               { name: 'Bürobedarf & Material', color: 'bg-slate-500/15 text-slate-700 dark:text-slate-400', desc: 'Büromaterial, Druckerpatronen, Papier, Kleinmaterial.' },
-              { name: 'Reisekosten', color: 'bg-teal-500/15 text-teal-700 dark:text-teal-400', desc: 'Hotel, Flüge, Bahnfahrten und Dienstfahrten mit dem eigenen Pkw – 0,30 € je tatsächlich gefahrenem Kilometer, ohne Höchstbetrag. Verpflegungsmehraufwand: 28 € je vollem Tag, 14 € bei mehr als 8 Stunden und an An-/Abreisetagen.' },
-              { name: 'Bewirtungskosten', color: 'bg-red-500/15 text-red-700 dark:text-red-400', desc: 'Geschäftliche Bewirtung – nur 70 % mindern den Gewinn (§ 4 Abs. 5 S. 1 Nr. 2 EStG), die Vorsteuer bleibt zu 100 % abziehbar. Angaben zu Teilnehmern und Anlass sind Pflicht. NICHT für private Restaurantbesuche.' },
+              { name: 'Reisekosten', color: 'bg-primary/15 text-primary', desc: 'Hotel, Flüge, Bahnfahrten und Dienstfahrten mit dem eigenen Pkw – 0,30 € je tatsächlich gefahrenem Kilometer, ohne Höchstbetrag. Verpflegungsmehraufwand: 28 € je vollem Tag, 14 € bei mehr als 8 Stunden und an An-/Abreisetagen.' },
+              { name: 'Bewirtungskosten', color: 'bg-destructive/15 text-destructive', desc: 'Geschäftliche Bewirtung – nur 70 % mindern den Gewinn (§ 4 Abs. 5 S. 1 Nr. 2 EStG), die Vorsteuer bleibt zu 100 % abziehbar. Angaben zu Teilnehmern und Anlass sind Pflicht. NICHT für private Restaurantbesuche.' },
               { name: 'Marketing & Werbung', color: 'bg-pink-500/15 text-pink-700 dark:text-pink-400', desc: 'Online-Werbung, Drucksachen, Messen, PR-Maßnahmen.' },
-              { name: 'Weiterbildung & Fachliteratur', color: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400', desc: 'Kurse, Seminare, Fachbücher, Konferenztickets.' },
+              { name: 'Weiterbildung & Fachliteratur', color: 'bg-primary/15 text-primary', desc: 'Kurse, Seminare, Fachbücher, Konferenztickets.' },
               { name: 'Miete & Raumkosten', color: 'bg-lime-500/15 text-lime-700 dark:text-lime-400', desc: 'Büro-, Co-Working- oder Lagermiete.' },
-              { name: 'Versicherungen (Betrieb)', color: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', desc: 'Betriebliche Versicherungen: Berufshaftpflicht, Inventarversicherung und die Beiträge zur Berufsgenossenschaft. Eine Berufsunfähigkeitsversicherung gehört dagegen nicht hierher – sie ist Sonderausgabe.' },
-              { name: 'Fahrzeugkosten', color: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', desc: 'KFZ-Kosten, Benzin, Leasing, Reparaturen (betrieblich).' },
-              { name: 'Telefon & Internet', color: 'bg-sky-500/15 text-sky-700 dark:text-sky-400', desc: 'Mobilfunk, Festnetz, Internet für den Betrieb.' },
+              { name: 'Versicherungen (Betrieb)', color: 'bg-positive/15 text-positive', desc: 'Betriebliche Versicherungen: Berufshaftpflicht, Inventarversicherung und die Beiträge zur Berufsgenossenschaft. Eine Berufsunfähigkeitsversicherung gehört dagegen nicht hierher – sie ist Sonderausgabe.' },
+              { name: 'Fahrzeugkosten', color: 'bg-warning/15 text-warning', desc: 'Tanken, Werkstatt, Leasing – nur wenn das Fahrzeug zum Betrieb gehört. Sonst gilt die Kilometerpauschale aus dem Fahrtenbuch.' },
+              { name: 'Telefon & Internet', color: 'bg-primary/15 text-primary', desc: 'Mobilfunk, Festnetz, Internet für den Betrieb.' },
               { name: 'Sonstiges', color: 'bg-muted text-muted-foreground', desc: 'Betriebsausgaben, die in keine andere Ausgaben-Kategorie passen.' },
             ].map(({ name, color, desc }) => (
               <div key={name} className="flex items-start gap-3">
@@ -425,9 +425,9 @@ const ARTICLES: HelpArticle[] = [
           </p>
           <div className="space-y-3 text-sm">
             {[
-              { name: 'Krankenversicherung', color: 'bg-blue-500/15 text-blue-700 dark:text-blue-400', desc: 'Beiträge zur gesetzlichen oder privaten Kranken- und Pflegeversicherung. Sonderausgabe nach § 10 Abs. 1 Nr. 3 EStG – keine Betriebsausgabe, auch wenn du hauptberuflich selbständig bist.' },
-              { name: 'Sozialversicherung / Altersvorsorge', color: 'bg-amber-500/15 text-amber-700 dark:text-amber-400', desc: 'Rentenversicherung, berufsständische Versorgungswerke, Rürup. Ebenfalls Sonderausgabe (§ 10 Abs. 1 Nr. 2 EStG). Die Berufsgenossenschaft gehört dagegen zu den betrieblichen Versicherungen.' },
-              { name: 'Spenden (Sonderausgabe)', color: 'bg-rose-500/15 text-rose-700 dark:text-rose-400', desc: 'Geldspenden an gemeinnützige Organisationen, abziehbar bis 20 % des Gesamtbetrags der Einkünfte. Twitch-Subs und Gaming-Subs sind keine Spenden → Kategorie „Privat".' },
+              { name: 'Krankenversicherung', color: 'bg-primary/15 text-primary', desc: 'Beiträge zur gesetzlichen oder privaten Kranken- und Pflegeversicherung. Sonderausgabe nach § 10 Abs. 1 Nr. 3 EStG – keine Betriebsausgabe, auch wenn du hauptberuflich selbständig bist.' },
+              { name: 'Sozialversicherung / Altersvorsorge', color: 'bg-warning/15 text-warning', desc: 'Rentenversicherung, berufsständische Versorgungswerke, Rürup. Ebenfalls Sonderausgabe (§ 10 Abs. 1 Nr. 2 EStG). Die Berufsgenossenschaft gehört dagegen zu den betrieblichen Versicherungen.' },
+              { name: 'Spenden (Sonderausgabe)', color: 'bg-destructive/15 text-destructive', desc: 'Geldspenden an gemeinnützige Organisationen, abziehbar bis 20 % des Gesamtbetrags der Einkünfte. Twitch-Subs und Gaming-Subs sind keine Spenden → Kategorie „Privat".' },
             ].map(({ name, color, desc }) => (
               <div key={name} className="flex items-start gap-3">
                 <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${color}`}>{name}</span>
@@ -458,7 +458,7 @@ const ARTICLES: HelpArticle[] = [
         <Section title="Info-Dokumente (Typ = Info)">
           <div className="space-y-3 text-sm">
             {[
-              { name: 'Verträge', color: 'bg-violet-500/15 text-violet-700 dark:text-violet-400', desc: 'Verträge, AGBs, Bestätigungen, Informationsschreiben ohne direkten Zahlungsbetrag.' },
+              { name: 'Verträge', color: 'bg-primary/15 text-primary', desc: 'Verträge, AGBs, Bestätigungen, Informationsschreiben ohne direkten Zahlungsbetrag.' },
               { name: 'Sonstiges', color: 'bg-muted text-muted-foreground', desc: 'Sonstige Info-Dokumente.' },
             ].map(({ name, color, desc }) => (
               <div key={name} className="flex items-start gap-3">
@@ -474,7 +474,7 @@ const ARTICLES: HelpArticle[] = [
   },
   {
     id: 'dashboard',
-    title: 'Dashboard & Auswertungen',
+    title: 'Übersicht und Auswertungen',
     icon: LayoutDashboard,
     category: 'Auswertungen',
     keywords: ['dashboard', 'kpi', 'umsatz', 'statistik', 'chart', 'diagramm', 'auswertung', 'gewinn'],
@@ -526,7 +526,7 @@ const ARTICLES: HelpArticle[] = [
         <Section title="Export starten">
           <Steps>
             <Step n={1} title='Button "Exportieren" klicken'>
-              Oben rechts in der Topbar. Alternativ: <Kbd>Ctrl K</Kbd> → „exportieren".
+              Auf der Seite „Belege“ oben rechts. Alternativ: <Kbd>Strg K</Kbd> und „exportieren“ eintippen.
             </Step>
             <Step n={2} title="Format wählen">
               <strong>Excel (.xlsx)</strong> – Tabelle mit allen Rechnungsfeldern, gut für den Steuerberater.<br />
@@ -657,11 +657,11 @@ const ARTICLES: HelpArticle[] = [
         <Section title="Was wird durchsucht?">
           <ul className="space-y-2 text-sm">
             {[
-              ['🧭 Navigation', 'Alle Seiten der App'],
-              ['📄 Rechnungen', 'Beschreibung, Partner, Notizen, Betrag, Datum'],
-              ['⚙️ Einstellungen', 'Profildaten, Dark Mode, Datenschutz'],
-              ['❓ Hilfe', 'Alle Anleitungen (diese Seite)'],
-              ['📑 PDF-Inhalte', 'Volltext der hinterlegten PDFs (opt-in, langsam)'],
+              ['Navigation', 'Alle Seiten der App'],
+              ['Rechnungen', 'Beschreibung, Partner, Notizen, Betrag, Datum'],
+              ['Einstellungen', 'Profildaten, Dark Mode, Datenschutz'],
+              ['Hilfe', 'Alle Anleitungen (diese Seite)'],
+              ['PDF-Inhalte', 'Volltext der hinterlegten PDFs (opt-in, langsam)'],
             ].map(([cat, desc]) => (
               <li key={cat} className="flex gap-3">
                 <span className="w-40 shrink-0 font-medium">{cat}</span>
@@ -692,7 +692,7 @@ const ARTICLES: HelpArticle[] = [
   },
   {
     id: 'privacy-dark',
-    title: 'Dark Mode & Privatsphäre',
+    title: 'Darstellung und Privatsphäre',
     icon: Moon,
     category: 'Einstellungen',
     keywords: ['dark', 'dunkel', 'hell', 'privat', 'privacy', 'betrag', 'ausblenden', 'theme'],
@@ -703,7 +703,7 @@ const ARTICLES: HelpArticle[] = [
             Wechsle zwischen hellem und dunklem Design über:
           </p>
           <ul className="mt-2 space-y-1.5 text-sm">
-            <li className="flex items-center gap-2"><ChevronRight className="h-4 w-4 shrink-0 text-primary" />Mond/Sonne-Symbol oben rechts in der Topbar</li>
+            <li className="flex items-center gap-2"><ChevronRight className="h-4 w-4 shrink-0 text-primary" />Einstellungen → Darstellung → Farbgebung</li>
             <li className="flex items-center gap-2"><ChevronRight className="h-4 w-4 shrink-0 text-primary" />Einstellungen → Erscheinungsbild → Dark Mode</li>
             <li className="flex items-center gap-2"><ChevronRight className="h-4 w-4 shrink-0 text-primary" /><Kbd>Ctrl K</Kbd> → „Dark Mode aktivieren"</li>
           </ul>
@@ -852,8 +852,8 @@ const ARTICLES: HelpArticle[] = [
             </table>
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2.5 py-0.5 font-medium">Hoch ≥ 0.7</span>
-            <span className="rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 px-2.5 py-0.5 font-medium">Mittel ≥ 0.4</span>
+            <span className="rounded-full bg-green-100 text-positive dark:bg-green-900 px-2.5 py-0.5 font-medium">Hoch ≥ 0.7</span>
+            <span className="rounded-full bg-yellow-100 text-warning dark:bg-yellow-900 px-2.5 py-0.5 font-medium">Mittel ≥ 0.4</span>
             <span className="rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 px-2.5 py-0.5 font-medium">Niedrig &lt; 0.4</span>
           </div>
         </Section>
@@ -918,7 +918,7 @@ const ARTICLES: HelpArticle[] = [
               { name: 'Content Creator', desc: 'Streamer, YouTuber, Influencer – gewerblich. Spezielle Kategorien: Donations, Sponsoring, Affiliate, Reverse Charge, Sachzuwendungen.' },
             ].map(({ name, desc }) => (
               <div key={name} className="flex items-start gap-3">
-                <span className="shrink-0 rounded px-2 py-0.5 text-xs font-medium bg-blue-500/15 text-blue-700 dark:text-blue-400">{name}</span>
+                <span className="shrink-0 rounded px-2 py-0.5 text-xs font-medium bg-primary/15 text-primary">{name}</span>
                 <span className="text-muted-foreground">{desc}</span>
               </div>
             ))}
@@ -978,11 +978,12 @@ const ARTICLES: HelpArticle[] = [
             <li className="flex items-start gap-2"><ChevronRight className="h-4 w-4 mt-0.5 shrink-0 text-primary" /><span><strong>USt-IdNr. nötig</strong> – beim Bundeszentralamt für Steuern zu beantragen und der Plattform mitzuteilen, sonst rechnet sie mit ausländischer Steuer ab.</span></li>
           </ul>
           <p className="text-sm text-muted-foreground mt-2">
-            Dasselbe gilt beim innergemeinschaftlichen Erwerb, also beim Warenkauf bei einem
-            Händler aus einem anderen EU-Land.
+            Beim Warenkauf bei einem Händler aus einem anderen EU-Land (innergemeinschaftlicher Erwerb)
+            gilt das für Kleinunternehmer erst, wenn die Einkäufe 12.500 € im Jahr übersteigen oder
+            du darauf verzichtest, unter dieser Schwelle zu bleiben.
           </p>
         </Section>
-        <Tip>Verwende die Kategorie „Reverse Charge (§ 13b UStG)" für Einnahmen von diesen Plattformen.</Tip>
+        <Tip>Einnahmen von diesen Plattformen bekommen die Kategorie „Reverse Charge (§ 13b UStG)". Bei Ausgaben schaltest du im Beleg „Leistung aus dem Ausland" ein – die Steuer-Seite rechnet dann aus, was du schuldest.</Tip>
       </div>
     ),
   },
@@ -1280,7 +1281,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
 
 function Tip({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-2.5 rounded-lg border border-yellow-400/30 bg-yellow-500/10 p-3 text-sm">
+    <div className="flex gap-2.5 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
       <span className="shrink-0">💡</span>
       <span className="text-muted-foreground">{children}</span>
     </div>
@@ -1452,7 +1453,7 @@ export default function HelpPage() {
             </button>
             <div className="flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-base">Hilfe & Anleitungen</span>
+              <span className="font-semibold text-base">Hilfe</span>
             </div>
           </div>
           {/* Suche in Hilfe */}

@@ -32,13 +32,15 @@ export interface NavItem {
   /** Kurzbeschreibung – wird im Mobile-Menü unter dem Namen angezeigt */
   hint?: string;
   /** Gruppierung im Mobile-Menü */
-  group: 'Belege' | 'Organisation' | 'Auswertung' | 'System';
+  group: 'Belege' | 'Rechnungen' | 'Auswertung' | 'Werkzeuge' | 'System';
   /** Farbe der Icon-Kachel im Handy-Menü (iOS-Systemfarben) */
   tint: ListTint;
   /** Auf dem Handy nicht sinnvoll (Desktop-only Feature oder zu klein) */
   desktopOnly?: boolean;
   /** Nur im Mobile-Menü anzeigen */
   mobileOnly?: boolean;
+  /** Am Desktop nicht in der Seitenleiste – erreichbar über Suche und Einstellungen */
+  ausserhalbSeitenleiste?: boolean;
   /**
    * Für wen der Eintrag gedacht ist. Wer angestellt ist, schreibt keine
    * Rechnungen, führt kein Fahrtenbuch für den Betrieb und zahlt seine
@@ -49,33 +51,33 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', tint: 'blue', label: 'Dashboard', icon: LayoutDashboard, tutorialId: 'nav-dashboard', group: 'Belege', hint: 'Kennzahlen & Charts' },
-  { to: '/invoices', tint: 'indigo', label: 'Alle Rechnungen', icon: FileText, tutorialId: 'nav-invoices', group: 'Belege', hint: 'Belege suchen & filtern' },
-  { to: '/scan', tint: 'green', label: 'Beleg scannen', icon: Camera, group: 'Belege', hint: 'Foto → PDF → Entwurf', mobileOnly: true },
-  { to: '/write-invoice', tint: 'orange', label: 'Rechnung schreiben', icon: FilePlus2, tutorialId: 'nav-write-invoice', group: 'Belege', hint: 'Ausgangsrechnung erstellen' , fuer: 'selbststaendig'},
-  // Seit der Designer ein Baukasten mit eigener Handy-Fassung ist, gibt es
-  // keinen Grund mehr, ihn dort zu verstecken.
-  { to: '/invoice-designer', tint: 'purple', label: 'Rechnungsvorlagen', icon: PenSquare, tutorialId: 'nav-invoice-designer', group: 'Belege', hint: 'Vorlagen aus Bausteinen bauen', fuer: 'selbststaendig'},
+  { to: '/', tint: 'blue', label: 'Übersicht', icon: LayoutDashboard, tutorialId: 'nav-dashboard', group: 'Belege', hint: 'Zahlen des Monats und des Jahres' },
+  { to: '/invoices', tint: 'indigo', label: 'Belege', icon: FileText, tutorialId: 'nav-invoices', group: 'Belege', hint: 'Alle Einnahmen und Ausgaben' },
+  { to: '/scan', tint: 'green', label: 'Beleg scannen', icon: Camera, group: 'Belege', hint: 'Foto aufnehmen und ablegen', mobileOnly: true },
 
-  { to: '/customers', tint: 'teal', label: 'Kunden', icon: Users, tutorialId: 'nav-customers', group: 'Organisation', hint: 'Kundenstamm' , fuer: 'selbststaendig'},
-  { to: '/projects', tint: 'yellow', label: 'Projekte', icon: FolderKanban, tutorialId: 'nav-projects', group: 'Organisation', hint: 'Belege nach Projekt' , fuer: 'selbststaendig'},
-  { to: '/lists', tint: 'pink', label: 'Listen', icon: ListTodo, tutorialId: 'nav-lists', group: 'Organisation', hint: 'To-dos, Kanban, Pinnwand' },
-  { to: '/fahrtenbuch', tint: 'blue', label: 'Fahrtenbuch', icon: Car, tutorialId: 'nav-fahrtenbuch', group: 'Organisation', hint: 'Fahrten & km-Pauschale' },
-  { to: '/gmail', tint: 'red', label: 'Mail', icon: Mail, tutorialId: 'nav-gmail', group: 'Organisation', hint: 'Rechnungs-Mails', desktopOnly: true },
-  { to: '/calendar', tint: 'red', label: 'Kalender', icon: CalendarDays, tutorialId: 'nav-calendar', group: 'Organisation', hint: 'Termine', desktopOnly: true },
+  { to: '/write-invoice', tint: 'orange', label: 'Rechnung schreiben', icon: FilePlus2, tutorialId: 'nav-write-invoice', group: 'Rechnungen', hint: 'Neue Rechnung an einen Kunden', fuer: 'selbststaendig' },
+  { to: '/invoice-designer', tint: 'purple', label: 'Vorlagen', icon: PenSquare, tutorialId: 'nav-invoice-designer', group: 'Rechnungen', hint: 'Aussehen deiner Rechnungen', fuer: 'selbststaendig' },
+  { to: '/customers', tint: 'teal', label: 'Kunden', icon: Users, tutorialId: 'nav-customers', group: 'Rechnungen', hint: 'Anschriften und Zahlungsziele', fuer: 'selbststaendig' },
+  { to: '/projects', tint: 'yellow', label: 'Projekte', icon: FolderKanban, tutorialId: 'nav-projects', group: 'Rechnungen', hint: 'Belege einem Vorhaben zuordnen', fuer: 'selbststaendig' },
 
-  { to: '/gehalt', tint: 'green', label: 'Gehalt', icon: Wallet, group: 'Organisation', hint: 'Gehalt, Erhöhungen, Sonderzahlungen', fuer: 'angestellt' },
+  { to: '/steuerbericht', tint: 'green', label: 'Steuer', icon: Receipt, tutorialId: 'nav-steuerbericht', group: 'Auswertung', hint: 'Gewinn, Abschreibungen, Export' },
+  { to: '/gehalt', tint: 'green', label: 'Gehalt', icon: Wallet, group: 'Auswertung', hint: 'Gehalt, Erhöhungen, Sonderzahlungen', fuer: 'angestellt' },
+  { to: '/bank-import', tint: 'indigo', label: 'Bank', icon: Landmark, tutorialId: 'nav-bank-import', group: 'Auswertung', hint: 'Kontoumsätze mit Belegen abgleichen' },
+  { to: '/fahrtenbuch', tint: 'blue', label: 'Fahrtenbuch', icon: Car, tutorialId: 'nav-fahrtenbuch', group: 'Auswertung', hint: 'Fahrten und Kilometerpauschale' },
+  { to: '/krankenkasse', tint: 'red', label: 'Krankenkasse', icon: HeartPulse, tutorialId: 'nav-krankenkasse', group: 'Auswertung', hint: 'Beiträge und Beitragssätze', fuer: 'selbststaendig' },
 
-  { to: '/steuerbericht', tint: 'green', label: 'Steuerbericht', icon: Receipt, tutorialId: 'nav-steuerbericht', group: 'Auswertung', hint: 'EÜR, USt, Export' },
-  { to: '/bank-import', tint: 'indigo', label: 'Bankimport', icon: Landmark, tutorialId: 'nav-bank-import', group: 'Auswertung', hint: 'Kontoumsätze abgleichen' },
-  { to: '/krankenkasse', tint: 'red', label: 'Krankenkasse', icon: HeartPulse, tutorialId: 'nav-krankenkasse', group: 'Auswertung', hint: 'Beiträge & Sätze' , fuer: 'selbststaendig'},
-  { to: '/revisionsprotokoll', tint: 'gray', label: 'Revisionsprotokoll', icon: ScrollText, tutorialId: 'nav-revisionsprotokoll', group: 'Auswertung', hint: 'GoBD-Audit-Trail' },
+  { to: '/gmail', tint: 'red', label: 'Mail', icon: Mail, tutorialId: 'nav-gmail', group: 'Werkzeuge', hint: 'Rechnungen aus dem Postfach holen', desktopOnly: true },
+  { to: '/calendar', tint: 'red', label: 'Kalender', icon: CalendarDays, tutorialId: 'nav-calendar', group: 'Werkzeuge', hint: 'Termine', desktopOnly: true },
+  { to: '/lists', tint: 'pink', label: 'Listen', icon: ListTodo, tutorialId: 'nav-lists', group: 'Werkzeuge', hint: 'Aufgaben und Notizen' },
 
-  { to: '/settings', tint: 'gray', label: 'Einstellungen', icon: Settings, tutorialId: 'nav-settings', group: 'System', hint: 'Profil, KI, Sync, Backup' },
-  { to: '/help', tint: 'blue', label: 'Hilfe', icon: HelpCircle, tutorialId: 'nav-help', group: 'System', hint: 'Anleitungen & Glossar' },
+  // Das Protokoll braucht man selten und gezielt. Am Desktop steht es deshalb
+  // nicht in der Seitenleiste, sondern unter Einstellungen → Daten.
+  { to: '/revisionsprotokoll', tint: 'gray', label: 'Änderungsprotokoll', icon: ScrollText, tutorialId: 'nav-revisionsprotokoll', group: 'System', hint: 'Wer hat wann was geändert', ausserhalbSeitenleiste: true },
+  { to: '/settings', tint: 'gray', label: 'Einstellungen', icon: Settings, tutorialId: 'nav-settings', group: 'System', hint: 'Profil, Aussehen, Sicherung' },
+  { to: '/help', tint: 'blue', label: 'Hilfe', icon: HelpCircle, tutorialId: 'nav-help', group: 'System', hint: 'Anleitungen und Begriffe' },
 ];
 
-export const NAV_GROUPS: NavItem['group'][] = ['Belege', 'Organisation', 'Auswertung', 'System'];
+export const NAV_GROUPS: NavItem['group'][] = ['Belege', 'Rechnungen', 'Auswertung', 'Werkzeuge', 'System'];
 
 /**
  * Filtert die Liste nach dem rechtlichen Status. Angestellte sehen die

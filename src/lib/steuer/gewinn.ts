@@ -102,6 +102,8 @@ export interface EuerErgebnis {
   afaJahresbetrag: number;
   /** Was im Jahr für Anlagevermögen ausgegeben wurde (Kaufpreis, nicht AfA). */
   anlagenZugang: number;
+  /** Privat genutzte Anteile betrieblicher Belege – nicht abgezogen */
+  privatanteile: number;
   /** Kilometerpauschale aus dem Fahrtenbuch. */
   kmPauschaleBetrag: number;
   /** Verpflegungsmehraufwand nach § 9 Abs. 4a EStG. */
@@ -179,7 +181,7 @@ export function berechneEuer({
   afaJeKategorie = {},
 }: EuerEingaben): EuerErgebnis {
   const jahreswerte = werteFuer(jahr);
-  const jahresBelege = invoices.filter((i) => i.year === jahr);
+  const jahresBelege = invoices.filter((i) => steuerjahr(i) === jahr);
   const regelung = profil.steuerregelung;
 
   const einnahmenMap = new Map<string, KategorieSumme>();
@@ -205,6 +207,8 @@ export function berechneEuer({
   let laufendeAusgaben = 0;
   let nichtAbziehbareBewirtung = 0;
   let hatFahrzeugkosten = false;
+  let fahrzeugkostenNichtAbgezogen = 0;
+  let privatanteile = 0;
 
   const erfasse = (
     map: Map<string, KategorieSumme>,
@@ -237,8 +241,10 @@ export function berechneEuer({
         // nicht am Gewinn – Gebühren der Plattform mindern ihn nicht. Seit
         // der Neufassung zum 01.01.2025 ist es ein Nettowert; der frühere
         // Zuschlag „zuzüglich der darauf entfallenden Steuer" ist entfallen.
-        // Beim Kleinunternehmer sind netto und brutto ohnehin dasselbe.
-        gesamtumsatz = round2(gesamtumsatz + inv.netto);
+        // Beim Kleinunternehmer ist das ganze vereinnahmte Entgelt Umsatz. Auf
+        // einzelnen Belegen steht trotzdem ein (falsch) herausgerechneter
+        // Steueranteil – mit `netto` fehlte er dann in der Grenzprüfung.
+        gesamtumsatz = round2(gesamtumsatz + (regelung === 'kleinunternehmer' ? inv.brutto : inv.netto));
       }
 
       if (istBetriebseinnahme(inv.category)) {
@@ -258,13 +264,10 @@ export function berechneEuer({
       continue;
     }
 
-    // Auch auf Ausgabebelegen steht manchmal eine Gebühr (etwa bei einer
+    // Auf Ausgabebelegen steht manchmal eine Gebühr (etwa bei einer
     // Auslandsüberweisung). Sie steckt dort schon im Bruttobetrag und wird
-    // deshalb nur mitgezählt, wenn die Kategorie keine Betriebsausgabe ist –
-    // sonst wäre sie doppelt abgezogen.
-    if (inv.type === 'ausgabe' && (inv.fee ?? 0) > 0 && !istBetriebsausgabe(inv.category)) {
-      zahlungsgebuehren = round2(zahlungsgebuehren + inv.fee);
-    }
+    // nicht noch einmal gezählt: Bei einer Betriebsausgabe wäre sie doppelt
+    // abgezogen, bei einem privaten Beleg ist sie ebenfalls privat.
 
     // ── Ausgaben ──
     cashAusgaben = round2(cashAusgaben + inv.brutto);
@@ -274,7 +277,17 @@ export function berechneEuer({
       if (regelung === 'regelbesteuerung' && istVorsteuerfaehig(inv.category)) {
         vorsteuer = round2(vorsteuer + (inv.ust ?? 0));
       }
-      if (inv.category === 'fahrzeugkosten') hatFahrzeugkosten = true;
+      if (inv.category === 'fahrzeugkosten') {
+        hatFahrzeugkosten = true;
+        // Bei einem privaten Fahrzeug gilt die Kilometerpauschale. Tanken,
+        // Werkstatt und TÜV sind damit abgegolten – der Beleg bleibt in der
+        // Liste sichtbar, mindert den Gewinn aber nicht ein zweites Mal.
+        if (!profil.fahrzeugImBetriebsvermoegen) {
+          fahrzeugkostenNichtAbgezogen = round2(fahrzeugkostenNichtAbgezogen + betrag);
+          erfasse(ausgabenMap, inv, betrag, 0);
+          continue;
+        }
+      }
 
       if (laeuftUeberAfa(inv.category)) {
         // Der Kaufpreis fließt nicht in den Gewinn; das erledigt die
@@ -284,8 +297,11 @@ export function berechneEuer({
         erfasse(ausgabenMap, inv, betrag, 0);
       } else {
         const quote = abzugsQuote(inv.category);
-        const wirksam = round2(betrag * quote);
-        if (quote < 1) nichtAbziehbareBewirtung = round2(nichtAbziehbareBewirtung + (betrag - wirksam));
+        // Der privat genutzte Anteil ist keine Betriebsausgabe.
+        const betrieblich = 1 - Math.min(100, Math.max(0, inv.private_share ?? 0)) / 100;
+        const wirksam = round2(betrag * quote * betrieblich);
+        if (betrieblich < 1) privatanteile = round2(privatanteile + betrag * (1 - betrieblich));
+        if (quote < 1) nichtAbziehbareBewirtung = round2(nichtAbziehbareBewirtung + (betrag * betrieblich * (1 - quote)));
         laufendeAusgaben = round2(laufendeAusgaben + wirksam);
         erfasse(ausgabenMap, inv, betrag, wirksam);
       }
@@ -333,11 +349,12 @@ export function berechneEuer({
     : round2(dienstKm * profil.kmPauschale);
 
   const warnungen: string[] = [];
-  if (!profil.fahrzeugImBetriebsvermoegen && kmPauschaleBetrag > 0 && hatFahrzeugkosten) {
+  if (!profil.fahrzeugImBetriebsvermoegen && hatFahrzeugkosten) {
     warnungen.push(
-      'Kilometerpauschale und Fahrzeugkosten sind beide gebucht. Steuerlich geht nur eines von beidem – '
-      + 'entweder 0,30 € je Dienstkilometer bei einem Fahrzeug im Privatvermögen oder die tatsächlichen '
-      + 'Kosten bei einem Fahrzeug im Betriebsvermögen.',
+      `Fahrzeugkosten über ${fahrzeugkostenNichtAbgezogen.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € `
+      + 'sind gebucht, werden aber nicht abgezogen: Das Fahrzeug gehört laut Einstellungen nicht zum Betrieb, '
+      + 'dafür zählt die Kilometerpauschale aus dem Fahrtenbuch. Tanken, Werkstatt und TÜV sind damit abgegolten. '
+      + 'Gehört das Fahrzeug doch zum Betrieb, stell das unter Einstellungen → Profil und Steuer um.',
     );
   }
   if (profil.fahrzeugImBetriebsvermoegen && dienstKm > 0) {
@@ -380,6 +397,7 @@ export function berechneEuer({
     ausgabenNachKategorie: sortiert(ausgabenMap),
     afaJahresbetrag: round2(afaJahresbetrag),
     anlagenZugang,
+    privatanteile: round2(privatanteile),
     kmPauschaleBetrag,
     verpflegungsmehraufwand,
     zahlungsgebuehren,
@@ -437,6 +455,8 @@ export function monatsGewinne(
  * Jahr mit den 25.000 € und warnte damit zum falschen Zeitpunkt.
  */
 export interface KleinunternehmerStatus {
+  /** Das ausgewertete Jahr ist das Jahr der Gründung – es gilt nur die niedrige Grenze. */
+  imGruendungsjahr: boolean;
   jahr: number;
   umsatzVorjahr: number;
   umsatzLaufend: number;
@@ -455,8 +475,16 @@ export interface KleinunternehmerStatus {
 export function kleinunternehmerStatus(
   invoices: Invoice[],
   jahr: number,
+  /** Jahr des Beginns der Tätigkeit (0 oder leer = nicht angegeben) */
+  gruendungsjahr?: number | null,
 ): KleinunternehmerStatus {
   const w = werteFuer(jahr);
+  // Im Jahr der Gründung gibt es kein Vorjahr. Dann gilt die niedrigere
+  // Grenze schon im laufenden Jahr (§ 19 Abs. 1 Satz 2 UStG: 25.000 €) – wer
+  // sie überschreitet, ist ab diesem Umsatz regelbesteuert. Vorher maß die
+  // App auch im ersten Jahr gegen 100.000 €.
+  const imGruendungsjahr = !!gruendungsjahr && gruendungsjahr === jahr;
+  const grenzeLaufend = imGruendungsjahr ? w.kleinunternehmerVorjahr : w.kleinunternehmerLaufend;
   const umsatz = (j: number) =>
     invoices
       .filter((i) => i.year === j && i.type === 'einnahme' && zaehltZumUmsatz(i.category))
@@ -465,10 +493,10 @@ export function kleinunternehmerStatus(
   const umsatzVorjahr = umsatz(jahr - 1);
   const umsatzLaufend = umsatz(jahr);
   const vorjahrUeberschritten = umsatzVorjahr > w.kleinunternehmerVorjahr;
-  const laufendUeberschritten = umsatzLaufend > w.kleinunternehmerLaufend;
+  const laufendUeberschritten = umsatzLaufend > grenzeLaufend;
 
   let folge: KleinunternehmerStatus['folge'] = 'bleibt';
-  if (laufendUeberschritten && w.kleinunternehmerSofortverlust) folge = 'sofort';
+  if (laufendUeberschritten && (w.kleinunternehmerSofortverlust || imGruendungsjahr)) folge = 'sofort';
   else if (umsatzLaufend > w.kleinunternehmerVorjahr) folge = 'ab_folgejahr';
 
   return {
@@ -476,11 +504,12 @@ export function kleinunternehmerStatus(
     umsatzVorjahr,
     umsatzLaufend,
     grenzeVorjahr: w.kleinunternehmerVorjahr,
-    grenzeLaufend: w.kleinunternehmerLaufend,
+    grenzeLaufend,
+    imGruendungsjahr,
     vorjahrUeberschritten,
     laufendUeberschritten,
     folge,
-    verbleibendLaufend: Math.max(0, round2(w.kleinunternehmerLaufend - umsatzLaufend)),
+    verbleibendLaufend: Math.max(0, round2(grenzeLaufend - umsatzLaufend)),
   };
 }
 
@@ -492,4 +521,53 @@ export function kleinunternehmerStatus(
  */
 export function reverseChargePflichten(invoices: Invoice[], jahr: number): Invoice[] {
   return invoices.filter((i) => i.year === jahr && i.category === 'reverse_charge');
+}
+
+/**
+ * Das Jahr, in dem ein Beleg für die EÜR zählt: das Jahr der Zahlung, wenn
+ * sie eingetragen ist, sonst das Jahr des Belegs (§ 11 EStG – Zufluss und
+ * Abfluss). Anschaffungen, die über die Abschreibung laufen, richten sich
+ * weiter nach dem Kaufdatum.
+ */
+export function steuerjahr(inv: Invoice): number {
+  const bezahlt = inv.paid_date ?? '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(bezahlt)) return Number(bezahlt.slice(0, 4));
+  return inv.year;
+}
+
+export interface Paragraph13b {
+  /** Belege des Jahres, bei denen du die Umsatzsteuer selbst schuldest */
+  belege: Invoice[];
+  /** Summe der Entgelte (netto) */
+  bemessung: number;
+  /** Geschuldete Umsatzsteuer (19 %) */
+  steuer: number;
+  /** Dasselbe je Quartal (1–4) – so wird es in der Voranmeldung gemeldet */
+  jeQuartal: { quartal: number; bemessung: number; steuer: number }[];
+}
+
+/**
+ * Umsatzsteuer nach § 13b UStG auf bezogene Leistungen aus dem Ausland.
+ *
+ * Rechnet ein ausländischer Anbieter ohne deutsche Umsatzsteuer ab (Software,
+ * Plattformen, Dienstleister), schuldet der Empfänger die Steuer selbst. Das
+ * gilt auch für Kleinunternehmer – § 19 befreit nur von der Steuer auf die
+ * eigenen Umsätze. Ohne Vorsteuerabzug ist der Betrag eine echte Ausgabe.
+ * Maßgeblich ist das Belegdatum (Zeitpunkt der Leistung), nicht die Zahlung.
+ */
+export function paragraph13b(invoices: Invoice[], jahr: number): Paragraph13b {
+  const belege = invoices.filter((i) => i.type === 'ausgabe' && i.reverse_charge && i.year === jahr);
+  const quartale = [1, 2, 3, 4].map((quartal) => {
+    const bemessung = round2(
+      belege.filter((i) => Math.ceil(i.month / 3) === quartal).reduce((s, i) => s + (i.netto || i.brutto), 0),
+    );
+    return { quartal, bemessung, steuer: round2(bemessung * 0.19) };
+  });
+  const bemessung = round2(quartale.reduce((s, q) => s + q.bemessung, 0));
+  return {
+    belege,
+    bemessung,
+    steuer: round2(quartale.reduce((s, q) => s + q.steuer, 0)),
+    jeQuartal: quartale.filter((q) => q.bemessung !== 0),
+  };
 }

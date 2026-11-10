@@ -699,7 +699,7 @@ export function EmailList({
           {filter.keyword && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">"{filter.keyword}"</span>}
           {filter.from && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">von: {filter.from}</span>}
           {filter.subject && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">Betreff: {filter.subject}</span>}
-          {filter.hasAttachment && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">📎 Mit Anhang</span>}
+          {filter.hasAttachment && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">Mit Anhang</span>}
           {filter.onlyUnread && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">Ungelesen</span>}
           {filter.dateFrom && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">ab {filter.dateFrom}</span>}
           {filter.dateTo && <span className="text-xs bg-primary/10 text-primary rounded px-2 py-0.5">bis {filter.dateTo}</span>}
@@ -751,7 +751,7 @@ export function EmailList({
                       </span>
                     </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    {isStarred && <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />}
+                    {isStarred && <Star className="h-3 w-3 fill-yellow-400 text-warning" />}
                     <span className={cn('text-xs', unread ? 'text-foreground font-semibold' : 'text-muted-foreground')}>
                       {format(email.date)}
                     </span>
@@ -771,7 +771,7 @@ export function EmailList({
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     <p className="truncate text-xs text-muted-foreground flex-1">{email.snippet}</p>
                     {isAllMode && (
-                      <span className="shrink-0 text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 max-w-[100px] truncate">
+                      <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 max-w-[100px] truncate">
                         {accountEmail}
                       </span>
                     )}
@@ -780,41 +780,41 @@ export function EmailList({
               </ContextMenuTrigger>
               <ContextMenuContent className="w-52">
                 {unread
-                  ? <ContextMenuItem onSelect={() => handleContextAction('mark_read', email, accountEmail)}>✅ Als gelesen markieren</ContextMenuItem>
-                  : <ContextMenuItem onSelect={() => handleContextAction('mark_unread', email, accountEmail)}>🔵 Als ungelesen markieren</ContextMenuItem>
+                  ? <ContextMenuItem onSelect={() => handleContextAction('mark_read', email, accountEmail)}>Als gelesen markieren</ContextMenuItem>
+                  : <ContextMenuItem onSelect={() => handleContextAction('mark_unread', email, accountEmail)}>Als ungelesen markieren</ContextMenuItem>
                 }
                 {ownerIsImap ? (
                   <>
-                    <ContextMenuItem onSelect={() => handleContextAction('flag', email, accountEmail)}>🚩 Markieren (Flag)</ContextMenuItem>
-                    <ContextMenuItem onSelect={() => handleContextAction('unflag', email, accountEmail)}>🏳 Markierung entfernen</ContextMenuItem>
+                    <ContextMenuItem onSelect={() => handleContextAction('flag', email, accountEmail)}>Markieren (Flag)</ContextMenuItem>
+                    <ContextMenuItem onSelect={() => handleContextAction('unflag', email, accountEmail)}>Markierung entfernen</ContextMenuItem>
                   </>
                 ) : (
                   <>
                     {isStarred
                       ? <ContextMenuItem onSelect={() => handleContextAction('unstar', email, accountEmail)}>★ Stern entfernen</ContextMenuItem>
-                      : <ContextMenuItem onSelect={() => handleContextAction('star', email, accountEmail)}>⭐ Mit Stern markieren</ContextMenuItem>
+                      : <ContextMenuItem onSelect={() => handleContextAction('star', email, accountEmail)}>Mit Stern markieren</ContextMenuItem>
                     }
                   </>
                 )}
                 <ContextMenuSeparator />
                 {!ownerIsImap && !inArchive && (
-                  <ContextMenuItem onSelect={() => handleContextAction('archive', email, accountEmail)}>📦 Archivieren</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => handleContextAction('archive', email, accountEmail)}>Archivieren</ContextMenuItem>
                 )}
                 {!ownerIsImap && inArchive && (
-                  <ContextMenuItem onSelect={() => handleContextAction('unarchive', email, accountEmail)}>📥 In Posteingang</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => handleContextAction('unarchive', email, accountEmail)}>In Posteingang</ContextMenuItem>
                 )}
                 {!ownerIsImap && !inSpam && (
-                  <ContextMenuItem onSelect={() => handleContextAction('spam', email, accountEmail)}>🛡 Als Spam markieren</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => handleContextAction('spam', email, accountEmail)}>Als Spam markieren</ContextMenuItem>
                 )}
                 {!ownerIsImap && inSpam && (
-                  <ContextMenuItem onSelect={() => handleContextAction('not_spam', email, accountEmail)}>✅ Kein Spam</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => handleContextAction('not_spam', email, accountEmail)}>Kein Spam</ContextMenuItem>
                 )}
                 <ContextMenuSeparator />
                 <ContextMenuItem
                   onSelect={() => handleContextAction('delete', email, accountEmail)}
                   className="text-destructive focus:text-destructive"
                 >
-                  🗑 Löschen
+                  Löschen
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>

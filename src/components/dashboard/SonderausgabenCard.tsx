@@ -15,9 +15,9 @@ interface Props {
 }
 
 const ACCENT_COLORS: Record<string, string> = {
-  spenden: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
-  krankenkasse: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-  sozialversicherung: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  spenden: 'bg-rose-100 text-destructive',
+  krankenkasse: 'bg-blue-100 text-primary',
+  sozialversicherung: 'bg-amber-100 text-warning',
   privat: 'bg-gray-100 text-gray-600 dark:bg-gray-800/40 dark:text-gray-400',
 };
 
@@ -74,7 +74,7 @@ export function SonderausgabenCard({ invoices, privacyMode, loading }: Props) {
     <Card className="rounded-xl shadow-sm h-full">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Heart className="h-4 w-4 text-rose-500" />
+          <Heart className="h-4 w-4 text-destructive" />
           Sonderausgaben & Privat
           <InfoTooltip text="Sonderausgaben (z. B. Krankenkasse, Spenden) können ggf. in der Einkommensteuererklärung geltend gemacht werden. Private Ausgaben sind steuerlich nicht absetzbar. Beide Kategorien senken das Saldo, aber nicht das steuerliche Betriebsergebnis." side="right" />
         </CardTitle>

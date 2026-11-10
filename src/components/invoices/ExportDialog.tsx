@@ -54,22 +54,22 @@ const PERIOD_OPTIONS = [
 const FORMAT_OPTIONS: ReadonlyArray<{ value: ExportFormat; label: string; description: string }> = [
   {
     value: 'xlsx',
-    label: '📊 Excel (XLSX)',
+    label: 'Excel (XLSX)',
     description: 'Excel-Datei mit 4 Sheets (Alle Belege, Zusammenfassung, Nach Monat, Hinweise)',
   },
   {
     value: 'buchungen',
-    label: '📋 Buchungen für den Steuerberater (CSV)',
+    label: 'Buchungen für den Steuerberater (CSV)',
     description: 'CSV mit Konto, Gegenkonto und Buchungstext nach SKR03 – zum Einlesen in der Kanzlei. Kein fertiger DATEV-Buchungsstapel: Dafür fehlen Berater- und Mandantennummer.',
   },
   {
     value: 'zip',
-    label: '🗂 ZIP (Rechnungen als PDF)',
+    label: 'ZIP (Rechnungen als PDF)',
     description: 'ZIP-Archiv mit PDFs geordnet nach Monat → Kategorie, Dateinamen mit Datum/Partner/Betrag',
   },
   {
     value: 'all',
-    label: '📦 Alles (Excel + ZIP)',
+    label: 'Alles (Excel + ZIP)',
     description: 'Beides – zuerst Excel, dann ZIP (je ein Speichern-Dialog)',
   },
 ];

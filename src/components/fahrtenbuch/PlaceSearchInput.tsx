@@ -93,7 +93,7 @@ export function PlaceSearchInput({ value, onChange, placeholder, className }: Pr
               <MapPin className="h-3 w-3 mt-0.5 flex-shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <div className="font-medium truncate">{place.shortName}</div>
-                <div className="text-muted-foreground truncate text-[10px]">{place.displayName}</div>
+                <div className="text-muted-foreground truncate text-[11px]">{place.displayName}</div>
               </div>
             </button>
           ))}

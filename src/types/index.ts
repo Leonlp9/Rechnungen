@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store';
 // ─── Invoice Types ────────────────────────────────────────────────────────────
 
 export const INVOICE_TYPES = ['einnahme', 'ausgabe', 'info'] as const;
@@ -330,7 +331,12 @@ export function getCategoriesForTypeFiltered(
 }
 
 export function getDefaultCategoryForType(type: InvoiceType): Category {
-  if (type === 'einnahme') return 'umsatz_pflichtig';
+  // Ein Kleinunternehmer weist keine Umsatzsteuer aus – seine Einnahmen sind
+  // „steuerfrei (§ 19)". Vorher stand hier für alle „steuerpflichtig", und so
+  // landete jede von Hand erfasste Einnahme in der falschen Kategorie.
+  if (type === 'einnahme') {
+    return useAppStore.getState().steuerregelung === 'kleinunternehmer' ? 'umsatz_steuerfrei' : 'umsatz_pflichtig';
+  }
   if (type === 'info') return 'vertraege';
   return 'sonstiges';
 }
@@ -476,6 +482,25 @@ export interface Invoice {
   delivery_date: string;
   /** Falls Stornobuchung: ID des stornierten Belegs */
   storno_of: string;
+  /**
+   * Tag, an dem das Geld geflossen ist (JJJJ-MM-TT). Leer = nicht angegeben,
+   * dann zählt wie bisher das Belegdatum. Die EÜR folgt dem Geldfluss
+   * (§ 11 EStG): Eine Rechnung vom Dezember, die im Januar bezahlt wird,
+   * gehört ins neue Jahr.
+   */
+  paid_date?: string;
+  /**
+   * Nur Ausgaben: Leistung eines Unternehmens aus dem Ausland ohne deutsche
+   * Umsatzsteuer. Die Steuer schuldet dann der Empfänger (§ 13b UStG) – auch
+   * als Kleinunternehmer.
+   */
+  reverse_charge?: boolean;
+  /** Privat genutzter Anteil in Prozent (0–100). Mindert den abziehbaren Betrag. */
+  private_share?: number;
+  /** Art des Wirtschaftsguts (Schlüssel aus `lib/afa`). Leer = aus dem Text erkannt. */
+  asset_kind?: string;
+  /** Gewählte Abschreibungsmethode. Leer = die empfohlene. */
+  asset_method?: string;
   /** Extrahierter Volltext des PDFs für die Volltextsuche */
   pdf_text?: string;
   /** Verknüpftes Projekt (optional) */

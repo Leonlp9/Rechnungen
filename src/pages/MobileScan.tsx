@@ -287,7 +287,7 @@ export default function MobileScanPage() {
             {pages.map((p, i) => (
               <div key={i} className="relative shrink-0">
                 <img src={p} alt={`Seite ${i + 1}`} className="h-28 w-20 rounded-xl object-cover" />
-                <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">
+                <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[11px] font-medium text-white">
                   {i + 1}
                 </span>
                 <div className="absolute -right-1 -top-1 flex gap-0.5">

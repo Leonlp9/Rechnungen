@@ -33,7 +33,13 @@ trailer<</Root 1 0 R/Size 6>>
  * sorgen dafür, dass Vite nicht meckert, wenn die Datei gar nicht existiert.
  */
 type DevDaten = Record<string, Array<Record<string, unknown>>>;
-const devDatenModule = import.meta.glob<{ default: DevDaten }>('./devdaten/backup.json', { eager: true });
+// Nur im Entwicklungsmodus einbinden. Ohne diese Bedingung landete der Auszug
+// – also Anschrift, Steuernummer und alle Belege – auch im fertigen Build,
+// sobald die Datei beim Bauen im Ordner lag: Der eager-Import steht auf
+// oberster Ebene und wurde nicht wegoptimiert.
+const devDatenModule: Record<string, { default: DevDaten }> = import.meta.env.DEV
+  ? import.meta.glob<{ default: DevDaten }>('./devdaten/backup.json', { eager: true })
+  : {};
 const devDaten: DevDaten | null =
   Object.values(devDatenModule)[0]?.default ?? null;
 

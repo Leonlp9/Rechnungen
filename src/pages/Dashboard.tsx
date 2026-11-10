@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react';
+import { Ueberblick } from '@/components/dashboard/Ueberblick';
+import { Segmented } from '@/components/ui/segmented';
 import { Settings2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -63,9 +65,46 @@ function DragPreview({ type }: { type: NodeType }) {
   );
 }
 
-// ─── Dashboard ───────────────────────────────────────────────────────────────
+// ─── Übersicht ───────────────────────────────────────────────────────────────
+//
+// Zwei Ansichten: der feste Überblick (Normalfall) und die frei belegbare
+// Tafel für alle, die sich ihre eigene Auswertung zusammenstellen. Welche
+// zuletzt offen war, merkt sich das Gerät.
+
+type Ansicht = 'ueberblick' | 'tafel';
+const ANSICHT_KEY = 'Klevr-uebersicht-ansicht';
+
+function gemerkteAnsicht(): Ansicht {
+  try {
+    return localStorage.getItem(ANSICHT_KEY) === 'tafel' ? 'tafel' : 'ueberblick';
+  } catch {
+    return 'ueberblick';
+  }
+}
 
 export default function Dashboard() {
+  const [ansicht, setAnsichtState] = useState<Ansicht>(gemerkteAnsicht);
+  const setAnsicht = (a: Ansicht) => {
+    setAnsichtState(a);
+    try { localStorage.setItem(ANSICHT_KEY, a); } catch { /* dann eben nur für diese Sitzung */ }
+  };
+  const schalter = (
+    <Segmented
+      value={ansicht}
+      onChange={setAnsicht}
+      options={[
+        { value: 'ueberblick' as const, label: 'Überblick' },
+        { value: 'tafel' as const, label: 'Eigene Tafel' },
+      ]}
+      className="w-52"
+    />
+  );
+  return ansicht === 'tafel' ? <Tafel ansicht={schalter} /> : <Ueberblick ansicht={schalter} />;
+}
+
+// ─── Eigene Tafel ────────────────────────────────────────────────────────────
+
+function Tafel({ ansicht }: { ansicht: React.ReactNode }) {
   const data = useDashboardData();
   const {
     layout, setLayout, resetLayout,
@@ -284,7 +323,7 @@ export default function Dashboard() {
       <DashboardContext.Provider value={{ ...data, editMode }}>
         <div className="space-y-4">
           <PageHeader
-            title="Dashboard"
+            title="Übersicht"
             actions={
               <>
                 {/* Zeitraum als EIN Knopf statt zwei Auswahlfeldern –
@@ -326,6 +365,8 @@ export default function Dashboard() {
             }
           />
 
+          <div className="flex justify-center">{ansicht}</div>
+
           <MobileDashboard
             layout={mobileLayout}
             onChange={setMobileLayout}
@@ -359,8 +400,9 @@ export default function Dashboard() {
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold">Dashboard</h1>
+              <h1 className="text-xl font-semibold">Übersicht</h1>
               <div className="flex items-center gap-2">
+                {ansicht}
                 <Select
                   value={String(data.selectedMonth)}
                   onValueChange={(v) => data.setSelectedMonth(Number(v))}
@@ -374,9 +416,7 @@ export default function Dashboard() {
                           <span className="flex items-center gap-2">
                             {name}
                             {isCurrentMonth && (
-                              <span className="text-[10px] bg-primary/15 text-primary rounded px-1 py-0.5 leading-none font-medium">
-                                aktuell
-                              </span>
+                              <span className="text-xs text-muted-foreground">aktuell</span>
                             )}
                           </span>
                         </SelectItem>
@@ -445,7 +485,7 @@ export default function Dashboard() {
       <ConfirmDialog
         open={confirmDelete !== null}
         title="Element entfernen?"
-        description="Soll dieses Element wirklich aus dem Dashboard entfernt werden?"
+        description="Das Element verschwindet aus der Übersicht. Du kannst es jederzeit wieder hinzufügen."
         confirmLabel="Entfernen"
         cancelLabel="Abbrechen"
         destructive
@@ -456,8 +496,8 @@ export default function Dashboard() {
       {/* Confirm: reset layout */}
       <ConfirmDialog
         open={confirmReset}
-        title="Layout zurücksetzen?"
-        description="Das Layout wird auf die Standardansicht zurückgesetzt. Alle Anpassungen gehen verloren."
+        title="Auf Standard zurücksetzen?"
+        description="Deine Anordnung wird verworfen und die mitgelieferte Übersicht wiederhergestellt."
         confirmLabel="Zurücksetzen"
         cancelLabel="Abbrechen"
         destructive

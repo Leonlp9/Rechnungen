@@ -199,7 +199,7 @@ export const RecentEmailsCard: React.FC<RecentEmailsCardProps> = ({ editMode = f
                       {email.snippet}
                     </p>
                   </div>
-                  <span className="text-[10px] text-muted-foreground/60 flex-shrink-0 pt-0.5">
+                  <span className="text-[11px] text-muted-foreground/60 flex-shrink-0 pt-0.5">
                     {formatEmailDate(email.date)}
                   </span>
                 </div>

@@ -58,7 +58,7 @@ export function VermoegenCheckCard() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          <ShieldCheck className="h-4 w-4 text-positive" />
           <span className="text-sm font-semibold">Vermögens-Check</span>
         </div>
         <span className="text-xs text-muted-foreground">Stand: {selectedYear}</span>
@@ -67,7 +67,7 @@ export function VermoegenCheckCard() {
       <div className="flex-1 p-4 space-y-4">
         {/* Aktiva */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide">
+          <div className="flex items-center gap-2 text-xs font-semibold text-positive uppercase tracking-wide">
             <TrendingUp className="h-3.5 w-3.5" />
             Aktiva (Was du hast)
           </div>
@@ -85,20 +85,20 @@ export function VermoegenCheckCard() {
               <span className="font-medium">{fmt(data.anlagenRestwert)}</span>
             </div>
             {data.gwgAnzahl > 0 && (
-              <div className="flex justify-between text-[10px] text-muted-foreground/70 pl-4">
+              <div className="flex justify-between text-[11px] text-muted-foreground/70 pl-4">
                 <span>+ {data.gwgAnzahl} GWG (Buchwert 0 €, Anschaffung: {fmt(data.gwgAnschaffung)})</span>
               </div>
             )}
             <div className="flex justify-between text-xs border-t pt-1.5 font-semibold">
               <span>Summe Aktiva</span>
-              <span className="text-green-700 dark:text-green-400">{fmt(data.aktiva)}</span>
+              <span className="text-positive">{fmt(data.aktiva)}</span>
             </div>
           </div>
         </div>
 
         {/* Passiva */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wide">
+          <div className="flex items-center gap-2 text-xs font-semibold text-destructive uppercase tracking-wide">
             <TrendingDown className="h-3.5 w-3.5" />
             Passiva (Was du schuldest)
           </div>
@@ -119,26 +119,26 @@ export function VermoegenCheckCard() {
             )}
             <div className="flex justify-between text-xs border-t pt-1.5 font-semibold">
               <span>Summe Passiva</span>
-              <span className="text-red-700 dark:text-red-400">− {fmt(data.passiva)}</span>
+              <span className="text-destructive">− {fmt(data.passiva)}</span>
             </div>
           </div>
         </div>
 
         {/* Netto-Vermögen */}
-        <div className={`rounded-lg p-3 text-center ${data.nettoVermoegen >= 0 ? 'bg-emerald-500/10 border border-emerald-300/30' : 'bg-red-500/10 border border-red-300/30'}`}>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">Netto-Vermögen</div>
-          <div className={`text-xl font-bold ${data.nettoVermoegen >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
+        <div className={`rounded-lg p-3 text-center ${data.nettoVermoegen >= 0 ? 'bg-positive/10 border border-positive/30' : 'bg-destructive/10 border border-destructive/30'}`}>
+          <div className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1">Netto-Vermögen</div>
+          <div className={`text-xl font-bold ${data.nettoVermoegen >= 0 ? 'text-positive' : 'text-destructive'}`}>
             {fmt(data.nettoVermoegen)}
           </div>
-          <div className="text-[10px] text-muted-foreground mt-1">
+          <div className="text-[11px] text-muted-foreground mt-1">
             Aktiva − Rückstellungen = das bleibt dir wirklich
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2 border-t bg-muted/20 text-[10px] text-muted-foreground">
-        💡 Vereinfachte Unternehmer-Übersicht – keine Bilanz nach HGB
+      <div className="px-4 py-2 border-t bg-muted/20 text-[11px] text-muted-foreground">
+        Vereinfachte Unternehmer-Übersicht – keine Bilanz nach HGB
       </div>
     </div>
   );
@@ -197,18 +197,18 @@ export function InvestitionsSpiegelCard() {
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-medium truncate">{item.label}</span>
             {item.isGwg && (
-              <span className="text-[9px] rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 font-medium shrink-0">GWG</span>
+              <span className="text-[11px] rounded bg-positive/15 text-positive px-1.5 py-0.5 font-medium shrink-0">GWG</span>
             )}
           </div>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {item.typ} · {item.isGwg ? `Sofortabzug ${item.endeJahr}` : `bis ${item.endeJahr}`}
           </span>
         </div>
         <div className="text-right shrink-0 ml-3">
-          <div className={`text-xs font-semibold ${item.restwert > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+          <div className={`text-xs font-semibold ${item.restwert > 0 ? 'text-positive' : 'text-muted-foreground'}`}>
             {fmt(item.restwert)}
           </div>
-          <div className="text-[10px] text-muted-foreground">von {fmt(item.kaufpreis)}</div>
+          <div className="text-[11px] text-muted-foreground">von {fmt(item.kaufpreis)}</div>
         </div>
       </div>
       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
@@ -217,7 +217,7 @@ export function InvestitionsSpiegelCard() {
           style={{ width: `${item.prozent}%` }}
         />
       </div>
-      <div className="text-[10px] text-muted-foreground text-right">{item.prozent}% abgeschrieben</div>
+      <div className="text-[11px] text-muted-foreground text-right">{item.prozent}% abgeschrieben</div>
     </div>
   );
 
@@ -226,7 +226,7 @@ export function InvestitionsSpiegelCard() {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
         <div className="flex items-center gap-2">
-          <Package className="h-4 w-4 text-violet-500" />
+          <Package className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">Investitions-Spiegel</span>
         </div>
         <span className="text-xs text-muted-foreground">{afaLinear.length} AfA + {gwgItems.length} GWG · {selectedYear}</span>
@@ -235,16 +235,16 @@ export function InvestitionsSpiegelCard() {
       {/* Summary */}
       <div className="grid grid-cols-3 divide-x border-b">
         <div className="px-3 py-2 text-center">
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Anschaffung</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">Anschaffung</div>
           <div className="text-sm font-bold mt-0.5">{fmt(totalKaufpreis)}</div>
         </div>
         <div className="px-3 py-2 text-center">
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Abgeschrieben</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">Abgeschrieben</div>
           <div className="text-sm font-bold text-red-600/80 mt-0.5">− {fmt(totalAbgeschrieben)}</div>
         </div>
         <div className="px-3 py-2 text-center">
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Restwert</div>
-          <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{fmt(totalRestwert)}</div>
+          <div className="text-[11px] text-muted-foreground uppercase tracking-wide">Restwert</div>
+          <div className="text-sm font-bold text-positive mt-0.5">{fmt(totalRestwert)}</div>
         </div>
       </div>
 
@@ -261,7 +261,7 @@ export function InvestitionsSpiegelCard() {
             {afaLinear.map((item, i) => renderItem(item, i))}
             {/* GWG danach */}
             {gwgItems.length > 0 && afaLinear.length > 0 && (
-              <div className="px-4 py-1.5 bg-muted/30 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+              <div className="px-4 py-1.5 bg-muted/30 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
                 GWG – Sofort abgeschrieben (Restwert 0 €)
               </div>
             )}
@@ -271,7 +271,7 @@ export function InvestitionsSpiegelCard() {
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2 border-t bg-muted/20 text-[10px] text-muted-foreground">
+      <div className="px-4 py-2 border-t bg-muted/20 text-[11px] text-muted-foreground">
         Restwert = Anschaffungskosten − kumulierte AfA (Ende {selectedYear})
       </div>
     </div>

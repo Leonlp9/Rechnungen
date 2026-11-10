@@ -120,6 +120,7 @@ export function useDashboardData(): DashboardData {
   const steuerregelung = useAppStore((s) => s.steuerregelung);
   const rechtsform = useAppStore((s) => s.rechtsform);
   const fahrzeugImBetriebsvermoegen = useAppStore((s) => s.fahrzeugImBetriebsvermoegen);
+  const gruendungsjahr = useAppStore((s) => s.gruendungsjahr);
   const verheiratet = useAppStore((s) => s.verheiratet);
   const kirchensteuerSatz = useAppStore((s) => s.kirchensteuerSatz);
   const gewerbesteuerHebesatz = useAppStore((s) => s.gewerbesteuerHebesatz);
@@ -339,8 +340,8 @@ export function useDashboardData(): DashboardData {
   );
 
   const kuStatus = useMemo(
-    () => kleinunternehmerStatus(invoices, selectedYear),
-    [invoices, selectedYear],
+    () => kleinunternehmerStatus(invoices, selectedYear, gruendungsjahr),
+    [invoices, selectedYear, gruendungsjahr],
   );
 
   // ── Gesamt-Kennzahlen (alle Jahre) ───────────────────────────────────────

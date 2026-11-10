@@ -1034,7 +1034,53 @@ export default function InvoiceDesigner() {
   // was übrig bleibt – vorher war es genau andersherum.
   return (
     <HandyKontext.Provider value={false}>
-      <div ref={rahmen} className="flex h-full overflow-hidden">
+      <div className="flex h-full flex-col overflow-hidden">
+        {/* Kopfleiste: welche Vorlage, was man mit ihr tun kann, und der Weg
+            zur Rechnung. Vorher standen hier vier Symbolknöpfe ohne Worte in
+            der Seitenspalte. */}
+        <div data-tutorial="designer-template-list" className="flex h-14 shrink-0 items-center gap-2 border-b border-border pr-4 pl-5">
+          <h1 className="mr-1 shrink-0 text-[17px] font-semibold whitespace-nowrap">Vorlagen</h1>
+          <Select
+            value={vorlage.id}
+            onValueChange={(v) => { setOffeneVorlage(v); setGewaehlterBaustein(null); }}
+          >
+            <SelectTrigger className="h-8 w-[200px] shrink-0 text-[13px]" aria-label="Vorlage wählen">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {vorlagen.map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.name}{v.art === 'gutschrift' ? ' (Gutschrift)' : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="ghost" className="shrink-0 text-muted-foreground" onClick={vorlageKopieren} title="Eine Kopie dieser Vorlage anlegen">
+            <Copy /><span className="hidden xl:inline">Duplizieren</span>
+          </Button>
+          <Button variant="ghost" className="shrink-0 text-muted-foreground" onClick={bearbeitenOeffnen} title="Name und Art ändern">
+            <Pencil /><span className="hidden xl:inline">Umbenennen</span>
+          </Button>
+          {vorlage.mitgeliefert ? (
+            <Button variant="ghost" className="shrink-0 text-muted-foreground" onClick={vorlageZuruecksetzen} title="Alle Änderungen an dieser Vorlage verwerfen">
+              <RotateCcw /><span className="hidden xl:inline">Zurücksetzen</span>
+            </Button>
+          ) : (
+            <Button variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => setLoeschenOffen(true)} title="Vorlage löschen">
+              <Trash2 /><span className="hidden xl:inline">Löschen</span>
+            </Button>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Button variant="outline" onClick={() => setNeuOffen(true)}>
+              <Plus />Neue Vorlage
+            </Button>
+            <Button onClick={rechnungSchreiben}>
+              <FilePlus2 />Rechnung damit schreiben
+            </Button>
+          </div>
+        </div>
+
+      <div ref={rahmen} className="flex min-h-0 flex-1 overflow-hidden">
         <aside
           className={cn(
             'flex flex-col overflow-hidden border-border bg-background',
@@ -1043,54 +1089,11 @@ export default function InvoiceDesigner() {
               : 'w-[380px] shrink-0 border-r',
           )}
         >
-          <div data-tutorial="designer-template-list" className="shrink-0 space-y-2 border-b border-border p-3">
-            <Select
-              value={vorlage.id}
-              onValueChange={(v) => { setOffeneVorlage(v); setGewaehlterBaustein(null); }}
-            >
-              <SelectTrigger className="h-9 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {vorlagen.map((v) => (
-                  <SelectItem key={v.id} value={v.id}>
-                    {v.name}{v.art === 'gutschrift' ? ' · Gutschrift' : ''}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <div className="flex gap-1">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setNeuOffen(true)} title="Neue Vorlage anlegen">
-                <Plus /> Neu
-              </Button>
-              <Button variant="outline" size="icon-sm" onClick={vorlageKopieren} title="Vorlage kopieren">
-                <Copy />
-              </Button>
-              <Button variant="outline" size="icon-sm" title="Name und Art ändern" onClick={bearbeitenOeffnen}>
-                <Pencil />
-              </Button>
-              {vorlage.mitgeliefert ? (
-                <Button variant="outline" size="icon-sm" onClick={vorlageZuruecksetzen} title="Auf Auslieferungsstand zurücksetzen">
-                  <RotateCcw />
-                </Button>
-              ) : (
-                <Button variant="outline" size="icon-sm" onClick={() => setLoeschenOffen(true)} title="Vorlage löschen">
-                  <Trash2 className="text-destructive" />
-                </Button>
-              )}
-            </div>
-
-            <Button variant="secondary" size="sm" className="w-full" onClick={rechnungSchreiben}>
-              <FilePlus2 /> Rechnung damit schreiben
-            </Button>
-
-            {vorlage.mitgeliefert && (
-              <p className="px-0.5 text-[11px] leading-snug text-muted-foreground">
-                Mitgelieferte Vorlage – die erste Änderung legt automatisch eine eigene Kopie an.
-              </p>
-            )}
-          </div>
+          {vorlage.mitgeliefert && (
+            <p className="shrink-0 border-b border-border px-4 py-2.5 text-[13px] leading-snug text-muted-foreground">
+              Mitgelieferte Vorlage. Sobald du etwas änderst, arbeitest du an deiner eigenen Kopie.
+            </p>
+          )}
 
           <div className="shrink-0 px-3 pt-3">
             <Segmented
@@ -1139,6 +1142,7 @@ export default function InvoiceDesigner() {
         </main>
 
         {dialoge}
+      </div>
       </div>
     </HandyKontext.Provider>
   );

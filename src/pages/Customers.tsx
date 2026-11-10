@@ -1,15 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { customers } from '@/lib/db';
 import type { Customer } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EmptyState, Page, Panel } from '@/components/ui/page';
+import { Field, Textarea } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { FormGroup, FormRow, FormFullRow, FIELD } from '@/components/ui/form-list';
@@ -17,7 +15,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { SearchField } from '@/components/ui/search-field';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { toast } from 'sonner';
-import { Plus, Users, Pencil, Trash2, Mail, Phone, MapPin, Building2, TrendingUp } from 'lucide-react';
+import { FilePlus2, Plus, Users, Trash2 } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { fmtCurrency } from '@/lib/utils';
 
@@ -29,7 +27,9 @@ export default function CustomersPage() {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const invoices = useAppStore((s) => s.invoices);
+  const privacyMode = useAppStore((s) => s.privacyMode);
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
 
   // Umsatz pro Kunde aggregieren (Einnahmen, die den Kundennamen als Partner haben)
   const revenueByName = useMemo(() => {
@@ -56,7 +56,7 @@ export default function CustomersPage() {
   const handleSave = async (data: Partial<Customer>) => {
     if (editing) {
       await customers.update(editing.id, data);
-      toast.success('Kunde aktualisiert');
+      toast.success('Kunde gespeichert');
     } else {
       const number = await customers.generateNextNumber();
       await customers.save({ name: data.name!, customer_number: number, country: data.country || 'DE', payment_days: data.payment_days ?? 14, ...data });
@@ -82,7 +82,7 @@ export default function CustomersPage() {
       <CustomerForm
         initial={editing}
         onSave={handleSave}
-        onDelete={isMobile && editing ? () => handleDelete(editing) : undefined}
+        onDelete={editing ? () => handleDelete(editing) : undefined}
       />
     </ResponsiveModal>
   );
@@ -127,7 +127,7 @@ export default function CustomersPage() {
                   key={c.id}
                   label={c.name}
                   hint={[c.email, place, c.customer_number].filter(Boolean).join(' · ') || undefined}
-                  value={revenue > 0 ? <span className="text-green-600">{fmtCurrency(revenue, false)}</span> : undefined}
+                  value={revenue > 0 ? fmtCurrency(revenue, privacyMode) : undefined}
                   onClick={() => { setEditing(c); setShowForm(true); }}
                 />
               );
@@ -141,75 +141,83 @@ export default function CustomersPage() {
   }
 
   // ── Desktop ──
+  // Eine Tabelle statt Karten: Kunden vergleicht man in Spalten (Ort, Umsatz),
+  // und zwölf Zeilen passen dorthin, wo vorher sechs Karten standen. Ein Klick
+  // auf die Zeile öffnet den Kunden; die Rechnung dazu ist einen Klick entfernt.
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Users className="h-6 w-6" /> Kunden</h1>
-        <Button onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-2 h-4 w-4" /> Neuer Kunde</Button>
-      </div>
+    <Page width="wide" className="space-y-4 md:space-y-4">
+      <PageHeader
+        title="Kunden"
+        actions={
+          <Button onClick={() => { setEditing(null); setShowForm(true); }}>
+            <Plus className="h-4 w-4" />Neuer Kunde
+          </Button>
+        }
+      />
 
-      <Input placeholder="Kunden suchen…" value={search} onChange={e => setSearch(e.target.value)} className="max-w-md" />
-
-      {loading ? (
-        <p className="text-sm text-muted-foreground text-center py-8">Lade...</p>
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">Keine Kunden gefunden.</p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(c => (
-            <Card key={c.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-base">{c.name}</CardTitle>
-                    {c.customer_number && <p className="text-xs text-muted-foreground font-mono">{c.customer_number}</p>}
-                  </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => { setEditing(c); setShowForm(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm"><Trash2 className="h-3.5 w-3.5" /></Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Kunde löschen?</AlertDialogTitle>
-                          <AlertDialogDescription>„{c.name}" wird unwiderruflich gelöscht.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleDelete(c)}>Löschen</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-1 text-sm">
-                {c.email && <div className="flex items-center gap-2 text-muted-foreground"><Mail className="h-3.5 w-3.5" /> {c.email}</div>}
-                {c.phone && <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5" /> {c.phone}</div>}
-                {(c.street || c.city) && <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5" /> {[c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</div>}
-                {c.tax_id && <div className="flex items-center gap-2 text-muted-foreground"><Building2 className="h-3.5 w-3.5" /> {c.tax_id}</div>}
-                <p className="text-xs text-muted-foreground">Zahlungsziel: {c.payment_days} Tage</p>
-                {(() => {
-                  const revenue = revenueByName.get(c.name.trim().toLowerCase()) ?? 0;
-                  if (revenue <= 0) return null;
-                  return (
-                    <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-border/50">
-                      <TrendingUp className="h-3.5 w-3.5 text-green-600 shrink-0" />
-                      <span className="text-xs font-semibold text-green-700 dark:text-green-400">
-                        {fmtCurrency(revenue, false)} Umsatz gesamt
-                      </span>
-                    </div>
-                  );
-                })()}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      {allCustomers.length > 0 && (
+        <Input placeholder="Kunden durchsuchen" value={search} onChange={(e) => setSearch(e.target.value)} className="w-64" />
       )}
 
+      <Panel>
+        {loading ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">Lade …</p>
+        ) : allCustomers.length === 0 ? (
+          <EmptyState
+            icon={<Users />}
+            title="Noch keine Kunden"
+            text="Leg einen Kunden an, dann füllt sich beim Rechnungschreiben die Anschrift von selbst."
+            action={<Button onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="h-4 w-4" />Neuer Kunde</Button>}
+          />
+        ) : filtered.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">Kein Kunde passt zu „{search}“.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Ort</TableHead>
+                <TableHead>Kontakt</TableHead>
+                <TableHead className="text-right">Zahlungsziel</TableHead>
+                <TableHead className="text-right">Umsatz</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((c) => {
+                const revenue = revenueByName.get(c.name.trim().toLowerCase()) ?? 0;
+                return (
+                  <TableRow key={c.id} className="group cursor-pointer" onClick={() => { setEditing(c); setShowForm(true); }}>
+                    <TableCell>
+                      <div className="font-medium">{c.name}</div>
+                      {c.customer_number && <div className="text-[13px] text-muted-foreground">{c.customer_number}</div>}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{[c.zip, c.city].filter(Boolean).join(' ') || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{c.email || c.phone || '—'}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">{c.payment_days} Tage</TableCell>
+                    <TableCell className="text-right">{revenue > 0 ? fmtCurrency(revenue, privacyMode) : <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="py-0 text-right" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={`Rechnung an ${c.name} schreiben`}
+                        aria-label={`Rechnung an ${c.name} schreiben`}
+                        className="text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        onClick={() => navigate(`/write-invoice?kunde=${encodeURIComponent(c.id)}`)}
+                      >
+                        <FilePlus2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+
       {formModal}
-    </div>
+    </Page>
   );
 }
 
@@ -233,9 +241,10 @@ function CustomerForm({
   const [paymentDays, setPaymentDays] = useState(String(initial?.payment_days ?? 14));
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [saving, setSaving] = useState(false);
+  const [loeschenOffen, setLoeschenOffen] = useState(false);
 
   const handleSubmit = async () => {
-    if (!name) { toast.error('Name ist erforderlich'); return; }
+    if (!name.trim()) { toast.error('Bitte einen Namen eintragen.'); return; }
     setSaving(true);
     try {
       await onSave({ name, email: email || undefined, phone: phone || undefined, street: street || undefined, zip: zip || undefined, city: city || undefined, tax_id: taxId || undefined, payment_days: parseInt(paymentDays) || 14, notes: notes || undefined });
@@ -306,22 +315,45 @@ function CustomerForm({
 
   return (
     <div className="space-y-4">
-      <div><Label>Name / Firma *</Label><Input value={name} onChange={e => setName(e.target.value)} /></div>
-      <div className="grid grid-cols-2 gap-3">
-        <div><Label>E-Mail</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} /></div>
-        <div><Label>Telefon</Label><Input value={phone} onChange={e => setPhone(e.target.value)} /></div>
-      </div>
-      <div><Label>Straße</Label><Input value={street} onChange={e => setStreet(e.target.value)} /></div>
-      <div className="grid grid-cols-2 gap-3">
-        <div><Label>PLZ</Label><Input value={zip} onChange={e => setZip(e.target.value)} /></div>
-        <div><Label>Stadt</Label><Input value={city} onChange={e => setCity(e.target.value)} /></div>
+      <Field label="Name oder Firma"><Input value={name} onChange={(e) => setName(e.target.value)} autoFocus={!initial} /></Field>
+      <Field label="Straße und Hausnummer"><Input value={street} onChange={(e) => setStreet(e.target.value)} /></Field>
+      <div className="grid grid-cols-[7rem_1fr] gap-3">
+        <Field label="PLZ"><Input value={zip} onChange={(e) => setZip(e.target.value)} /></Field>
+        <Field label="Ort"><Input value={city} onChange={(e) => setCity(e.target.value)} /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div><Label>USt-IdNr.</Label><Input value={taxId} onChange={e => setTaxId(e.target.value)} /></div>
-        <div><Label>Zahlungsziel (Tage)</Label><Input type="number" value={paymentDays} onChange={e => setPaymentDays(e.target.value)} /></div>
+        <Field label="E-Mail" optional><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Telefon" optional><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
       </div>
-      <div><Label>Notizen</Label><textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm" /></div>
-      <Button onClick={handleSubmit} disabled={saving} className="w-full">{saving ? 'Speichere…' : (initial ? 'Aktualisieren' : 'Kunde anlegen')}</Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="USt-IdNr." optional hint="Nur bei Geschäftskunden im EU-Ausland nötig.">
+          <Input value={taxId} onChange={(e) => setTaxId(e.target.value)} />
+        </Field>
+        <Field label="Zahlungsziel in Tagen">
+          <Input type="number" min={0} value={paymentDays} onChange={(e) => setPaymentDays(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Notiz" optional><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} /></Field>
+      <div className="flex items-center gap-2 pt-1">
+        {onDelete && (
+          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setLoeschenOffen(true)}>
+            <Trash2 className="h-4 w-4" />Löschen
+          </Button>
+        )}
+        <Button onClick={handleSubmit} disabled={saving} className="ml-auto min-w-28">
+          {saving ? 'Speichere …' : initial ? 'Speichern' : 'Kunde anlegen'}
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={loeschenOffen}
+        title={`„${initial?.name ?? ''}“ löschen?`}
+        description="Der Kunde verschwindet aus dem Kundenstamm. Bereits geschriebene Rechnungen und Belege bleiben erhalten."
+        confirmLabel="Löschen"
+        cancelLabel="Abbrechen"
+        destructive
+        onConfirm={() => { setLoeschenOffen(false); onDelete?.(); }}
+        onCancel={() => setLoeschenOffen(false)}
+      />
     </div>
   );
 }

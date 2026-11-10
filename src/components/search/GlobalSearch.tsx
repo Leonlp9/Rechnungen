@@ -33,7 +33,6 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const setDarkMode = useAppStore((s) => s.setDarkMode);
   const privacyMode = useAppStore((s) => s.privacyMode);
   const togglePrivacyMode = useAppStore((s) => s.togglePrivacyMode);
-  const invoices = useAppStore((s) => s.invoices);
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Map<string, SearchResult[]>>(new Map());
@@ -69,8 +68,11 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         togglePrivacyMode: () => { togglePrivacyMode(); onClose(); },
       })
     );
-    registerSearchProvider(createInvoiceProvider(nav, () => invoices));
-    registerSearchProvider(createPdfProvider(nav, () => invoices));
+    // Den Bestand zur Laufzeit aus dem Store lesen. Vorher hing hier die
+    // (leere) Liste vom ersten Aufbau fest, und jede Eingabe lud deshalb alle
+    // Belege neu aus der Datenbank.
+    registerSearchProvider(createInvoiceProvider(nav, () => useAppStore.getState().invoices));
+    registerSearchProvider(createPdfProvider(nav, () => useAppStore.getState().invoices));
     registerSearchProvider(createHelpProvider(nav));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -252,7 +254,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 <X className="h-4 w-4" />
               </button>
             )}
-            <kbd className="hidden sm:flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 text-[10px] text-muted-foreground ml-2">
+            <kbd className="hidden sm:flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 text-[11px] text-muted-foreground ml-2">
               Esc
             </kbd>
           </div>
@@ -271,7 +273,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 PDF-Volltextsuche
               </label>
               {query && (
-                <span className="ml-auto text-[10px] text-muted-foreground">
+                <span className="ml-auto text-[11px] text-muted-foreground">
                   {loading ? 'Suche läuft…' : `${totalResults} Treffer`}
                 </span>
               )}
@@ -282,7 +284,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           <CommandList className="max-h-[60vh] overflow-y-auto p-2">
             {!query && (
               <div className="py-10 text-center text-sm text-muted-foreground">
-                <p className="text-base mb-1">🔍 Suche starten</p>
+                <p className="text-base mb-1">Suche starten</p>
                 <p className="text-xs">Rechnungen, Seiten, Einstellungen, Hilfe und mehr</p>
                 <div className="mt-4 flex flex-wrap gap-2 justify-center">
                   {['Rechnung', 'Dashboard', 'Einstellungen', 'PDF hochladen', 'Dark Mode'].map((hint) => (
@@ -339,7 +341,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                             )}
                           </div>
                           {result.categoryColor && (
-                            <span className={`shrink-0 text-[10px] rounded px-1.5 py-0.5 font-medium ${result.categoryColor}`}>
+                            <span className={`shrink-0 text-[11px] rounded px-1.5 py-0.5 font-medium ${result.categoryColor}`}>
                               {result.category}
                             </span>
                           )}
@@ -353,7 +355,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           </CommandList>
 
           {/* Footer */}
-          <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">↑↓</kbd> Navigieren</span>
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">↵</kbd> Auswählen</span>
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">Esc</kbd> Schließen</span>

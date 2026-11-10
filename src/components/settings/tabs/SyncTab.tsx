@@ -385,7 +385,7 @@ export function SyncTab() {
           {config.kind === 'gdrive' && (
             <div className="space-y-2">
               {driveConnected ? (
-                <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-2 text-sm text-positive">
                   <CheckCircle2 className="h-4 w-4" /> Google Drive ist verbunden
                   <Button
                     variant="ghost"
@@ -429,7 +429,7 @@ export function SyncTab() {
                       placeholder="Passphrase (auf allen Geräten identisch)"
                     />
                     <p className="text-xs text-muted-foreground">
-                      ⚠️ Ohne diese Passphrase sind die Sync-Daten unlesbar – gut aufbewahren!
+                      Ohne diese Passphrase sind die Sync-Daten unlesbar – gut aufbewahren!
                     </p>
                   </div>
                 )}
@@ -485,7 +485,7 @@ export function SyncTab() {
             </div>
           )}
           {status.lastResult && status.lastResult.conflicts > 0 && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-xs text-warning">
               {status.lastResult.conflicts} Einträge konnten nicht automatisch zusammengeführt
               werden und wurden gesichert (nichts ist verloren gegangen).
             </p>

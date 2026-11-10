@@ -229,6 +229,8 @@ async function setupEncryption(
 
 const LISTS_KEY = 'lists.data';
 let lastWrittenLists = '';
+/** Nur die Listen selbst, ohne Zeitstempel – daran wird erkannt, ob sich etwas geändert hat. */
+let lastWrittenListsInhalt = '';
 let listsMirrorStarted = false;
 
 function startListsMirror(): void {
@@ -238,8 +240,14 @@ function startListsMirror(): void {
   useListsStore.subscribe((state) => {
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
+      // Verglichen wird der INHALT. Vorher steckte der Zeitstempel mit im
+      // Vergleich – er ist jedes Mal neu, also wurde nach jedem Abgleich
+      // wieder geschrieben, das löste den nächsten Abgleich aus, und die
+      // Listen pendelten endlos zwischen den Geräten.
+      const inhalt = JSON.stringify(state.lists);
+      if (inhalt === lastWrittenListsInhalt) return;
+      lastWrittenListsInhalt = inhalt;
       const json = JSON.stringify({ updatedAt: new Date().toISOString(), lists: state.lists });
-      if (json === lastWrittenLists) return;
       lastWrittenLists = json;
       void setSetting(LISTS_KEY, json);
     }, 2000);
@@ -253,6 +261,7 @@ async function hydrateListsFromSettings(): Promise<void> {
     const parsed = JSON.parse(raw) as { updatedAt: string; lists: unknown };
     if (Array.isArray(parsed.lists)) {
       lastWrittenLists = raw;
+      lastWrittenListsInhalt = JSON.stringify(parsed.lists);
       useListsStore.setState({ lists: parsed.lists as never });
     }
   } catch {

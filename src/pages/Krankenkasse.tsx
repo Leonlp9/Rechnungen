@@ -4,6 +4,8 @@ import { useAppStore } from '@/store';
 import { fmtCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Page, Stat, StatStrip } from '@/components/ui/page';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,7 +21,7 @@ import {
 import { toast } from 'sonner';
 import {
   HeartPulse, Plus, Pencil, Trash2,
-  ChevronLeft, ChevronRight, TrendingDown, TrendingUp, Minus, Info,
+  ChevronLeft, ChevronRight, Info,
 } from 'lucide-react';
 
 import { berechneEuer, type SteuerProfil } from '@/lib/steuer/gewinn';
@@ -103,7 +105,14 @@ function buildMonthData(
   // Die Kasse bemisst den Beitrag nicht am Gewinn des einzelnen Monats,
   // sondern am Jahresergebnis des Einkommensteuerbescheids, gleichmäßig auf
   // zwölf Monate verteilt. Ein starker März erhöht den Märzbeitrag also nicht.
-  const bemessungProMonat = jahresGewinn / 12;
+  //
+  // Im laufenden Jahr ist der Gewinn aber erst der Gewinn BIS HEUTE. Ihn durch
+  // zwölf zu teilen, rechnet das Einkommen zu klein (im Mai stünde da weniger
+  // als die Hälfte). Deshalb zählt hier der Schnitt der bisherigen Monate –
+  // das ist die Hochrechnung aufs ganze Jahr.
+  const [laufendesJahr, laufenderMonat] = currentMonat.split('-').map(Number);
+  const bisherigeMonate = year === laufendesJahr ? Math.max(1, laufenderMonat) : 12;
+  const bemessungProMonat = jahresGewinn / bisherigeMonate;
 
   return Array.from({ length: 12 }, (_, i) => {
     const monat = `${year}-${String(i + 1).padStart(2, '0')}`;
@@ -360,7 +369,7 @@ export default function KrankenkassePage() {
     return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0%';
   }
   const diffColor = (diff: number) => {
-    if (diff > 0.005) return 'text-green-600 dark:text-green-400';
+    if (diff > 0.005) return 'text-positive';
     if (diff < -0.005) return 'text-destructive';
     return 'text-muted-foreground';
   };
@@ -368,104 +377,40 @@ export default function KrankenkassePage() {
   // ── Rendering ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* ── Header ───────────────────────────────────────────────────────── */}
-      {/* Der Titel darf umbrechen statt aus dem Bild zu laufen – auf dem Handy
-          stand „Pflegeversicherung" zur Hälfte hinter dem rechten Rand. */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="shrink-0 rounded-xl bg-primary/10 p-2">
-            <HeartPulse className="h-6 w-6 text-primary" />
+    <Page>
+      <PageHeader
+        title="Krankenkasse"
+        subtitle="Was du nach deinem Gewinn zahlen müsstest – und was bisher abgebucht wurde."
+        actions={
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" onClick={() => setYear((y) => y - 1)} aria-label="Vorheriges Jahr">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span data-numeric className="w-14 text-center text-[15px] font-medium">{year}</span>
+            <Button variant="outline" size="icon" onClick={() => setYear((y) => y + 1)} aria-label="Nächstes Jahr">
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
-          <div className="min-w-0">
-            {/* Kurzer Titel wie im Menü – „Kranken- & Pflegeversicherung"
-                passte in der großen Titelgröße auf keinem Handy in eine Zeile.
-                Die lange Form steht darunter. */}
-            <h1 className="text-2xl leading-tight font-bold">Krankenkasse</h1>
-            <p className="mt-1 text-[13px] leading-snug text-muted-foreground sm:text-sm">
-              Kranken- &amp; Pflegeversicherung · Soll aus echten Einnahmen, Prognose für offene Monate
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => setYear((y) => y - 1)}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="text-lg font-semibold w-14 text-center tabular-nums">{year}</span>
-          <Button variant="outline" size="icon" onClick={() => setYear((y) => y + 1)}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* ── KPI-Karten ────────────────────────────────────────────────────── */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
-        </div>
+        <Skeleton className="h-[92px] w-full rounded-xl" />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-normal text-muted-foreground">
-                Soll auf Basis echter Einnahmen
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold tabular-nums">{fmt(summary.sollEcht)}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {summary.anzahlVergangen} Monate · Jahresgewinn ÷ 12, mindestens die Mindestbemessung, mal Beitragssatz
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-normal text-muted-foreground">
-                Vorläufig abgebucht
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold tabular-nums">{fmt(summary.sollVorl)}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Monatliche KK-Lastschriften (Prognose-Betrag)
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card
-            className={
-              summary.differenz > 0.005
-                ? 'border-green-500/40'
-                : summary.differenz < -0.005
-                  ? 'border-destructive/40'
-                  : ''
-            }
-          >
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
-                {summary.differenz > 0.005 ? (
-                  <TrendingUp className="h-3.5 w-3.5 text-green-500" />
-                ) : summary.differenz < -0.005 ? (
-                  <TrendingDown className="h-3.5 w-3.5 text-destructive" />
-                ) : (
-                  <Minus className="h-3.5 w-3.5" />
-                )}
-                {summary.differenz > 0.005 ? 'Voraussichtl. Rückerstattung' : 'Voraussichtl. Nachzahlung'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className={`text-2xl font-bold tabular-nums ${diffColor(summary.differenz)}`}>
-                {summary.differenz > 0 ? '+' : ''}{fmt(summary.differenz)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {summary.anzahlPrognose > 0
-                  ? `Noch ${summary.anzahlPrognose} Monate offen`
-                  : 'Alle Monate erfasst'}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <StatStrip>
+          <Stat
+            label="Beitrag nach deinem Gewinn"
+            value={fmt(summary.sollEcht)}
+            hint={`für ${summary.anzahlVergangen} ${summary.anzahlVergangen === 1 ? 'Monat' : 'Monate'}`}
+          />
+          <Stat label="Bisher abgebucht" value={fmt(summary.sollVorl)} hint="vorläufige Beiträge" />
+          <Stat
+            label={summary.differenz > 0.005 ? 'Voraussichtlich zurück' : summary.differenz < -0.005 ? 'Voraussichtlich nachzuzahlen' : 'Ausgeglichen'}
+            value={fmt(Math.abs(summary.differenz))}
+            tone={summary.differenz > 0.005 ? 'positive' : summary.differenz < -0.005 ? 'negative' : undefined}
+            hint={summary.anzahlPrognose > 0 ? `noch ${summary.anzahlPrognose} Monate offen` : 'alle Monate erfasst'}
+          />
+        </StatStrip>
       )}
 
       {/* Hinweis: Datenbasis */}
@@ -539,7 +484,7 @@ export default function KrankenkassePage() {
                           <div className="flex items-center gap-2">
                             <span>{m.monthName}</span>
                             {m.istPrognose && (
-                              <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 font-normal">
+                              <Badge variant="outline" className="text-[11px] py-0 px-1.5 h-4 font-normal">
                                 Prognose
                               </Badge>
                             )}
@@ -553,7 +498,7 @@ export default function KrankenkassePage() {
                               )}
                             </div>
                           ) : (
-                            <div className="text-xs text-amber-500 dark:text-amber-400">
+                            <div className="text-xs text-warning">
                               Kein Satz hinterlegt
                             </div>
                           )}
@@ -852,7 +797,7 @@ export default function KrankenkassePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Page>
   );
 }
 

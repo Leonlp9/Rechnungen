@@ -299,18 +299,19 @@ export function TutorialOverlay() {
       {/* Tooltip Card */}
       <div
         ref={tooltipRef}
-        className="fixed bg-background border border-border rounded-xl shadow-2xl p-5 space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-200"
+        className="fixed space-y-3 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
         style={{ zIndex: 95, width: 320, top: tooltipPos.top, left: tooltipPos.left }}
       >
         {/* Step indicator + close */}
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-muted-foreground">
-            Schritt {currentStep + 1} von {TUTORIAL_STEPS.length}
+            {currentStep + 1} von {TUTORIAL_STEPS.length}
           </span>
           <button
             onClick={endTutorial}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title="Tutorial beenden"
+            title="Führung beenden"
+            aria-label="Führung beenden"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -335,7 +336,7 @@ export function TutorialOverlay() {
           <div className="flex items-center gap-2 rounded-lg bg-primary/10 border border-primary/20 px-3 py-2">
             <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
             <span className="text-xs text-primary font-medium">
-              👆 Klicke das hervorgehobene Element
+              Klick auf die hervorgehobene Stelle
             </span>
           </div>
         )}
@@ -347,21 +348,11 @@ export function TutorialOverlay() {
               onClick={() => (isLastStep ? endTutorial() : nextStep())}
               className="flex items-center justify-center gap-2 w-full rounded-lg bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:opacity-90 active:scale-95 transition-all"
             >
-              {isLastStep ? 'Tutorial abschließen 🎉' : <>Weiter <ChevronRight className="h-4 w-4" /></>}
+              {isLastStep ? 'Fertig' : <>Weiter <ChevronRight className="h-4 w-4" /></>}
             </button>
-            <p className="text-center text-[11px] text-muted-foreground">
-              👀 Schau dir den hervorgehobenen Bereich an
-            </p>
           </div>
         )}
 
-        {/* Skip link */}
-        <button
-          onClick={endTutorial}
-          className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          Tutorial beenden
-        </button>
       </div>
     </>
   );

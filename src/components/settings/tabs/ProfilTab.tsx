@@ -1,8 +1,10 @@
-import { Check, Receipt, Save, User } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SettingsRow, SettingsSection } from '@/components/settings/SettingsRow';
+import { cn } from '@/lib/utils';
 import { FormGroup, FormRow, FIELD } from '@/components/ui/form-list';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { Segmented } from '@/components/ui/segmented';
@@ -98,6 +100,8 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
   const kirchensteuerSatz = useAppStore((s) => s.kirchensteuerSatz);
   const setKirchensteuerSatz = useAppStore((s) => s.setKirchensteuerSatz);
   const gewerbesteuerHebesatz = useAppStore((s) => s.gewerbesteuerHebesatz);
+  const gruendungsjahr = useAppStore((s) => s.gruendungsjahr);
+  const setGruendungsjahr = useAppStore((s) => s.setGruendungsjahr);
   const setGewerbesteuerHebesatz = useAppStore((s) => s.setGewerbesteuerHebesatz);
   const fahrzeugImBetriebsvermoegen = useAppStore((s) => s.fahrzeugImBetriebsvermoegen);
   const setFahrzeugImBetriebsvermoegen = useAppStore((s) => s.setFahrzeugImBetriebsvermoegen);
@@ -161,7 +165,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
         ))}
 
         <Button className="h-[50px] w-full text-[17px] font-semibold" onClick={saveProfile} disabled={profileSaving}>
-          <Save className="mr-2 h-5 w-5" /> Profil speichern
+          {profileSaving ? 'Speichere …' : 'Speichern'}
         </Button>
 
         {/* Zwei Möglichkeiten passen als Schalter nebeneinander … */}
@@ -238,7 +242,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
         {hinweise.length > 0 && (
           <div className="space-y-2 px-4">
             {hinweise.map((h, i) => (
-              <p key={i} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] leading-snug text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <p key={i} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] leading-snug text-amber-900 dark:border-amber-800">
                 {h}
               </p>
             ))}
@@ -294,6 +298,18 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
               </FormRow>
             )}
             <FormRow
+              label="Selbständig seit"
+              hint="Das Jahr, in dem du angefangen hast. Im ersten Jahr gilt für Kleinunternehmer die Grenze von 25.000 € schon im laufenden Jahr."
+            >
+              <Input
+                inputMode="numeric"
+                className={FIELD}
+                value={gruendungsjahr || ''}
+                onChange={(e) => setGruendungsjahr(Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || 0)}
+                placeholder="Jahr"
+              />
+            </FormRow>
+            <FormRow
               label="Fahrzeug im Betriebsvermögen"
               hint="Dann zählen die tatsächlichen Kosten, und die Kilometerpauschale aus dem Fahrtenbuch entfällt – beides zusammen wäre ein doppelter Abzug."
             >
@@ -327,255 +343,224 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
     );
   }
 
+  // ── Rechner ──
+  // Felder stehen in einem Raster, das ihrer Länge entspricht (PLZ schmal,
+  // Stadt breit), statt als fünfzehn gleich breite Zeilen untereinander.
+  const feld = (key: string, label: string, breite: string, platzhalter?: string) => (
+    <div key={key} className={cn('space-y-1.5', breite)}>
+      <Label htmlFor={`profil-${key}`} className="text-[13px] font-normal text-muted-foreground">{label}</Label>
+      <Input
+        id={`profil-${key}`}
+        value={profile[key] ?? ''}
+        onChange={(e) => setProfile((p) => ({ ...p, [key]: e.target.value }))}
+        placeholder={platzhalter}
+        className="h-9"
+      />
+    </div>
+  );
+
+  // Das einzeilige Adressfeld ist nur ein Ersatz für ältere Stände. Es
+  // erscheint, solange die Einzelfelder nicht vollständig sind.
+  const anschriftVollstaendig = ['profile_street', 'profile_zip', 'profile_city'].every((k) => (profile[k] ?? '').trim());
+
+  /** Auswahl aus wenigen Möglichkeiten, jede mit einem Satz Erklärung. */
+  const wahl = <T extends string>(
+    name: string,
+    aktuell: T,
+    setzen: (v: T) => void,
+    optionen: ReadonlyArray<{ value: T; label: string; desc: string }>,
+    spalten: string,
+  ) => (
+    <div role="radiogroup" aria-label={name} className={cn('grid gap-2', spalten)}>
+      {optionen.map((opt) => {
+        const aktiv = aktuell === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="radio"
+            aria-checked={aktiv}
+            onClick={() => setzen(opt.value)}
+            className={cn(
+              'relative rounded-lg border p-3 text-left transition-colors',
+              aktiv ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-input',
+            )}
+          >
+            {aktiv && (
+              <span className="absolute top-2.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Check className="h-3 w-3" />
+              </span>
+            )}
+            <p className="pr-6 text-sm font-medium">{opt.label}</p>
+            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{opt.desc}</p>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <>
-      <Card className="rounded-xl shadow-sm" data-tutorial="settings-profile">
-        <CardHeader>
+      <SettingsSection
+        title="Absender"
+        description="Steht auf deinen Rechnungen und in der E-Rechnung. Der KI-Assistent erkennt daran, ob ein Beleg von dir oder an dich ist."
+        data-tutorial="settings-profile"
+      >
+        <div className="grid grid-cols-6 gap-x-3 gap-y-4 p-4">
+          {feld('profile_name', 'Name oder Firma', 'col-span-6')}
+          {feld('profile_street', 'Straße und Hausnummer', 'col-span-6')}
+          {feld('profile_zip', 'PLZ', 'col-span-1')}
+          {feld('profile_city', 'Ort', 'col-span-4')}
+          {feld('profile_country', 'Land', 'col-span-1', 'DE')}
+          {!anschriftVollstaendig && feld('profile_address', 'Anschrift in einer Zeile (nur solange oben etwas fehlt)', 'col-span-6')}
+          {feld('profile_email', 'E-Mail', 'col-span-3', 'name@beispiel.de')}
+          {feld('profile_phone', 'Telefon', 'col-span-3')}
+          {feld('profile_business_type', 'Tätigkeit', 'col-span-6', 'z. B. Videoschnitt und Kanalbetreuung')}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Steuer und Bank">
+        <div className="grid grid-cols-6 gap-x-3 gap-y-4 p-4">
+          {feld('profile_tax_number', 'Steuernummer', 'col-span-3', '123/456/78901')}
+          {feld('profile_finanzamt', 'Finanzamt', 'col-span-3')}
+          {feld('profile_vat_id', 'USt-IdNr.', 'col-span-3', 'DE123456789')}
+          {feld('profile_w_idnr', 'Wirtschafts-IdNr.', 'col-span-3')}
+          {feld('profile_iban', 'IBAN', 'col-span-4', 'DE00 0000 0000 0000 0000 00')}
+          {feld('profile_bic', 'BIC', 'col-span-2')}
+        </div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
+          <p className="text-[13px] text-muted-foreground">Änderungen an Absender, Steuer und Bank gelten erst nach dem Speichern.</p>
+          <Button onClick={saveProfile} disabled={profileSaving}>
+            {profileSaving ? 'Speichere …' : 'Speichern'}
+          </Button>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title="So arbeitest du"
+        description="Bestimmt, welche Kategorien, Auswertungen und Hinweise du siehst. Wirkt sofort."
+        data-tutorial="settings-steuer"
+      >
+        <SettingsRow stacked label="Tätigkeit" hint="Entscheidet über Gewerbesteuer und die Anlage zur Steuererklärung.">
+          {wahl('Tätigkeit', rechtsform, setRechtsform, RECHTSFORM_OPTIONS, 'grid-cols-3')}
+        </SettingsRow>
+        {!angestellt && (
+          <SettingsRow stacked label="Umsatzsteuer" hint="Ob auf deinen Rechnungen Umsatzsteuer steht oder der Hinweis auf § 19 UStG.">
+            {wahl('Umsatzsteuer', steuerregelung, setSteuerregelung, STEUER_OPTIONS, 'grid-cols-2')}
+          </SettingsRow>
+        )}
+        <SettingsRow
+          label="Branche"
+          hint={BRANCHEN_OPTIONS.find((o) => o.value === branchenprofil)?.desc}
+        >
+          <Select value={branchenprofil} onValueChange={(v) => setBranchenprofil(v as typeof branchenprofil)}>
+            <SelectTrigger className="w-48" aria-label="Branche"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {BRANCHEN_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        {hinweise.map((h, i) => (
+          <p key={i} className="px-4 py-3 text-[13px] leading-snug text-warning">{h}</p>
+        ))}
+      </SettingsSection>
+
+      <SettingsSection
+        title="Persönliche Steuerangaben"
+        description="Für Freibeträge, Beitragssätze und die Steuerrücklage. Ohne Angaben rechnet die App mit: ledig, keine Kinder, keine Kirchensteuer."
+      >
+        <SettingsRow label="Zusammen veranlagt" hint="Verdoppelt den Grundfreibetrag und wendet den Splittingtarif an.">
+          <Switch checked={verheiratet} onCheckedChange={setVerheiratet} aria-label="Zusammen veranlagt" />
+        </SettingsRow>
+        <SettingsRow label="Kinder" hint="Senkt den Satz der Pflegeversicherung und die zumutbare Belastung." htmlFor="profil-kinder">
+          <Input
+            id="profil-kinder"
+            type="number"
+            min={0}
+            value={kinder || ''}
+            onChange={(e) => setKinder(Number(e.target.value) || 0)}
+            placeholder="0"
+            className="w-20 text-right"
+          />
+        </SettingsRow>
+        <SettingsRow label="Kirchensteuer" hint="Wird auf die Einkommensteuer aufgeschlagen.">
+          <Select value={String(kirchensteuerSatz)} onValueChange={(v) => setKirchensteuerSatz(Number(v))}>
+            <SelectTrigger className="w-64" aria-label="Kirchensteuer"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Keine</SelectItem>
+              <SelectItem value="8">8 % (Baden-Württemberg, Bayern)</SelectItem>
+              <SelectItem value="9">9 % (übrige Länder)</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          label="Grundfreibetrag"
+          hint={`Leer lassen nimmt den amtlichen Wert des jeweiligen Jahres – für ${jahr} sind das ${werte.grundfreibetrag.toLocaleString('de-DE')} €.`}
+          htmlFor="profil-grundfreibetrag"
+        >
           <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">Persönliche Daten</CardTitle>
+            <Input
+              id="profil-grundfreibetrag"
+              type="number"
+              value={grundfreibetragManuell || ''}
+              onChange={(e) => setGrundfreibetragManuell(Number(e.target.value) || 0)}
+              placeholder={String(werte.grundfreibetrag)}
+              className="w-28 text-right"
+            />
+            <span className="text-sm text-muted-foreground">€</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Diese Daten helfen der KI zu verstehen, ob eine Rechnung eine Einnahme oder Ausgabe ist.
-            Straße, PLZ, Stadt und USt-IdNr. werden für den <strong>XRechnung-Export</strong> (E-Rechnungspflicht 2025/2026) benötigt.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {PROFILE_FIELDS.map((f) => (
-            <div key={f.key} className="space-y-1">
-              <Label>{f.label}</Label>
+        </SettingsRow>
+        {rechtsform === 'gewerbetreibend' && (
+          <SettingsRow
+            label="Hebesatz der Gewerbesteuer"
+            hint="Steht auf dem Gewerbesteuerbescheid oder auf der Seite deiner Gemeinde."
+            htmlFor="profil-hebesatz"
+          >
+            <div className="flex items-center gap-2">
               <Input
-                value={profile[f.key] ?? ''}
-                onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))}
-                placeholder={f.label}
-              />
-            </div>
-          ))}
-          <div className="flex justify-end pt-2">
-            <Button onClick={saveProfile} disabled={profileSaving}>
-              <Save className="mr-2 h-4 w-4" /> Profil speichern
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl shadow-sm" data-tutorial="settings-steuer">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">Steuerliches Setup</CardTitle>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Konfiguriere deinen rechtlichen Status, dein Branchen-Profil und den Steuer-Modus.
-            Das bestimmt, welche Kategorien, Widgets und Hinweise dir angezeigt werden.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Schritt 1 */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">1</span>
-              <Label className="text-sm font-semibold">Rechtlicher Status</Label>
-            </div>
-            <p className="text-xs text-muted-foreground ml-8">Bestimmt Gewerbesteuer-Pflicht und Steuererklärung (Anlage S oder G).</p>
-            <div className="grid grid-cols-2 gap-3 ml-8">
-              {RECHTSFORM_OPTIONS.map((opt) => (
-                <button key={opt.value} type="button" onClick={() => setRechtsform(opt.value)}
-                  className={`relative rounded-xl border-2 p-3 text-left transition-all hover:shadow-md focus:outline-none ${rechtsform === opt.value ? 'border-primary shadow-md bg-primary/5' : 'border-border hover:border-primary/50'}`}>
-                  {rechtsform === opt.value && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
-                  <p className="text-sm font-semibold">{opt.label}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">{opt.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Schritt 2 */}
-          <div className="space-y-2 border-t pt-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</span>
-              <Label className="text-sm font-semibold">Branchen-Profil</Label>
-            </div>
-            <p className="text-xs text-muted-foreground ml-8">Schaltet branchenspezifische Buchungskategorien frei (z.B. Donations, Sponsoring, Reverse Charge für Creator).</p>
-            <div className="grid grid-cols-3 gap-3 ml-8">
-              {BRANCHEN_OPTIONS.map((opt) => (
-                <button key={opt.value} type="button" onClick={() => setBranchenprofil(opt.value)}
-                  className={`relative rounded-xl border-2 p-3 text-left transition-all hover:shadow-md focus:outline-none ${branchenprofil === opt.value ? 'border-primary shadow-md bg-primary/5' : 'border-border hover:border-primary/50'}`}>
-                  {branchenprofil === opt.value && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
-                  <p className="text-sm font-semibold">{opt.label}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">{opt.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Schritt 3 */}
-          <div className="space-y-2 border-t pt-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">3</span>
-              <Label className="text-sm font-semibold">Steuer-Modus</Label>
-            </div>
-            <p className="text-xs text-muted-foreground ml-8">Entscheidet, ob auf Rechnungen MwSt berechnet wird oder der § 19 UStG-Hinweis erscheint.</p>
-            <div className="grid grid-cols-2 gap-3 ml-8">
-              {STEUER_OPTIONS.map((opt) => (
-                <button key={opt.value} type="button" onClick={() => setSteuerregelung(opt.value)}
-                  className={`relative rounded-xl border-2 p-3 text-left transition-all hover:shadow-md focus:outline-none ${steuerregelung === opt.value ? 'border-primary shadow-md bg-primary/5' : 'border-border hover:border-primary/50'}`}>
-                  {steuerregelung === opt.value && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3 w-3" /></span>}
-                  <p className="text-sm font-semibold">{opt.label}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">{opt.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Summary */}
-          <div className="rounded-lg bg-muted/50 border border-border p-3 ml-8 space-y-1">
-            <p className="text-xs font-semibold text-foreground">Aktuelle Konfiguration:</p>
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className="rounded-full bg-primary/10 text-primary px-2.5 py-0.5 font-medium">{rechtsform === 'angestellt' ? '👔 Angestellt' : rechtsform === 'freiberufler' ? '🎓 Freiberufler' : '🏢 Gewerbetreibend'}</span>
-              <span className="rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2.5 py-0.5 font-medium">
-                {branchenprofil === 'content_creator' ? '🎮 Content Creator' : branchenprofil === 'ecommerce' ? '🛒 E-Commerce' : branchenprofil === 'handwerk' ? '🔧 Handwerk' : branchenprofil === 'beratung' ? '💼 Beratung' : '📋 Standard'}
-              </span>
-              <span className="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 font-medium">{steuerregelung === 'kleinunternehmer' ? '§19 Kleinunternehmer' : '💶 Regelbesteuerung'}</span>
-            </div>
-            <p className="text-[10px] text-muted-foreground mt-1">
-              {rechtsform === 'angestellt'
-                ? 'Steuererklärung: Anlage N · Werbungskosten über dem Pauschbetrag'
-                : rechtsform === 'freiberufler'
-                  ? 'Steuererklärung: Anlage S · Keine Gewerbesteuer'
-                  : 'Steuererklärung: Anlage G · Gewerbesteuer ab 24.500 € Gewinn'}
-              {branchenprofil === 'content_creator' ? ' · Erweiterte Kategorien: Donations, Sponsoring, Affiliate, Reverse Charge, Sachzuwendungen' : branchenprofil === 'ecommerce' ? ' · Erweiterte Kategorien: Reverse Charge' : ''}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-base">Steuerprofil</CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Diese Angaben entscheiden über Freibeträge, Beitragssätze und Abzugsgrenzen. Ohne sie rechnet
-            die App mit den Annahmen ledig, kinderlos, ohne Kirchensteuer.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {hinweise.length > 0 && (
-            <div className="space-y-2">
-              {hinweise.map((h, i) => (
-                <p key={i} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-snug text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                  {h}
-                </p>
-              ))}
-            </div>
-          )}
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-              <div className="min-w-0">
-                <Label className="text-sm">Zusammenveranlagt</Label>
-                <p className="text-[11px] text-muted-foreground">Verdoppelt den Grundfreibetrag und wendet den Splittingtarif an</p>
-              </div>
-              <Switch className="shrink-0" checked={verheiratet} onCheckedChange={setVerheiratet} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Kinder</Label>
-              <Input
+                id="profil-hebesatz"
                 type="number"
-                min={0}
-                value={kinder || ''}
-                onChange={(e) => setKinder(Number(e.target.value) || 0)}
-                placeholder="0"
-                className="w-24"
+                value={gewerbesteuerHebesatz || ''}
+                onChange={(e) => setGewerbesteuerHebesatz(Number(e.target.value) || 0)}
+                placeholder="400"
+                className="w-24 text-right"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Senkt die zumutbare Belastung bei außergewöhnlichen Belastungen und den Satz der
-                Pflegeversicherung.
-              </p>
+              <span className="text-sm text-muted-foreground">%</span>
             </div>
-
-            <div className="space-y-1.5">
-              <Label>Kirchensteuer</Label>
-              <select
-                className="h-9 w-full max-w-[14rem] rounded-md border border-input bg-background px-3 text-sm"
-                value={String(kirchensteuerSatz)}
-                onChange={(e) => setKirchensteuerSatz(Number(e.target.value))}
-              >
-                <option value="0">keine</option>
-                <option value="8">8 % (Baden-Württemberg, Bayern)</option>
-                <option value="9">9 % (übrige Länder)</option>
-              </select>
-              <p className="text-[11px] text-muted-foreground">Wird auf die Einkommensteuer aufgeschlagen.</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Grundfreibetrag (€)</Label>
-              <Input
-                type="number"
-                value={grundfreibetragManuell || ''}
-                onChange={(e) => setGrundfreibetragManuell(Number(e.target.value) || 0)}
-                placeholder={String(werte.grundfreibetrag)}
-                className="w-full max-w-[10rem]"
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Leer lassen heißt: den amtlichen Wert des jeweiligen Jahres nehmen – für {jahr} sind das{' '}
-                {werte.grundfreibetrag.toLocaleString('de-DE')} €.
-              </p>
-            </div>
-          </div>
-
-          {!angestellt && (
-            <div className="space-y-5 border-t pt-5">
-              <div className="grid gap-5 md:grid-cols-2">
-                {rechtsform === 'gewerbetreibend' && (
-                  <div className="space-y-1.5">
-                    <Label>Gewerbesteuer-Hebesatz (%)</Label>
-                    <Input
-                      type="number"
-                      value={gewerbesteuerHebesatz || ''}
-                      onChange={(e) => setGewerbesteuerHebesatz(Number(e.target.value) || 0)}
-                      placeholder="400"
-                      className="w-32"
-                    />
-                    <p className="text-[11px] text-muted-foreground">
-                      Steht auf dem Gewerbesteuerbescheid oder auf der Seite deiner Gemeinde. Bis 400 %
-                      gleicht die Anrechnung nach § 35 EStG die Gewerbesteuer rechnerisch wieder aus.
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-                  <div className="min-w-0">
-                    <Label className="text-sm">Fahrzeug im Betriebsvermögen</Label>
-                    <p className="text-[11px] text-muted-foreground">
-                      Dann zählen die tatsächlichen Kosten, und die Kilometerpauschale aus dem Fahrtenbuch
-                      entfällt – beides zusammen wäre ein doppelter Abzug. Dafür ist die Privatnutzung zu
-                      versteuern.
-                    </p>
-                  </div>
-                  <Switch
-                    className="mt-0.5 shrink-0"
-                    checked={fahrzeugImBetriebsvermoegen}
-                    onCheckedChange={setFahrzeugImBetriebsvermoegen}
-                  />
-                </div>
-
-                <div className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-                  <div className="min-w-0">
-                    <Label className="text-sm">Krankengeldanspruch</Label>
-                    <p className="text-[11px] text-muted-foreground">
-                      Belegt einen neu angelegten Beitragssatz mit {werte.kvSatzAllgemein.toFixed(1).replace('.', ',')} % vor
-                      statt mit {werte.kvSatzErmaessigt.toFixed(1).replace('.', ',')} %. Bereits gespeicherte Sätze auf der
-                      Krankenkassenseite bleiben unverändert.
-                    </p>
-                  </div>
-                  <Switch className="mt-0.5 shrink-0" checked={kvKrankengeld} onCheckedChange={setKvKrankengeld} />
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </SettingsRow>
+        )}
+        {!angestellt && (
+          <SettingsRow
+            label="Selbständig seit"
+            hint="Das Jahr, in dem du angefangen hast. Im ersten Jahr gilt für Kleinunternehmer die Grenze von 25.000 € schon im laufenden Jahr."
+          >
+            <Input
+              inputMode="numeric"
+              className="h-9 w-24 text-right"
+              value={gruendungsjahr || ''}
+              onChange={(e) => setGruendungsjahr(Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || 0)}
+              placeholder="Jahr"
+              aria-label="Selbständig seit (Jahr)"
+            />
+          </SettingsRow>
+        )}
+        {!angestellt && (
+          <SettingsRow
+            label="Fahrzeug gehört zum Betrieb"
+            hint="Dann zählen die tatsächlichen Kosten (Tanken, Werkstatt) und die Kilometerpauschale entfällt. Die private Nutzung ist dafür zu versteuern."
+          >
+            <Switch checked={fahrzeugImBetriebsvermoegen} onCheckedChange={setFahrzeugImBetriebsvermoegen} aria-label="Fahrzeug gehört zum Betrieb" />
+          </SettingsRow>
+        )}
+        {!angestellt && (
+          <SettingsRow
+            label="Anspruch auf Krankengeld"
+            hint={`Neue Beitragssätze beginnen dann mit ${werte.kvSatzAllgemein.toFixed(1).replace('.', ',')} % statt ${werte.kvSatzErmaessigt.toFixed(1).replace('.', ',')} %. Bereits gespeicherte Sätze bleiben, wie sie sind.`}
+          >
+            <Switch checked={kvKrankengeld} onCheckedChange={setKvKrankengeld} aria-label="Anspruch auf Krankengeld" />
+          </SettingsRow>
+        )}
+      </SettingsSection>
     </>
   );
 }
-

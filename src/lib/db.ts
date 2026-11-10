@@ -5,6 +5,49 @@ let db: Database | null = null;
 // Promise-basiertes Mutex – verhindert Race Conditions bei parallelen Aufrufen
 let dbInitPromise: Promise<Database> | null = null;
 
+/**
+ * Bei `ALTER TABLE … ADD COLUMN` darf genau ein Fehler vorkommen: dass es die
+ * Spalte schon gibt. Vorher wurde JEDER Fehler geschluckt – auch „Datenbank
+ * gesperrt" oder ein Schreibfehler. Die Versionsnummer stieg dann trotzdem,
+ * die Spalte fehlte für immer, und spätere Schreibvorgänge scheiterten.
+ */
+function nurWennSpalteSchonDa(e: unknown): void {
+  const text = String((e as { message?: string })?.message ?? e).toLowerCase();
+  if (text.includes('duplicate column')) return;
+  throw e;
+}
+
+/** Warum die Datenbank nicht geöffnet werden konnte – für eine sichtbare Meldung beim Start. */
+let dbFehler: string | null = null;
+export function getDbFehler(): string | null {
+  return dbFehler;
+}
+
+/**
+ * Schreibt alles, was noch im Schreibprotokoll (WAL) steht, in die
+ * Datenbankdatei. Nötig vor einer Sicherung: Die kopiert nur die Hauptdatei,
+ * und ohne diesen Schritt fehlten ihr die jüngsten Änderungen.
+ */
+export async function schreibeAllesInDieDatei(): Promise<void> {
+  const d = await getDb();
+  try {
+    await d.select('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch { /* Im Journal-Modus ohne WAL gibt es nichts zu tun. */ }
+}
+
+/**
+ * Schließt die Verbindung, damit die Datei ersetzt werden kann (Sicherung
+ * einspielen). Danach öffnet der nächste Zugriff sie neu.
+ */
+export async function closeDb(): Promise<void> {
+  const d = db;
+  if (!d) { dbInitPromise = null; return; }
+  try { await d.select('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* siehe oben */ }
+  try { await d.close(); } catch { /* war schon zu */ }
+  db = null;
+  dbInitPromise = null;
+}
+
 export async function getDb(): Promise<Database> {
   if (db) return db;
   if (!dbInitPromise) {
@@ -14,6 +57,7 @@ export async function getDb(): Promise<Database> {
       return db!;
     }).catch((err) => {
       dbInitPromise = null; // Fehler zurücksetzen, damit erneut versucht werden kann
+      dbFehler = String((err as { message?: string })?.message ?? err);
       throw err;
     });
   }
@@ -46,7 +90,7 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
       "ALTER TABLE invoices ADD COLUMN storno_of TEXT NOT NULL DEFAULT ''",
     ];
     for (const sql of cols) {
-      try { await db.execute(sql); } catch { /* Spalte existiert bereits */ }
+      try { await db.execute(sql); } catch (e) { nurWennSpalteSchonDa(e); }
     }
     await db.execute('CREATE INDEX IF NOT EXISTS idx_invoices_year ON invoices(year)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_invoices_type ON invoices(type)');
@@ -101,10 +145,10 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
     await db.execute(`CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name)`);
     // Audit-Trail Hash-Verkettung
     for (const col of ['prev_hash TEXT DEFAULT ""', 'entry_hash TEXT DEFAULT ""']) {
-      try { await db.execute(`ALTER TABLE audit_log ADD COLUMN ${col}`); } catch { /* exists */ }
+      try { await db.execute(`ALTER TABLE audit_log ADD COLUMN ${col}`); } catch (e) { nurWennSpalteSchonDa(e); }
     }
     // Customer link on invoices
-    try { await db.execute(`ALTER TABLE invoices ADD COLUMN customer_id TEXT DEFAULT ''`); } catch { /* exists */ }
+    try { await db.execute(`ALTER TABLE invoices ADD COLUMN customer_id TEXT DEFAULT ''`); } catch (e) { nurWennSpalteSchonDa(e); }
   },
   // v3 → v4: Bank-Transaktionen persistieren
   async (db) => {
@@ -131,7 +175,7 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
   },
   // v4 → v5: PDF-Volltext für Offline-Volltextsuche
   async (db) => {
-    try { await db.execute("ALTER TABLE invoices ADD COLUMN pdf_text TEXT NOT NULL DEFAULT ''"); } catch { /* Spalte existiert bereits */ }
+    try { await db.execute("ALTER TABLE invoices ADD COLUMN pdf_text TEXT NOT NULL DEFAULT ''"); } catch (e) { nurWennSpalteSchonDa(e); }
   },
   // v5 → v6: Projekte
   async (db) => {
@@ -146,16 +190,16 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
         updated_at TEXT DEFAULT (datetime('now'))
       )
     `);
-    try { await db.execute("ALTER TABLE invoices ADD COLUMN project_id TEXT NOT NULL DEFAULT ''"); } catch { /* exists */ }
+    try { await db.execute("ALTER TABLE invoices ADD COLUMN project_id TEXT NOT NULL DEFAULT ''"); } catch (e) { nurWennSpalteSchonDa(e); }
     await db.execute('CREATE INDEX IF NOT EXISTS idx_invoices_project ON invoices(project_id)');
   },
   // v6 → v7: Nicht steuerbare Gebuehren (fee)
   async (db) => {
-    try { await db.execute("ALTER TABLE invoices ADD COLUMN fee REAL NOT NULL DEFAULT 0"); } catch { /* exists */ }
+    try { await db.execute("ALTER TABLE invoices ADD COLUMN fee REAL NOT NULL DEFAULT 0"); } catch (e) { nurWennSpalteSchonDa(e); }
   },
   // v7 → v8: XRechnung-Archivpfad (E-Rechnungspflicht § 14 UStG ab 2025)
   async (db) => {
-    try { await db.execute("ALTER TABLE invoices ADD COLUMN xrechnung_path TEXT NOT NULL DEFAULT ''"); } catch { /* exists */ }
+    try { await db.execute("ALTER TABLE invoices ADD COLUMN xrechnung_path TEXT NOT NULL DEFAULT ''"); } catch (e) { nurWennSpalteSchonDa(e); }
   },
   // v8 → v9: Koordinaten für Fahrtenbuch (für Kartenansicht)
   async (db) => {
@@ -165,7 +209,7 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
       'ALTER TABLE fahrtenbuch ADD COLUMN ziel_lat REAL',
       'ALTER TABLE fahrtenbuch ADD COLUMN ziel_lon REAL',
     ]) {
-      try { await db.execute(col); } catch { /* Spalte existiert bereits */ }
+      try { await db.execute(col); } catch (e) { nurWennSpalteSchonDa(e); }
     }
   },
   // v9 → v10: Kranken- & Pflegeversicherung – Beitragssätze & Zahlungen
@@ -207,7 +251,7 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
       "fx_source TEXT NOT NULL DEFAULT ''",
     ];
     for (const col of cols) {
-      try { await db.execute(`ALTER TABLE invoices ADD COLUMN ${col}`); } catch { /* existiert bereits */ }
+      try { await db.execute(`ALTER TABLE invoices ADD COLUMN ${col}`); } catch (e) { nurWennSpalteSchonDa(e); }
     }
 
     await db.execute(`
@@ -301,6 +345,23 @@ const MIGRATIONS: Array<(db: Database) => Promise<void>> = [
     `);
     await db.execute('CREATE INDEX IF NOT EXISTS idx_salary_extras_date ON salary_extras(date)');
   },
+  // v12 → v13: Angaben, die für die Steuer fehlten
+  //
+  // Nur zusätzliche Spalten mit Vorgabewert. Bestehende Belege ändern sich
+  // dadurch nicht: ohne Zahlungsdatum zählt weiter das Belegdatum, ohne
+  // Privatanteil der volle Betrag, ohne gespeicherte Art die erkannte.
+  async (db) => {
+    const cols = [
+      "paid_date TEXT NOT NULL DEFAULT ''",
+      'reverse_charge INTEGER NOT NULL DEFAULT 0',
+      'private_share REAL NOT NULL DEFAULT 0',
+      "asset_kind TEXT NOT NULL DEFAULT ''",
+      "asset_method TEXT NOT NULL DEFAULT ''",
+    ];
+    for (const col of cols) {
+      try { await db.execute(`ALTER TABLE invoices ADD COLUMN ${col}`); } catch (e) { nurWennSpalteSchonDa(e); }
+    }
+  },
 ];
 
 async function migrate(db: Database) {
@@ -365,6 +426,14 @@ async function migrate(db: Database) {
 
   // Versionierte Migrationen ausführen
   const currentVersion = await getSchemaVersion(db);
+  // Eine Datenbank aus einer NEUEREN App-Version nicht anfassen: Die ältere
+  // App kennt deren Aufbau nicht und könnte Daten beschädigen.
+  if (currentVersion > MIGRATIONS.length) {
+    throw new Error(
+      `Diese Daten stammen aus einer neueren Version von Klevr (Stand ${currentVersion}, diese App kennt ${MIGRATIONS.length}). `
+      + 'Bitte aktualisiere die App. An den Daten wurde nichts verändert.',
+    );
+  }
   for (let i = currentVersion; i < MIGRATIONS.length; i++) {
     await MIGRATIONS[i](db);
     await setSchemaVersion(db, i + 1);
@@ -432,6 +501,11 @@ interface InvoiceRow {
   pdf_text?: string;
   project_id?: string;
   xrechnung_path?: string;
+  paid_date?: string | null;
+  reverse_charge?: number | boolean | null;
+  private_share?: number | null;
+  asset_kind?: string | null;
+  asset_method?: string | null;
   netto_original?: number | null;
   ust_original?: number | null;
   brutto_original?: number | null;
@@ -480,6 +554,11 @@ function mapInvoiceRow(row: InvoiceRow): import('@/types').Invoice {
     pdf_text: row.pdf_text ?? '',
     project_id: row.project_id ?? '',
     xrechnung_path: row.xrechnung_path ?? '',
+    paid_date: row.paid_date ?? '',
+    reverse_charge: row.reverse_charge === 1 || row.reverse_charge === true,
+    private_share: Math.min(100, Math.max(0, Number(row.private_share ?? 0) || 0)),
+    asset_kind: row.asset_kind ?? '',
+    asset_method: row.asset_method ?? '',
     // Fremdwährung: Originalbeträge fallen auf die Euro-Werte zurück, solange
     // die Migration noch nicht gelaufen ist (z. B. sehr alte Backups).
     netto_original: row.netto_original ?? row.netto,
@@ -546,6 +625,33 @@ async function withConversion(
   }
 }
 
+/**
+ * Schreibt die steuerlichen Zusatzangaben eines Belegs. Eigener Schritt nach
+ * dem Anlegen oder Ändern, damit die langen Spaltenlisten dort unverändert
+ * bleiben.
+ */
+async function schreibeZusatzangaben(db: Database, inv: import('@/types').Invoice): Promise<void> {
+  const anteil = Math.min(100, Math.max(0, Number(inv.private_share ?? 0) || 0));
+  await db.execute(
+    'UPDATE invoices SET paid_date=$1, reverse_charge=$2, private_share=$3, asset_kind=$4, asset_method=$5 WHERE id=$6',
+    [inv.paid_date ?? '', inv.reverse_charge ? 1 : 0, anteil, inv.asset_kind ?? '', inv.asset_method ?? '', inv.id],
+  );
+}
+
+/** Berechnet die SHA-256-Prüfsumme der Belegdatei und speichert sie. Scheitert still. */
+async function merkePdfPruefsumme(invoiceId: string, pdfPath: string): Promise<void> {
+  try {
+    const [{ getAbsolutePdfPath }, { readFile }] = await Promise.all([
+      import('@/lib/pdf'),
+      import('@tauri-apps/plugin-fs'),
+    ]);
+    const bytes = await readFile(await getAbsolutePdfPath(pdfPath));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    await setPdfHash(invoiceId, hex);
+  } catch { /* Datei nicht lesbar – dann bleibt das Feld leer wie bisher */ }
+}
+
 export async function insertInvoice(raw: import('@/types').Invoice): Promise<void> {
   const db = await getDb();
   const inv = await withConversion(raw);
@@ -555,7 +661,12 @@ export async function insertInvoice(raw: import('@/types').Invoice): Promise<voi
     [inv.id, inv.date, inv.year, inv.month, inv.category, inv.description, inv.partner, inv.netto, inv.fee ?? 0, inv.ust, inv.brutto, inv.type, inv.currency, inv.pdf_path, inv.note, inv.created_at, inv.updated_at, inv.is_locked ? 1 : 0, inv.pdf_sha256 ?? '', inv.delivery_date ?? '', inv.storno_of ?? '', inv.pdf_text ?? '', inv.project_id ?? '', inv.xrechnung_path ?? '',
      inv.netto_original, inv.ust_original, inv.brutto_original, inv.fee_original, inv.fx_rate, inv.fx_date, inv.fx_source]
   );
+  await schreibeZusatzangaben(db, inv);
   await addAuditLog(inv.id, 'created');
+  // Prüfsumme der Belegdatei festhalten – damit lässt sich später zeigen,
+  // dass die Datei seit dem Erfassen nicht verändert wurde. Die Spalte gab es
+  // schon, sie blieb aber bei jedem Beleg leer.
+  if (inv.pdf_path && !inv.pdf_sha256) void merkePdfPruefsumme(inv.id, inv.pdf_path);
 }
 
 export async function updateInvoice(raw: import('@/types').Invoice): Promise<void> {
@@ -573,6 +684,7 @@ export async function updateInvoice(raw: import('@/types').Invoice): Promise<voi
     [inv.date, inv.year, inv.month, inv.category, inv.description, inv.partner, inv.netto, inv.fee ?? 0, inv.ust, inv.brutto, inv.type, inv.currency, inv.pdf_path, inv.note, new Date().toISOString(), inv.delivery_date ?? '', inv.project_id ?? '', inv.xrechnung_path ?? '',
      inv.netto_original, inv.ust_original, inv.brutto_original, inv.fee_original, inv.fx_rate, inv.fx_date, inv.fx_source, inv.id]
   );
+  await schreibeZusatzangaben(db, inv);
 }
 
 /**
@@ -588,34 +700,59 @@ export async function lockInvoice(id: string): Promise<void> {
  * GoBD-konforme Stornobuchung: Erstellt einen Gegenbeleg mit negativem Betrag
  * und sperrt den Originalbeleg.
  */
-export async function stornoInvoice(id: string): Promise<import('@/types').Invoice> {
+export async function stornoInvoice(
+  id: string,
+  angaben: { date?: string; description?: string; note?: string; pdf_path?: string } = {},
+): Promise<import('@/types').Invoice> {
   const original = await getInvoiceById(id);
   if (!original) throw new Error('Beleg nicht gefunden');
+  if (original.storno_of) {
+    throw new Error('Das ist bereits eine Stornobuchung – sie lässt sich nicht noch einmal stornieren.');
+  }
+  const db = await getDb();
+  const vorhanden: { id: string }[] = await db.select('SELECT id FROM invoices WHERE storno_of = $1', [id]);
+  if (vorhanden.length > 0) throw new Error('Dieser Beleg ist bereits storniert.');
 
-  // Originalbeleg festschreiben
-  await lockInvoice(id);
-
-  // Storno-Gegenbeleg erstellen
+  // Der Gegenbeleg kehrt ALLE Beträge um – auch die Originalbeträge in der
+  // Belegwährung. Vorher blieben die positiv stehen, und weil die Umrechnung
+  // genau von ihnen ausgeht, kam der Gegenbeleg wieder mit positiven Zahlen
+  // heraus: Das Storno verdoppelte den Betrag, statt ihn aufzuheben.
   const stornoId = `storno-${id}-${Date.now()}`;
   const now = new Date().toISOString();
+  const datum = angaben.date || now.slice(0, 10);
+  const fremd = normalizeCurrency(original.currency) !== 'EUR';
   const stornoInv: import('@/types').Invoice = {
     ...original,
     id: stornoId,
     netto: -original.netto,
-    fee: -original.fee,
+    fee: -(original.fee ?? 0),
     ust: -original.ust,
     brutto: -original.brutto,
-    description: `[STORNO] ${original.description}`,
-    note: `Stornobuchung zu Beleg ${id}`,
+    netto_original: -(original.netto_original ?? original.netto),
+    ust_original: -(original.ust_original ?? original.ust),
+    brutto_original: -(original.brutto_original ?? original.brutto),
+    fee_original: -(original.fee_original ?? original.fee ?? 0),
+    // Derselbe Kurs wie beim Original, sonst ginge der Saldo nicht auf null.
+    fx_rate: original.fx_rate ?? 1,
+    fx_date: original.fx_date || original.date,
+    fx_source: fremd && (original.fx_rate ?? 0) > 0 ? 'manual' : original.fx_source,
+    description: angaben.description?.trim() || `Storno: ${original.description}`,
+    note: angaben.note?.trim() || `Stornobuchung zu ${original.description || id}`,
     storno_of: id,
     is_locked: true,
+    pdf_path: angaben.pdf_path ?? original.pdf_path,
+    pdf_sha256: '',
+    xrechnung_path: '',
     created_at: now,
     updated_at: now,
-    date: new Date().toISOString().slice(0, 10),
-    year: new Date().getFullYear(),
-    month: new Date().getMonth() + 1,
+    date: datum,
+    year: Number.parseInt(datum.slice(0, 4), 10),
+    month: Number.parseInt(datum.slice(5, 7), 10),
   };
+  // Erst der Gegenbeleg, dann die Sperre: Scheitert das Anlegen, bleibt das
+  // Original unverändert, statt gesperrt und ohne Gegenbuchung dazustehen.
   await insertInvoice(stornoInv);
+  if (!original.is_locked) await lockInvoice(id);
   await addAuditLog(id, 'storno', null, null, stornoId);
   return stornoInv;
 }
@@ -639,9 +776,10 @@ export async function deleteAllStornoInvoices(): Promise<number> {
   for (const row of rows) {
     await addAuditLog(row.id, 'deleted');
   }
-  await db.execute("DELETE FROM invoices WHERE storno_of IS NOT NULL AND storno_of != ''");
-  // Auch Originalbelege wieder entsperren (die durch den Storno gesperrt wurden)
+  // Originalbelege entsperren, BEVOR die Stornos gelöscht werden – danach
+  // liefe die Unterabfrage ins Leere und die Originale blieben gesperrt.
   await db.execute("UPDATE invoices SET is_locked = 0 WHERE id IN (SELECT storno_of FROM invoices WHERE storno_of IS NOT NULL AND storno_of != '') AND is_locked = 1");
+  await db.execute("DELETE FROM invoices WHERE storno_of IS NOT NULL AND storno_of != ''");
   return rows.length;
 }
 
@@ -881,6 +1019,23 @@ export async function generateInvoiceNumber(prefix = 'R', year?: number): Promis
     [prefix, y]
   );
   const next = rows[0]?.last_number ?? 1;
+  return `${prefix}-${y}-${String(next).padStart(3, '0')}`;
+}
+
+/**
+ * Die Nummer, die `generateInvoiceNumber` als Nächstes vergeben würde – ohne
+ * sie zu verbrauchen. Für die Vorschau beim Schreiben: Die Folge darf erst
+ * weiterzählen, wenn die Rechnung wirklich fertiggestellt wird, sonst bleibt
+ * bei jedem verworfenen Entwurf eine Lücke.
+ */
+export async function peekNextInvoiceNumber(prefix = 'R', year?: number): Promise<string> {
+  const y = year ?? new Date().getFullYear();
+  const db = await getDb();
+  const rows: { last_number: number }[] = await db.select(
+    'SELECT last_number FROM invoice_sequences WHERE prefix = $1 AND year = $2',
+    [prefix, y]
+  );
+  const next = (rows[0]?.last_number ?? 0) + 1;
   return `${prefix}-${y}-${String(next).padStart(3, '0')}`;
 }
 
