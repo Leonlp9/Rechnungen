@@ -12,7 +12,7 @@
    die Herstellerschrift. Damit fühlt sich die App auf jedem Gerät an wie die
    Programme daneben – und es muss keine Schriftdatei mitgeliefert werden.
 
-   Farben: kühle Grautöne, eine einzige Akzentfarbe. Grün und Rot sind für
+   Farben: neutrale Grautöne, eine einzige Akzentfarbe. Grün und Rot sind für
    Bedeutung reserviert (Einnahme, Fehler) und tauchen nicht als Dekor auf. */
 
 @theme inline {
@@ -65,28 +65,28 @@
 
 :root {
     /* Akzent – in den Einstellungen wählbar (siehe lib/akzent.ts). */
-    --brand: #2F5FE0;
+    --brand: #2F66DE;
     --brand-foreground: #FFFFFF;
 
-    --background: #FFFFFF;
-    --foreground: #171A1F;
+    --background: #F4F4F6;
+    --foreground: #18181B;
     --card: #FFFFFF;
-    --card-foreground: #171A1F;
+    --card-foreground: #18181B;
     --popover: #FFFFFF;
-    --popover-foreground: #171A1F;
+    --popover-foreground: #18181B;
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
-    --secondary: #EEF0F3;
-    --secondary-foreground: #171A1F;
-    --muted: #F3F4F6;
-    --muted-foreground: #5F6672;
-    --accent: #EEF0F3;
-    --accent-foreground: #171A1F;
+    --secondary: #E9E9ED;
+    --secondary-foreground: #18181B;
+    --muted: #EBEBEF;
+    --muted-foreground: #62626B;
+    --accent: #E9E9ED;
+    --accent-foreground: #18181B;
     --destructive: #D0342C;
     --positive: #0B7A45;
     --warning: #9A5B00;
-    --border: #E3E5E9;
-    --input: #CDD1D8;
+    --border: #E4E4E8;
+    --input: #D2D2D8;
     --ring: color-mix(in oklab, var(--brand) 55%, transparent);
     --chart-1: var(--brand);
     --chart-2: #0B7A45;
@@ -94,13 +94,13 @@
     --chart-4: #7A5AE0;
     --chart-5: #8A909B;
     --radius: 0.5rem;
-    --sidebar: #F5F6F8;
-    --sidebar-foreground: #171A1F;
+    --sidebar: #F4F4F6;
+    --sidebar-foreground: #18181B;
     --sidebar-primary: var(--brand);
     --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: #E7E9ED;
-    --sidebar-accent-foreground: #171A1F;
-    --sidebar-border: #E3E5E9;
+    --sidebar-accent: #E6E6EA;
+    --sidebar-accent-foreground: #18181B;
+    --sidebar-border: #DFDFE4;
     --sidebar-ring: var(--ring);
 
     /* Bewegung: kurz und ohne Nachfedern. */
@@ -110,41 +110,41 @@
 }
 
 .dark {
-    --brand: #3F6BEE;
+    --brand: #3570E6;
     --brand-foreground: #FFFFFF;
 
-    --background: #111316;
-    --foreground: #ECEEF1;
-    --card: #17191D;
-    --card-foreground: #ECEEF1;
-    --popover: #1B1E23;
-    --popover-foreground: #ECEEF1;
+    --background: #121214;
+    --foreground: #F2F2F4;
+    --card: #1B1B1E;
+    --card-foreground: #F2F2F4;
+    --popover: #222226;
+    --popover-foreground: #F2F2F4;
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
-    --secondary: #22262C;
-    --secondary-foreground: #ECEEF1;
-    --muted: #1C1F24;
-    --muted-foreground: #9AA1AC;
-    --accent: #22262C;
-    --accent-foreground: #ECEEF1;
+    --secondary: #2A2A2E;
+    --secondary-foreground: #F2F2F4;
+    --muted: #252528;
+    --muted-foreground: #97979F;
+    --accent: #29292D;
+    --accent-foreground: #F2F2F4;
     --destructive: #F0635A;
     --positive: #4CC38A;
     --warning: #E0A23B;
-    --border: rgb(255 255 255 / 9%);
-    --input: rgb(255 255 255 / 16%);
+    --border: rgb(255 255 255 / 7%);
+    --input: rgb(255 255 255 / 14%);
     --ring: color-mix(in oklab, var(--brand) 70%, transparent);
     --chart-1: #6C8FF5;
     --chart-2: #4CC38A;
     --chart-3: #E0A23B;
     --chart-4: #A48BF0;
     --chart-5: #7C838E;
-    --sidebar: #0C0E11;
-    --sidebar-foreground: #ECEEF1;
+    --sidebar: #121214;
+    --sidebar-foreground: #F2F2F4;
     --sidebar-primary: var(--brand);
     --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: #1E2227;
-    --sidebar-accent-foreground: #ECEEF1;
-    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-accent: #252528;
+    --sidebar-accent-foreground: #F2F2F4;
+    --sidebar-border: rgb(255 255 255 / 9%);
     --sidebar-ring: var(--ring);
 }
 
@@ -203,16 +203,81 @@ aside :where(a, button):focus-visible {
   outline-offset: -2px;
 }
 
-/* ── Dunkles Klevr-Design: Felder heben sich von der Fläche ab ──
-   Eingabefelder bekommen eine eigene, etwas hellere Füllung und eine klare
-   Kante. Vorher waren sie auf dunklem Grund kaum von ihrer Umgebung zu
-   unterscheiden. */
+/* ══════════════════════════════════════════
+   Klevr-Design
+   ══════════════════════════════════════════
+   Eine durchgehende Fläche: Seitenleiste und Inhalt haben denselben Grund,
+   Karten heben sich nur durch ihre Helligkeit ab, nicht durch Rahmen. Blau
+   bleibt Knöpfen und Schaltern vorbehalten; Häkchen sind weiß auf dunkel
+   (bzw. dunkel auf hell). Gilt nicht für Apple, One UI und Windows. */
+html:not(.apple26):not(.oneui):not(.windows11) :where([data-panel], [data-stat-strip], [data-settings-group], .border.border-border.bg-card):not([role="dialog"] *) {
+  border-color: transparent;
+}
+/* Einstellungen: Zeilen trennt der Abstand, keine Linie. */
+html:not(.apple26):not(.oneui):not(.windows11) [data-settings-group] > * {
+  border-color: transparent;
+}
+
+/* Seitenleiste: ruhige Einträge, der gewählte hell unterlegt. Zwischen den
+   Gruppen steht eine Linie; der Name bleibt für Vorleseprogramme erhalten. */
+html:not(.apple26):not(.oneui):not(.windows11) :where([data-sidebar], [data-settings-nav]) {
+  border-right-color: transparent;
+}
+html:not(.apple26):not(.oneui):not(.windows11) [data-sidebar] nav a:not([aria-current="page"]):not(:hover),
+html:not(.apple26):not(.oneui):not(.windows11) [data-settings-nav] button:not([aria-current="page"]):not(:hover) {
+  color: var(--muted-foreground);
+}
+html:not(.apple26):not(.oneui):not(.windows11) [data-settings-nav] button[aria-current="page"] {
+  background: var(--sidebar-accent);
+}
+html:not(.apple26):not(.oneui):not(.windows11) [data-nav-group] {
+  height: 1px;
+  margin: 0.625rem;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  background: var(--sidebar-border);
+}
+
+/* Felder und Auswahllisten sind gefüllt. */
+html:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], [data-slot="select-trigger"], textarea) {
+  background-color: #FFFFFF;
+}
 html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], [data-slot="select-trigger"], textarea) {
-  background-color: #191C21;
-  border-color: rgb(255 255 255 / 14%);
+  background-color: #28282C;
+  border-color: rgb(255 255 255 / 10%);
+}
+html.dark:not(.apple26):not(.oneui):not(.windows11) [data-slot="select-trigger"]:hover {
+  background-color: #2E2E33;
 }
 html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], textarea)::placeholder {
-  color: #7C838E;
+  color: #85858D;
+}
+
+/* Schalter: weißer Knopf, ausgeschaltet grau. */
+html:not(.apple26):not(.oneui):not(.windows11) [data-slot="switch-thumb"] {
+  background-color: #FFFFFF;
+}
+html.dark:not(.apple26):not(.oneui):not(.windows11) [data-slot="switch"][data-state="unchecked"] {
+  background-color: #47474D;
+}
+
+/* Häkchen in der Schriftfarbe statt in der Akzentfarbe. */
+html:not(.apple26):not(.oneui):not(.windows11) [data-slot="checkbox"][data-state="checked"] {
+  border-color: var(--foreground);
+  background-color: var(--foreground);
+  color: var(--background);
+}
+html:not(.apple26):not(.oneui):not(.windows11) input[type="checkbox"] {
+  accent-color: var(--foreground);
+}
+
+/* Umschalter: das gewählte Feld liegt heller auf der Spur. */
+html:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-selected] {
+  background-color: #FFFFFF;
+}
+html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-selected] {
+  background-color: #3D3D43;
 }
 
 /* ── Rechnung schreiben: Positionen ──
@@ -2816,13 +2881,13 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], 
      Platz fehlt, wachsen aber mit. Schrift in Feldern 16 px, darunter zoomen
      manche Systeme beim Antippen ungefragt hinein. */
   html:not(.apple26):not(.oneui):not(.windows11) {
-    --background: #F3F4F6;
-    --muted: #E9EBEF;
+    --background: #F4F4F6;
+    --muted: #E9E9ED;
     --app-main-px: 1rem;
   }
   html.dark:not(.apple26):not(.oneui):not(.windows11) {
-    --background: #0C0E11;
-    --muted: #1E2227;
+    --background: #121214;
+    --muted: #252528;
   }
   html:not(.apple26):not(.oneui):not(.windows11) [data-slot="button"]:not([data-size="xs"]):not([data-size="sm"]):not([data-size^="icon"]),
   html:not(.apple26):not(.oneui):not(.windows11) [data-slot="input"],

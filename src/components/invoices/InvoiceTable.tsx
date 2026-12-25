@@ -593,7 +593,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
           onOpen={(id) => navigate(`/invoices/${id}`)}
         />
       ) : (
-      <div className="overflow-hidden rounded-xl border">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

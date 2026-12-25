@@ -587,7 +587,7 @@ export default function ProjectDetailPage() {
                 Rechnung dieses Projekt zu.
               </p>
           ) : (
-              <div className="divide-y rounded-lg border overflow-hidden">
+              <div className="divide-y rounded-lg border border-border bg-card overflow-hidden">
                 {projectInvoices.map((inv) => (
                     <Link
                         key={inv.id}

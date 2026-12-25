@@ -1843,7 +1843,7 @@ export default function WriteInvoice() {
           </Abschnitt>
 
           <Abschnitt titel="Positionen" anker="write-invoice-items">
-            <div className="@container overflow-hidden rounded-lg border border-border">
+            <div className="@container overflow-hidden rounded-lg border border-border bg-card">
               <div
                 className={cn(
                   erweitert ? RASTER_ERWEITERT : RASTER_EINFACH,

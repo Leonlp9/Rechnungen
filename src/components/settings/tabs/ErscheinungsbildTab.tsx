@@ -143,7 +143,7 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
      der Karte, auf dem Handy unter einer Abschnittsueberschrift. */
   const themeGrid = (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <ThemeButton id="default" label="Klevr" desc="Ruhig, mit der Schrift deines Systems" active={theme === 'default'} onClick={() => setTheme('default' as AppTheme)}>
+          <ThemeButton id="default" label="Klevr" desc="Eine ruhige Fläche, Karten ohne Rahmen" active={theme === 'default'} onClick={() => setTheme('default' as AppTheme)}>
             <div className="mb-2 h-16 rounded-lg overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 flex flex-col gap-1 p-2">
               <div className="h-2 w-3/4 rounded bg-zinc-900 dark:bg-zinc-100 opacity-80" />
               <div className="h-2 w-1/2 rounded bg-zinc-300 dark:bg-zinc-600" />

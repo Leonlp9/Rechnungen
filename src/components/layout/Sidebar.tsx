@@ -172,7 +172,7 @@ export function Sidebar() {
                 (collapsed ? (
                   <div className="mx-1 my-2 border-t border-sidebar-border" />
                 ) : (
-                  <p className="px-2.5 pt-4 pb-1 text-[12px] font-medium text-muted-foreground">{group}</p>
+                  <p data-nav-group className="px-2.5 pt-4 pb-1 text-[12px] font-medium text-muted-foreground">{group}</p>
                 ))}
               {groupItems.map(link)}
               {/* Entwürfe gehören zu den Belegen und erscheinen nur, wenn welche warten. */}

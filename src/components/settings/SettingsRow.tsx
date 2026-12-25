@@ -26,7 +26,7 @@ export function SettingsSection({
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
       </div>
-      <div className="divide-y divide-border rounded-xl border border-border bg-card">{children}</div>
+      <div data-settings-group className="divide-y divide-border rounded-xl border border-border bg-card">{children}</div>
     </section>
   );
 }

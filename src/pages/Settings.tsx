@@ -405,7 +405,7 @@ export default function SettingsPage() {
   return (
     <div className="flex h-full overflow-hidden">
       {/* Bereiche der Einstellungen als eigene Spalte, Inhalt daneben. */}
-      <nav aria-label="Einstellungen" className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-border px-3 py-6">
+      <nav data-settings-nav aria-label="Einstellungen" className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-border px-3 py-6">
         <h1 className="mb-4 px-2.5 text-xl font-semibold">Einstellungen</h1>
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
