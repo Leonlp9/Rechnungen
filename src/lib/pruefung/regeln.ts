@@ -8,10 +8,23 @@ import { detectIssues } from '@/hooks/useDataIssues';
 import { istBetriebsausgabe, laeuftUeberAfa, zaehltZumUmsatz } from '@/lib/steuer/kategorien';
 import { kleinunternehmerStatus, type SteuerProfil } from '@/lib/steuer/gewinn';
 import { erstattungsRechnung, type AutoWahl } from './autobelege';
+import { werteFuer } from '@/lib/steuer/jahreswerte';
 import { laufnummer, vergleiche } from './belegnummer';
 
 export type Art = 'doppelt' | 'fehlt' | 'falsch' | 'tipp';
 export type Schwere = 'wichtig' | 'pruefen' | 'hinweis';
+
+export interface Posten {
+  id: string;
+  name: string;
+  text: string;
+  betrag: number;
+  belege: string[];
+  /** Beschriftung des Knopfs, der die Zeile wegräumt */
+  weg: string;
+  /** Zeigt den Knopf „Ausland" (§ 13b) */
+  ausland?: boolean;
+}
 
 export interface Befund {
   /** Bleibt gleich, solange dieselben Belege betroffen sind – daran hängt „Passt so". */
@@ -23,6 +36,12 @@ export interface Befund {
   belege: string[];
   /** Zeilen ohne eigenen Beleg: Fahrten, Kontoumsätze */
   zeilen?: string[];
+  /** Einzelne Zeilen, die sich getrennt erledigen lassen */
+  posten?: Posten[];
+  /** Kategorien, auf die man alle Belege mit einem Klick stellen kann */
+  umstellen?: Category[];
+  /** Reisetage, die man mit einem Klick eintragen kann */
+  reise?: { voll: number; teil: number };
   /** Belege fürs Auto: was je Beleg eingestellt ist */
   autoWahl?: Record<string, AutoWahl>;
   /** Um wie viel Geld es geht */
@@ -43,6 +62,8 @@ export interface PruefDaten {
   gruendungsjahr: number;
   reiseTage: number;
   entwuerfe: number;
+  /** Mit „Passt so" weggeräumte Meldungen und Zeilen */
+  ignoriert?: Set<string>;
   /** Von Hand eingestellt, je Beleg */
   autoWahl?: Record<string, AutoWahl>;
 }
@@ -244,7 +265,7 @@ function lueckenInAbos(alle: Invoice[], jahr: number, heute: Date): Befund[] {
     befunde.push({
       id: kennung(`luecke-${letzter.id}`, imJahr.map((f) => f.toISOString())), art: 'fehlt', schwere: kasse ? 'wichtig' : 'pruefen',
       titel: `${letzter.partner}: ${anzahl(imJahr.length, 'Beleg fehlt', 'Belege fehlen')} vermutlich`,
-      text: `Sonst kommt jeden Monat einer über ${euro(letzter.brutto)}. Keiner da für ${imJahr.map((f) => MONATE[f.getMonth()]).join(', ')}.${kasse ? ' Die Beiträge zählen in der Steuererklärung.' : ''}`,
+      text: `Sonst kommt jeden Monat einer über ${euro(letzter.brutto)}. Der letzte ist vom ${datum(letzter.date)}. Keiner da für ${imJahr.map((f) => MONATE[f.getMonth()]).join(', ')}.${kasse ? ' Die Beiträge zählen in der Steuererklärung.' : ''}`,
       belege: [letzter.id], betrag: round2(letzter.brutto * imJahr.length), quelle: 'regel',
     });
   }
@@ -313,17 +334,31 @@ function rechnungsnummern(alle: Invoice[], jahr: number): Befund[] {
     befunde.push({
       id: kennung('nummern', namen), art: 'fehlt', schwere: 'pruefen',
       titel: fehlt.length === 1 ? 'Eine Rechnungsnummer fehlt' : `${fehlt.length} Rechnungsnummern fehlen`,
-      text: `${namen.join(', ')} ${fehlt.length === 1 ? 'steht' : 'stehen'} auf keinem Beleg. Entweder fehlt eine Einnahme, oder die Nummer wurde nie benutzt. Dann notier dir den Grund.`,
+      text: `${namen.join(', ')} ${fehlt.length === 1 ? 'steht' : 'stehen'} auf keinem Beleg. Hast du so eine Rechnung verschickt, muss sie wieder rein, auch wenn du sie hier gelöscht hast. Wurde die Nummer nie benutzt, reicht eine Notiz mit dem Grund.`,
       belege: [], ziel: { pfad: '/write-invoice', name: 'Rechnungen' }, quelle: 'regel',
     });
   }
   return befunde;
 }
 
-function kontoOhneBeleg(alle: Invoice[], bank: BankTransactionRow[], jahr: number): Befund[] {
-  const offen = bank.filter((b) => {
-    if (b.matched_invoice_id || !b.amount || Number(b.booking_date.slice(0, 4)) !== jahr) return false;
+const TANKEN = /\b(jet|aral|shell|esso|total ?energies|star tankstelle|tankstelle|agip|avia|hem)\b/i;
+
+/** Aus dem Verwendungszweck den Namen holen, den man wiedererkennt */
+function kontoName(info: string): string {
+  const t = (info ?? '').replace(/\s+/g, ' ').trim();
+  const einkauf = t.match(/ihr einkauf bei ([^,]+)/i)?.[1]?.trim();
+  if (einkauf) return `${einkauf} über PayPal`;
+  if (/debitk|debitmastercard|visa debit/i.test(t)) return 'Kartenzahlung ohne Namen';
+  return t.slice(0, 60) || 'Ohne Verwendungszweck';
+}
+
+function kontoOhneBeleg(alle: Invoice[], d: PruefDaten): Befund[] {
+  const offen = d.bank.filter((b) => {
+    if (b.matched_invoice_id || !b.amount || Number(b.booking_date.slice(0, 4)) !== d.jahr) return false;
+    if (d.ignoriert?.has(`bank-${b.id}`)) return false;
     if (/umbuchung|abrechnung \d/i.test(b.remittance_info ?? '')) return false;
+    // Tanken steckt beim privaten Auto in der Pauschale, da fehlt kein Beleg
+    if (b.amount < 0 && !d.profil.fahrzeugImBetriebsvermoegen && TANKEN.test(b.remittance_info ?? '')) return false;
     const nah = alle.filter((i) => (i.type === 'einnahme') === (b.amount > 0) && i.type !== 'info' && tageZwischen(i.date, b.booking_date) <= 10);
     // Eine Überweisung kann zwei Belege zusammen bezahlen
     if (nah.some((x, n) => nah.slice(n + 1).some((y) => Math.abs(x.brutto + y.brutto - Math.abs(b.amount)) < 0.011))) return false;
@@ -334,11 +369,40 @@ function kontoOhneBeleg(alle: Invoice[], bank: BankTransactionRow[], jahr: numbe
   if (offen.length === 0) return [];
   return [{
     id: kennung('konto', offen.map((b) => b.id)), art: 'fehlt', schwere: 'pruefen',
-    titel: `${anzahl(offen.length, 'Kontobuchung', 'Kontobuchungen')} ohne passenden Beleg`,
-    text: 'Zu diesen Beträgen gibt es keinen Beleg. Private Buchungen kannst du ignorieren.',
+    titel: `${anzahl(offen.length, 'Kontobuchung', 'Kontobuchungen')} ohne Beleg`,
+    text: 'War es fürs Geschäft, lade die Rechnung hoch. War es privat, klick auf „Privat", dann ist die Buchung weg.',
     belege: [],
-    zeilen: offen.map((b) => `${datum(b.booking_date)}: ${euro(b.amount)}${b.remittance_info ? `, ${b.remittance_info.replace(/\s+/g, ' ').slice(0, 70)}` : ''}`),
-    betrag: round2(offen.reduce((s, b) => s + Math.abs(b.amount), 0)), ziel: { pfad: '/bank-import', name: 'Bank' }, quelle: 'regel',
+    posten: offen.map((b) => ({
+      id: `bank-${b.id}`, name: kontoName(b.remittance_info ?? ''), text: datum(b.booking_date), betrag: b.amount, belege: [], weg: 'Privat',
+    })),
+    betrag: round2(offen.reduce((n, b) => n + Math.abs(b.amount), 0)), quelle: 'regel',
+  }];
+}
+
+/** Belege desselben Anbieters zu einer Zeile zusammenfassen */
+function jeAnbieter(regel: string, belege: Invoice[]): { id: string; name: string; liste: Invoice[] }[] {
+  const gruppen = new Map<string, Invoice[]>();
+  for (const i of belege) gruppen.set(norm(i.partner), [...(gruppen.get(norm(i.partner)) ?? []), i]);
+  return [...gruppen].map(([k, liste]) => ({ id: `${regel}-${k}`, name: liste[0].partner, liste }));
+}
+
+const KEINE_RECHNUNG = /dies ist keine rechnung|zahlungsbeleg|zahlung erhalten|transfer confirmation|payment confirmation|bestellbest[äa]tigung|auftragsbest[äa]tigung|order confirmation|proforma/i;
+const IST_RECHNUNG = /rechnungsn(ummer|r)|i\s?nv\s?oi\s?ce\s*(number|nu|#|no\b)/i;
+
+/** Abgelegt ist nur, dass gezahlt wurde, nicht wofür */
+function keineRechnung(belege: Invoice[], ignoriert?: Set<string>): Befund[] {
+  const offen = belege.filter((i) => i.type === 'ausgabe' && istBetriebsausgabe(i.category)
+    && KEINE_RECHNUNG.test(i.pdf_text ?? '') && !IST_RECHNUNG.test(i.pdf_text ?? ''));
+  const gruppen = jeAnbieter('zahlung', offen).filter((g) => !ignoriert?.has(g.id));
+  if (gruppen.length === 0) return [];
+  const liste = gruppen.flatMap((g) => g.liste);
+  return [{
+    id: kennung('zahlung', liste.map((i) => i.id)), art: 'fehlt', schwere: 'pruefen',
+    titel: `${anzahl(liste.length, 'Beleg ist', 'Belege sind')} keine Rechnung`,
+    text: 'Abgelegt ist nur eine Bestellung, ein Kontoauszug oder eine Zahlungsbestätigung. Fürs Finanzamt brauchst du die Rechnung. Lade sie beim Anbieter herunter oder frag danach.',
+    belege: [],
+    posten: gruppen.map((g) => ({ id: g.id, name: g.name, text: anzahl(g.liste.length, 'Beleg', 'Belege'), betrag: -summe(g.liste), belege: g.liste.map((i) => i.id), weg: 'Passt so' })),
+    betrag: summe(liste), quelle: 'regel',
   }];
 }
 
@@ -357,18 +421,23 @@ function reisen(belege: Invoice[], fahrten: Fahrt[], d: PruefDaten): Befund[] {
   // Hinfahrt an einem Tag, Rückfahrt an einem späteren: eine Reise mit Übernachtung
   const dienst = fahrten.filter((f) => f.art === 'dienst').sort((a, b) => a.datum.localeCompare(b.datum));
   const mehrtaegig: string[] = [];
+  let volleTage = 0;
   dienst.forEach((hin) => {
     const zurueck = dienst.find((f) => f.datum > hin.datum && tageZwischen(f.datum, hin.datum) <= 14
       && ortNorm(f.abfahrt) === ortNorm(hin.ziel) && ortNorm(f.ziel) === ortNorm(hin.abfahrt));
     const vorherDaheim = dienst.some((f) => f.datum === hin.datum && f !== hin
       && ortNorm(f.abfahrt) === ortNorm(hin.ziel) && ortNorm(f.ziel) === ortNorm(hin.abfahrt));
+    if (zurueck && !vorherDaheim) volleTage += tageZwischen(zurueck.datum, hin.datum) - 1;
     if (zurueck && !vorherDaheim) mehrtaegig.push(`${datum(hin.datum)} bis ${datum(zurueck.datum)}: ${hin.ziel}`);
   });
+  const teilTage = mehrtaegig.length * 2;
+  const satz = werteFuer(d.jahr);
   if (mehrtaegig.length > 0 && d.reiseTage === 0) befunde.push({
     id: kennung('verpflegung', mehrtaegig), art: 'tipp', schwere: 'pruefen',
-    titel: 'Verpflegung auf Reisen noch nicht angesetzt',
-    text: 'Bei Dienstreisen mit Übernachtung steht dir eine Pauschale fürs Essen zu, ganz ohne Beleg. In den Einstellungen sind 0 Reisetage eingetragen. Im Ausland gelten eigene Sätze.',
-    belege: [], zeilen: mehrtaegig, ziel: { pfad: '/settings?tab=profil', name: 'Einstellungen' }, quelle: 'regel',
+    titel: 'Essen auf Reisen noch nicht abgesetzt',
+    text: `Bei Dienstreisen mit Übernachtung kannst du eine Pauschale fürs Essen absetzen, ganz ohne Beleg. Hier sind das ${anzahl(volleTage, 'voller Tag', 'volle Tage')} und ${teilTage} Tage mit An- oder Abreise. Klevr rechnet dafür mit den Sätzen für Deutschland, im Ausland gelten eigene. Hat jemand anderes dein Essen bezahlt, gibt es weniger.`,
+    belege: [], zeilen: mehrtaegig, reise: { voll: volleTage, teil: teilTage },
+    betrag: round2(volleTage * satz.verpflegungVollerTag + teilTage * satz.verpflegungTeilTag), quelle: 'regel',
   });
   return befunde;
 }
@@ -379,17 +448,32 @@ function reisen(belege: Invoice[], fahrten: Fahrt[], d: PruefDaten): Befund[] {
 const AUSLAND = /\b(vidiq|github|fiverr|google cloud|google payment|google ireland|openai|adobe|discord|canva|notion|figma|vercel|netlify|cloudflare|digitalocean|amazon web services|aws|dropbox|zoom|slack|shopify|stripe|patreon|epidemic sound|artlist|envato|tebex|midjourney|elevenlabs|cursor|meta platforms|tiktok|linkedin|upwork|microsoft ireland)\b/i;
 const RC_TEXT = /reverse[\s-]*charge|steuerschuldnerschaft des leistungsempf|§\s*13b/i;
 
-function auslandsleistungen(belege: Invoice[]): Befund[] {
+function auslandsleistungen(belege: Invoice[], alle: Invoice[], ignoriert?: Set<string>): Befund[] {
+  // Weist ein Anbieter auf anderen Rechnungen deutsche Umsatzsteuer aus, schuldet
+  // er sie selbst. Auf seinen Zahlungsbestätigungen steht sie nur nicht (Google Cloud).
+  const mitSteuer = new Set(alle.filter((i) => i.type === 'ausgabe' && i.ust > 0).map((i) => norm(i.partner)));
   const offen = belege.filter((i) => i.type === 'ausgabe' && i.brutto > 0 && !i.ust && !i.reverse_charge && !i.storno_of
     && istBetriebsausgabe(i.category) && !laeuftUeberAfa(i.category) && i.category !== 'reisekosten' && i.category !== 'fahrzeugkosten'
+    && !mitSteuer.has(norm(i.partner))
     && (AUSLAND.test(i.partner) || RC_TEXT.test(i.pdf_text ?? '') || (i.currency && i.currency !== 'EUR')));
-  if (offen.length === 0) return [];
-  const netto = round2(offen.reduce((s, i) => s + (i.netto || i.brutto), 0));
+  const gruppen = jeAnbieter('13b', offen).filter((g) => !ignoriert?.has(g.id)).map((g) => ({
+    ...g,
+    // Nur aus der Währung oder ohne lesbare PDF weiß man das Land nicht
+    sicher: g.liste.some((i) => RC_TEXT.test(i.pdf_text ?? '') || (AUSLAND.test(i.partner) && (i.pdf_text ?? '').length >= 80)),
+  })).sort((x, y) => Number(y.sicher) - Number(x.sicher) || summe(y.liste) - summe(x.liste));
+  if (gruppen.length === 0) return [];
+  const netto = (l: Invoice[]) => round2(l.reduce((n, i) => n + (i.netto || i.brutto), 0));
+  const steuer = round2(netto(gruppen.filter((g) => g.sicher).flatMap((g) => g.liste)) * 0.19);
   return [{
-    id: kennung('13b', offen.map((i) => i.id)), art: 'falsch', schwere: 'wichtig',
-    titel: `${anzahl(offen.length, 'Auslandsrechnung', 'Auslandsrechnungen')} ohne Umsatzsteuer`,
-    text: `Kauft man für den Betrieb bei einer Firma im Ausland ein, schuldet man die Umsatzsteuer meist selbst, auch als Kleinunternehmer (§ 13b UStG). Bei ${euro(netto)} wären das etwa ${euro(round2(netto * 0.19))}. Setz auf den Belegen, die das betrifft, den Haken bei „Leistung aus dem Ausland", dann rechnet Klevr sie mit.`,
-    belege: offen.map((i) => i.id), betrag: round2(netto * 0.19), quelle: 'regel',
+    id: kennung('13b', offen.map((i) => i.id)), art: 'falsch', schwere: steuer > 0 ? 'wichtig' : 'pruefen',
+    titel: `${anzahl(gruppen.length, 'Anbieter', 'Anbieter')} aus dem Ausland ohne Umsatzsteuer`,
+    text: `Kaufst du fürs Geschäft bei einer Firma im Ausland, musst du die Umsatzsteuer meist selbst ans Finanzamt zahlen, auch als Kleinunternehmer (§ 13b UStG).${steuer > 0 ? ` Hier wären das etwa ${euro(steuer)}.` : ''} Klick auf „Ausland", dann rechnet Klevr sie mit.${gruppen.some((g) => !g.sicher) ? ' Wo „Land unklar" steht, schau vorher auf die Rechnung.' : ''}`,
+    belege: [],
+    posten: gruppen.map((g) => ({
+      id: g.id, name: g.name, text: `${anzahl(g.liste.length, 'Beleg', 'Belege')}${g.sicher ? '' : ', Land unklar'}`,
+      betrag: -summe(g.liste), belege: g.liste.map((i) => i.id), weg: 'Kein Ausland', ausland: true,
+    })),
+    betrag: steuer, quelle: 'regel',
   }];
 }
 
@@ -411,7 +495,7 @@ function widerspruechlichSortiert(belege: Invoice[]): Befund[] {
       id: kennung('gemischt', g.map((i) => i.id)), art: 'falsch', schwere: 'pruefen',
       titel: `${g[0].partner}: mal privat, mal betrieblich`,
       text: `Dieselbe Sache steht ${privat.length}-mal als privat und ${betrieb.length}-mal als „${CATEGORY_LABELS[betrieb[0].category as Category]}". Betrieblich darf nur sein, was wirklich für den Betrieb war.`,
-      belege: [...betrieb, ...privat].map((i) => i.id), betrag: summe(betrieb), quelle: 'regel',
+      belege: [...betrieb, ...privat].map((i) => i.id), umstellen: ['privat', betrieb[0].category as Category], betrag: summe(betrieb), quelle: 'regel',
     });
   }
   return befunde;
@@ -432,7 +516,7 @@ function kleinunternehmer(belege: Invoice[], d: PruefDaten): Befund[] {
     id: kennung('ku-kategorie', falsch.map((i) => i.id)), art: 'falsch', schwere: 'pruefen',
     titel: `${anzahl(falsch.length, 'Einnahme steht', 'Einnahmen stehen')} als steuerpflichtig`,
     text: `Als Kleinunternehmer gehört das zu „${CATEGORY_LABELS.umsatz_steuerfrei}".`,
-    belege: falsch.map((i) => i.id), quelle: 'regel',
+    belege: falsch.map((i) => i.id), umstellen: ['umsatz_steuerfrei'], quelle: 'regel',
   });
   const ku = kleinunternehmerStatus(d.invoices, d.jahr, d.gruendungsjahr);
   if (ku.vorjahrUeberschritten || ku.folge !== 'bleibt') befunde.push({
@@ -495,14 +579,15 @@ export function pruefeBestand(d: PruefDaten): Befund[] {
     ...pruefeFahrten(fahrten),
     ...lueckenInAbos(alle, d.jahr, d.heute),
     ...lueckenBeimAnbieter(d.invoices, d.jahr),
-    ...kontoOhneBeleg(alle, d.bank, d.jahr),
+    ...kontoOhneBeleg(alle, d),
     ...belegdaten(belege, d),
   ];
   if (!d.angestellt) befunde.push(
     ...fahrzeugUndPauschale(belege, fahrten.filter((f) => f.art === 'dienst'), d),
     ...rechnungsnummern(d.invoices, d.jahr),
     ...reisen(belege, fahrten, d),
-    ...auslandsleistungen(belege),
+    ...auslandsleistungen(belege, alle, d.ignoriert),
+    ...keineRechnung(belege, d.ignoriert),
     ...widerspruechlichSortiert(belege),
     ...kleinunternehmer(belege, { ...d, invoices: alle }),
   );
@@ -513,4 +598,13 @@ export function pruefeBestand(d: PruefDaten): Befund[] {
     belege: [], quelle: 'regel',
   });
   return sortiere(befunde);
+}
+
+/**
+ * KI-Punkte, die eine feste Regel schon meldet. Steht alles, was die KI nennt,
+ * bereits in so einer Meldung, wäre es nur dieselbe Sache mit anderen Worten.
+ */
+export function ohneWiederholung(ki: Befund[], regeln: Befund[]): Befund[] {
+  const bekannt = regeln.filter((r) => /^(auto-|gemischt|doppelt)/.test(r.id));
+  return ki.filter((b) => b.belege.length === 0 || !bekannt.some((r) => b.belege.every((id) => r.belege.includes(id))));
 }

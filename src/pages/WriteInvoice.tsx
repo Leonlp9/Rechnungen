@@ -71,7 +71,7 @@ import { pdfBytes } from '@/lib/rechnung/pdf';
 import { A4_BREITE, type PositionsSpalte, type Rechnungsvorlage } from '@/types/rechnungsvorlage';
 import type { LineItem } from '@/types/template';
 import {
-  customers, generateInvoiceNumber, getAllInvoices, getSetting, insertInvoice,
+  customers, merkeRechnungsnummer, getAllInvoices, getSetting, insertInvoice,
   isInvoiceNumberUnique, peekNextInvoiceNumber, type Customer,
 } from '@/lib/db';
 import {
@@ -769,7 +769,7 @@ export default function WriteInvoice() {
       .then((n) => { if (aktuell) setNaechsteNummer(n); })
       .catch(() => { if (aktuell) setNaechsteNummer(''); });
     return () => { aktuell = false; };
-  }, [nummernPraefix, rechnungsjahr, verlauf.length]);
+  }, [nummernPraefix, rechnungsjahr, verlauf]);
 
   // ── Vorlage samt Angaben, die zu dieser einen Rechnung gehören ──
   //
@@ -823,7 +823,7 @@ export default function WriteInvoice() {
     () => {
       const w = { ...absenderFelder(profil), ...feld };
       // Ohne eigene Nummer zeigt die Vorschau die, die beim Fertigstellen
-      // vergeben würde. Verbraucht wird sie dabei nicht: `generateInvoiceNumber`
+      // vergeben würde. Verbraucht wird sie dabei nicht: `merkeRechnungsnummer`
       // zieht aus der lückenlosen Folge, und die darf nicht bei jedem
       // Seitenaufruf weiterzählen.
       if (!w.doc_number?.trim()) w.doc_number = naechsteNummer || '(Nummer folgt)';
@@ -1189,8 +1189,11 @@ export default function WriteInvoice() {
    * abbrechen), dann die Nummer. So bleibt keine Lücke in der Folge, wenn man
    * es sich im Dateidialog anders überlegt.
    */
+  const bucht = useRef(false);
   const fertigstellen = async () => {
-    if (!vorlage) return;
+    // Ein zweiter Klick, bevor der Knopf gesperrt ist, würde doppelt buchen
+    if (!vorlage || bucht.current) return;
+    bucht.current = true;
     setArbeitet('beleg');
     try {
       const eigene = (feld.doc_number ?? '').trim();
@@ -1208,7 +1211,9 @@ export default function WriteInvoice() {
       if (!pfad) return;
 
       const datum = isoDatum(feld.doc_date ?? '');
-      const nummer = eigene || (await generateInvoiceNumber(nummernPraefix, Number.parseInt(datum.slice(0, 4), 10)));
+      // Nur nachsehen. Verbraucht ist die Nummer erst, wenn der Beleg gebucht ist,
+      // sonst entstünde bei jedem Fehler danach eine Lücke in der Folge.
+      const nummer = eigene || (await peekNextInvoiceNumber(nummernPraefix, Number.parseInt(datum.slice(0, 4), 10)));
       const fertig = layoutRechnung({
         vorlage,
         werte: { ...werte, doc_number: nummer },
@@ -1277,6 +1282,8 @@ export default function WriteInvoice() {
       } catch { /* Nicht kritisch – der Beleg steht auch ohne Kopie. */ }
 
       await insertInvoice(beleg);
+      // Klappt das nicht, überspringt die nächste Vergabe die gebuchte Nummer trotzdem.
+      try { await merkeRechnungsnummer(nummer); } catch { /* siehe oben */ }
       try { setInvoices(await getAllInvoices()); } catch { /* Die Liste lädt beim nächsten Öffnen neu. */ }
 
       setVerlauf(await merkeRechnung({
@@ -1302,6 +1309,7 @@ export default function WriteInvoice() {
     } catch (e) {
       toast.error('Die Rechnung ließ sich nicht fertigstellen: ' + String(e));
     } finally {
+      bucht.current = false;
       setArbeitet(null);
     }
   };

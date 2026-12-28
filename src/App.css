@@ -909,6 +909,13 @@ aside :where(a, button):focus-visible,
   --a26-segment-thumb: #636366;
 }
 
+/* Das durchsichtige Material braucht die Unschärfe dahinter, und die gibt es
+   nur am Handy. Am Computer sind Dialoge, Menüs und Auswahllisten deckend. */
+@media (min-width: 768px) {
+  .apple26 { --popover: #FFFFFF; }
+  .apple26.dark { --popover: #1C1C1E; }
+}
+
 /* ── Typografie: SF Pro, wo vorhanden ── */
 @media (max-width: 767px){
 .apple26 body,
@@ -1159,9 +1166,18 @@ aside :where(a, button):focus-visible,
 }
 
 /* ── Dialoge, Menüs, Popover ── */
-.apple26 [data-slot="dialog-content"] {
+/* Dialoge sind deckend: Darin stehen Formulare, und durch Glas läse man die
+   Seite dahinter mit. Die Farbe wird als Variable gesetzt, damit auch
+   mitlaufende Fußleisten im Dialog sie bekommen. */
+.apple26 [data-slot="dialog-content"],
+.apple26 [data-slot="alert-dialog-content"] {
+  --popover: #FFFFFF;
   border-radius: 1.125rem;
   border: none;
+}
+.apple26.dark [data-slot="dialog-content"],
+.apple26.dark [data-slot="alert-dialog-content"] {
+  --popover: #1C1C1E;
 }
 .apple26 [data-slot="dropdown-menu-content"],
 .apple26 [data-slot="popover-content"],

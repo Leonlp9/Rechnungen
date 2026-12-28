@@ -8,10 +8,11 @@
 // keine Adressen, keine Kontoumsätze.
 
 import { ensureGeminiConsent, GEMINI_ADRESSE, geminiKopf, getGeminiApiKey } from '@/lib/gemini';
-import { CATEGORY_LABELS } from '@/types';
+import { CATEGORY_LABELS, type Invoice } from '@/types';
+import { istBetriebsausgabe, istBetriebseinnahme } from '@/lib/steuer/kategorien';
 import type { EuerErgebnis } from '@/lib/steuer/gewinn';
 import { erstattungsRechnung } from './autobelege';
-import { sortiere, type Art, type Befund, type PruefDaten, type Schwere } from './regeln';
+import { ohneWiederholung, sortiere, type Art, type Befund, type PruefDaten, type Schwere } from './regeln';
 
 const ANWEISUNG = `Du bist ein erfahrener deutscher Steuerberater und siehst dir die Buchhaltung eines Jahres im Ganzen an.
 Ein Programm hat schon alles geprüft, was sich ausrechnen lässt: gleiche Rechnungsnummern, fehlende Monate,
@@ -20,7 +21,7 @@ Lücken in den Rechnungsnummern, Summen, fehlende Dateien. Seine Ergebnisse steh
 Du suchst nur, was man im Zusammenhang beurteilen muss:
 1. DOPPELT (art "doppelt"): Derselbe Aufwand wird auf zwei Wegen abgezogen. Zum Beispiel eine Pauschale und die
    echten Kosten dafür, eine Vorauszahlung und später der Verbrauch daraus, ein Angebot oder eine Bestellung neben der Rechnung,
-   Kosten, die jemand erstattet hat, ohne dass die Erstattung gebucht ist.
+   dieselbe Erstattung zweimal als Einnahme.
 2. FEHLT (art "fehlt"): Etwas ist angefangen, aber der zweite Teil fehlt. Zum Beispiel ein Vertrag ohne Einnahmen in
    einem Monat oder eine Reise ohne Unterkunft.
 3. FALSCH (art "falsch"): Eine Kategorie passt offensichtlich nicht zur Beschreibung, oder etwas klingt privat und
@@ -30,6 +31,11 @@ Du suchst nur, was man im Zusammenhang beurteilen muss:
 REGELN:
 - Mehrere Belege desselben Anbieters am selben Tag mit gleichem Betrag sind NICHT automatisch doppelt. Das Programm hat
   die Rechnungsnummern verglichen. Melde so etwas nur mit einem weiteren Grund.
+- Auslagen und Erstattungen: Die Ausgabe wird abgezogen und die Erstattung ist als Einnahme gebucht. Das gleicht sich aus und
+  ist RICHTIG. Melde es nicht, auch nicht zur Kontrolle, und rate nie, etwas gegenzurechnen. Eine Erstattung kann mehrere Belege
+  zusammenfassen, nur einen Teil abdecken oder in einer größeren Rechnung stecken. Melde nur, wenn die Ausgabe
+  privat gebucht ist, die Erstattung aber als Einnahme zählt, oder wenn dieselbe Erstattung zweimal als Einnahme gebucht ist.
+- Belege der Kategorie Fahrzeugkosten sind schon geregelt. Melde sie nicht.
 - Wiederhole nichts aus der Liste der gefundenen Punkte, auch nicht mit anderen Worten.
 - Nenne die betroffenen Belege mit ihrer Kennung (B1, B2 …) im Feld "belege", nie im Text.
 - Erfinde keine Vorschriften und keine Beträge. Bist du nicht sicher, lass den Punkt weg.
@@ -117,6 +123,22 @@ export function leseAntwort(text: string, kennungen: Map<string, string>): Befun
   return sortiere([...new Map(befunde.map((b) => [b.id, b])).values()]);
 }
 
+/**
+ * Ausgaben und ihre Erstattung, die sich auf den Cent ausgleichen, sind nicht
+ * doppelt. Das lässt sich ausrechnen, also entscheidet hier nicht die KI.
+ */
+export function istAusgeglichen(b: Befund, invoices: Invoice[]): boolean {
+  if (b.art !== 'doppelt') return false;
+  const belege = invoices.filter((i) => b.belege.includes(i.id));
+  const ein = belege.filter((i) => i.type === 'einnahme');
+  const aus = belege.filter((i) => i.type === 'ausgabe');
+  if (ein.length === 0 || aus.length === 0) return false;
+  // Privat gebuchte Ausgaben werden nicht abgezogen, da gleicht sich nichts aus
+  if (!ein.every((i) => istBetriebseinnahme(i.category)) || !aus.every((i) => istBetriebsausgabe(i.category))) return false;
+  const summe = (l: Invoice[]) => l.reduce((n, i) => n + i.brutto, 0);
+  return Math.abs(summe(ein) - summe(aus)) < 0.011;
+}
+
 export async function pruefeMitKi(d: PruefDaten, euer: EuerErgebnis | null, gefunden: Befund[]): Promise<Befund[]> {
   const apiKey = await getGeminiApiKey();
   if (!apiKey) throw new Error('Es ist kein Gemini-Schlüssel hinterlegt. Du kannst ihn unter Einstellungen, KI-Assistent eintragen.');
@@ -162,5 +184,5 @@ export async function pruefeMitKi(d: PruefDaten, euer: EuerErgebnis | null, gefu
   const kandidat = (await antwort.json())?.candidates?.[0];
   const text = (kandidat?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('');
   if (!text) throw new Error('Die KI hat nichts zurückgegeben. Versuch es noch einmal.');
-  return leseAntwort(text, kennungen);
+  return ohneWiederholung(leseAntwort(text, kennungen), gefunden).filter((b) => !istAusgeglichen(b, d.invoices));
 }

@@ -669,6 +669,17 @@ export async function insertInvoice(raw: import('@/types').Invoice): Promise<voi
   if (inv.pdf_path && !inv.pdf_sha256) void merkePdfPruefsumme(inv.id, inv.pdf_path);
 }
 
+/**
+ * Ändert sich an Datum, Währung, Kurs und Fremdbetrag nichts, bleibt der
+ * Euro-Betrag stehen. Sonst stünde nach einer reinen Umbuchung ohne Internet
+ * der Fremdbetrag als Euro im Beleg, bis der Kurs nachgeladen ist.
+ */
+function gleicherKurs(alt: import('@/types').Invoice, neu: import('@/types').Invoice): boolean {
+  return normalizeCurrency(alt.currency) !== 'EUR' && (alt.fx_rate ?? 0) > 0 && alt.fx_source !== 'pending'
+    && (['date', 'currency', 'fx_rate', 'fx_source', 'netto_original', 'ust_original', 'brutto_original', 'fee_original'] as const)
+      .every((f) => alt[f] === neu[f]);
+}
+
 export async function updateInvoice(raw: import('@/types').Invoice): Promise<void> {
   const db = await getDb();
   // GoBD: Festgeschriebene Belege dürfen nicht bearbeitet werden
@@ -676,7 +687,9 @@ export async function updateInvoice(raw: import('@/types').Invoice): Promise<voi
   if (old?.is_locked) {
     throw new Error('Dieser Beleg ist festgeschrieben und kann nicht bearbeitet werden. Erstelle eine Stornobuchung.');
   }
-  const inv = await withConversion(raw);
+  const inv = old && gleicherKurs(old, raw)
+    ? { ...raw, netto: old.netto, ust: old.ust, brutto: old.brutto, fee: old.fee }
+    : await withConversion(raw);
   if (old) await logInvoiceChanges(old, inv);
 
   await db.execute(
@@ -1000,33 +1013,12 @@ export async function logInvoiceChanges(
 
 // --- Rechnungsnummern-Generator ---
 
-/**
- * Generiert die nächste fortlaufende Rechnungsnummer für ein Jahr.
- * Verwendet eine atomare Sequenztabelle (GoBD-konform, lückenlos).
- * Format: {prefix}-{year}-{laufendeNummer} z.B. "R-2026-001"
- */
-export async function generateInvoiceNumber(prefix = 'R', year?: number): Promise<string> {
-  const y = year ?? new Date().getFullYear();
-  const db = await getDb();
-  // Atomares Upsert: Erstellt oder erhöht die Sequenz
-  await db.execute(
-    `INSERT INTO invoice_sequences (prefix, year, last_number) VALUES ($1, $2, 1)
-     ON CONFLICT(prefix, year) DO UPDATE SET last_number = last_number + 1`,
-    [prefix, y]
-  );
-  const rows: { last_number: number }[] = await db.select(
-    'SELECT last_number FROM invoice_sequences WHERE prefix = $1 AND year = $2',
-    [prefix, y]
-  );
-  const next = rows[0]?.last_number ?? 1;
-  return `${prefix}-${y}-${String(next).padStart(3, '0')}`;
-}
+const rechnungsnummer = (prefix: string, jahr: number, n: number) => `${prefix}-${jahr}-${String(n).padStart(3, '0')}`;
 
 /**
- * Die Nummer, die `generateInvoiceNumber` als Nächstes vergeben würde – ohne
- * sie zu verbrauchen. Für die Vorschau beim Schreiben: Die Folge darf erst
- * weiterzählen, wenn die Rechnung wirklich fertiggestellt wird, sonst bleibt
- * bei jedem verworfenen Entwurf eine Lücke.
+ * Die nächste freie Rechnungsnummer, z. B. „R-2026-015". Ansehen verbraucht
+ * nichts: Man kann beliebig oft fragen und bekommt dieselbe Nummer. Weiter
+ * zählt die Folge erst mit `merkeRechnungsnummer`, also nach dem Buchen.
  */
 export async function peekNextInvoiceNumber(prefix = 'R', year?: number): Promise<string> {
   const y = year ?? new Date().getFullYear();
@@ -1035,8 +1027,27 @@ export async function peekNextInvoiceNumber(prefix = 'R', year?: number): Promis
     'SELECT last_number FROM invoice_sequences WHERE prefix = $1 AND year = $2',
     [prefix, y]
   );
-  const next = (rows[0]?.last_number ?? 0) + 1;
-  return `${prefix}-${y}-${String(next).padStart(3, '0')}`;
+  let n = (rows[0]?.last_number ?? 0) + 1;
+  // Von Hand eingetragene Nummern überspringen, sonst gäbe es sie zweimal
+  const grenze = n + 500;
+  while (n < grenze && !(await isInvoiceNumberUnique(rechnungsnummer(prefix, y, n)))) n++;
+  return rechnungsnummer(prefix, y, n);
+}
+
+/**
+ * Hält eine gebuchte Nummer in der Folge fest. Zählt nie zurück, und zweimal
+ * dieselbe Nummer zu melden ändert nichts. Nummern in einem anderen Format
+ * gehören zu keiner Folge und werden übergangen.
+ */
+export async function merkeRechnungsnummer(nummer: string): Promise<void> {
+  const teile = nummer.trim().match(/^(.+)-(\d{4})-(\d{1,6})$/);
+  if (!teile) return;
+  const db = await getDb();
+  await db.execute(
+    `INSERT INTO invoice_sequences (prefix, year, last_number) VALUES ($1, $2, $3)
+     ON CONFLICT(prefix, year) DO UPDATE SET last_number = MAX(last_number, excluded.last_number)`,
+    [teile[1], Number(teile[2]), Number(teile[3])]
+  );
 }
 
 /**

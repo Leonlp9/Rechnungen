@@ -102,6 +102,10 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
         // ganze Tabelle lädt und selbst filtert.
         const tabelle = tabelleAus(query);
         if (devDaten && tabelle && devDaten[tabelle]) {
+          if (/COUNT\(\*\) as cnt FROM invoices WHERE description/i.test(query)) {
+            const nummer = (_args as { values?: unknown[] })?.values?.[0];
+            return [{ cnt: devDaten[tabelle].filter((zeile) => zeile.description === nummer).length }];
+          }
           if (/\bCOUNT\s*\(/i.test(query)) return [{ count: devDaten[tabelle].length }];
           // Einzelne Zeile per ID, z. B. beim Wechsel zwischen Belegen.
           if (/WHERE\s+id\s*=\s*(\$1|\?)/i.test(query)) {
@@ -150,6 +154,13 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
         if (query.includes('INTO settings')) {
           const vals = (_args as { values?: unknown[] })?.values ?? [];
           settings.set(String(vals[0]), String(vals[1] ?? ''));
+        }
+        // Änderungen an Belegen behalten, bis die Seite neu lädt
+        const update = query.match(/^\s*UPDATE invoices SET (.+) WHERE id\s*=\s*\$(\d+)/is);
+        if (update && devDaten?.invoices) {
+          const vals = (_args as { values?: unknown[] })?.values ?? [];
+          const zeile = devDaten.invoices.find((z) => z.id === vals[Number(update[2]) - 1]);
+          if (zeile) for (const t of update[1].matchAll(/(\w+)\s*=\s*\$(\d+)/g)) zeile[t[1]] = vals[Number(t[2]) - 1];
         }
         return [0, 0];
       }

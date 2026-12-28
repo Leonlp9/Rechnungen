@@ -8,25 +8,21 @@ import { ChevronDown, CircleCheck, ExternalLink, Loader2, RotateCcw, ScanSearch,
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { getAllBankTransactions, getSetting, setSetting, updateInvoice, type BankTransactionRow } from '@/lib/db';
-import { pruefeBestand, sortiere, verschiedeneKaeufe, type Art, type Befund, type PruefDaten } from '@/lib/pruefung/regeln';
+import { getAllBankTransactions, getAllInvoices, getSetting, setSetting, updateInvoice, type BankTransactionRow } from '@/lib/db';
+import { ohneWiederholung, pruefeBestand, sortiere, verschiedeneKaeufe, type Art, type Befund, type Posten, type PruefDaten } from '@/lib/pruefung/regeln';
 import type { AutoWahl } from '@/lib/pruefung/autobelege';
-import { pruefeMitKi } from '@/lib/pruefung/ki';
+import { istAusgeglichen, pruefeMitKi } from '@/lib/pruefung/ki';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState, Page, Panel, Section } from '@/components/ui/page';
 import { BelegZeile, useGeld } from '@/components/dashboard/bausteine';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import type { Invoice } from '@/types';
+import { cn, fmtCurrency } from '@/lib/utils';
+import { CATEGORY_LABELS, type Category, type Invoice } from '@/types';
+import { istBetriebsausgabe } from '@/lib/steuer/kategorien';
 
-const GRUPPEN: { art: Art; titel: string; text: string }[] = [
-  { art: 'doppelt', titel: 'Doppelt', text: 'Mehrfach erfasst oder auf zwei Wegen abgezogen' },
-  { art: 'fehlt', titel: 'Fehlt', text: 'Hier müsste noch etwas sein' },
-  { art: 'falsch', titel: 'Stimmt nicht', text: 'Falsch einsortiert oder falsch gerechnet' },
-  { art: 'tipp', titel: 'Tipps', text: 'Das könntest du noch absetzen' },
-];
+const ART: Record<Art, string> = { doppelt: 'Doppelt', fehlt: 'Fehlt', falsch: 'Stimmt nicht', tipp: 'Tipp' };
 const STUFE = {
   wichtig: { name: 'Wichtig', punkt: 'bg-destructive' },
   pruefen: { name: 'Prüfen', punkt: 'bg-warning' },
@@ -66,8 +62,8 @@ export default function PruefungPage() {
   const daten = useMemo<PruefDaten>(() => ({
     invoices, fahrten: fahrtFahrten, bank: bank ?? [], jahr, heute: new Date(), angestellt,
     profil: { steuerregelung: s.steuerregelung, kmPauschale: s.kmPauschale, fahrzeugImBetriebsvermoegen: s.fahrzeugImBetriebsvermoegen },
-    gruendungsjahr: s.gruendungsjahr, reiseTage: s.reiseTageVoll + s.reiseTageTeil, entwuerfe: s.drafts?.length ?? 0, autoWahl,
-  }), [invoices, fahrtFahrten, bank, jahr, angestellt, s.steuerregelung, s.kmPauschale, s.fahrzeugImBetriebsvermoegen, s.gruendungsjahr, s.reiseTageVoll, s.reiseTageTeil, s.drafts, autoWahl]);
+    gruendungsjahr: s.gruendungsjahr, reiseTage: s.reiseTageVoll + s.reiseTageTeil, entwuerfe: s.drafts?.length ?? 0, autoWahl, ignoriert: new Set(erledigt),
+  }), [invoices, fahrtFahrten, bank, jahr, angestellt, s.steuerregelung, s.kmPauschale, s.fahrzeugImBetriebsvermoegen, s.gruendungsjahr, s.reiseTageVoll, s.reiseTageTeil, s.drafts, autoWahl, erledigt]);
 
   const bereit = !loading && bank !== null;
   const regeln = useMemo(() => (bereit ? pruefeBestand(daten) : []), [bereit, daten]);
@@ -82,10 +78,21 @@ export default function PruefungPage() {
   const alle = useMemo(() => sortiere([
     ...regeln,
     // Ein gelöschter Beleg nimmt seinen Befund mit
-    ...(kiStand?.befunde ?? []).filter((b) => b.belege.every((id) => nachId.has(id))),
-  ]), [regeln, kiStand, nachId]);
+    ...ohneWiederholung(kiStand?.befunde ?? [], regeln)
+      .filter((b) => b.belege.every((id) => nachId.has(id)) && !istAusgeglichen(b, invoices))
+      .flatMap((b) => {
+        if (b.art !== 'falsch' || !/privat/i.test(`${b.titel} ${b.text}`)) return [b];
+        // Schon umgestellt: erledigt
+        const offen = b.belege.filter((id) => istBetriebsausgabe(nachId.get(id)!.category));
+        return offen.length > 0 ? [{ ...b, belege: offen, umstellen: ['privat' as Category] }] : [];
+      }),
+  ]), [regeln, kiStand, nachId, invoices]);
   const offen = alle.filter((b) => !erledigt.includes(b.id));
+  const zuTun = offen.filter((b) => b.schwere !== 'hinweis');
+  const info = offen.filter((b) => b.schwere === 'hinweis');
   const weg = alle.filter((b) => erledigt.includes(b.id));
+  const zeilenWeg = erledigt.filter((id) => /^(bank|13b|zahlung)-/.test(id) && !alle.some((b) => b.id === id));
+  const kontoBis = daten.bank.map((b) => b.booking_date).filter((x) => x.startsWith(String(jahr))).sort().pop();
   const belegeImJahr = invoices.filter((i) => i.year === jahr).length;
 
   const merke = async (id: string, fertig: boolean) => {
@@ -98,15 +105,20 @@ export default function PruefungPage() {
     }
   };
 
+  /** Die Seite rechnet mit den Belegen im Speicher, also müssen die nach jeder Änderung neu herein. */
+  const neuLaden = async () => {
+    try { s.setInvoices(await getAllInvoices()); } catch { /* Die Liste lädt beim nächsten Öffnen neu. */ }
+  };
+
   const waehleAuto = async (inv: Invoice, w: AutoWahl | 'privat') => {
     try {
       if (w === 'privat') {
         await updateInvoice({ ...inv, category: 'privat' });
-        s.bumpDataVersion();
+        await neuLaden();
         toast.success(`${inv.partner} ist jetzt privat.`, {
           action: {
             label: 'Rückgängig',
-            onClick: () => updateInvoice(inv).then(s.bumpDataVersion).catch(() => toast.error('Das ließ sich nicht zurücknehmen.')),
+            onClick: () => updateInvoice(inv).then(neuLaden).catch(() => toast.error('Das ließ sich nicht zurücknehmen.')),
           },
         });
         return;
@@ -117,6 +129,35 @@ export default function PruefungPage() {
     } catch (e) {
       toast.error('Das ließ sich nicht speichern.', { description: e instanceof Error ? e.message : undefined });
     }
+  };
+
+  /** Mehrere Belege auf einmal ändern, mit Rückweg */
+  const aendere = async (ids: string[], neu: Partial<Invoice>, meldung: string) => {
+    const vorher = ids.flatMap((id) => nachId.get(id) ?? []);
+    const fertig: Invoice[] = [];
+    let fehler = '';
+    for (const inv of vorher) {
+      try { await updateInvoice({ ...inv, ...neu }); fertig.push(inv); } catch (e) { fehler = e instanceof Error ? e.message : String(e); }
+    }
+    await neuLaden();
+    if (fertig.length > 0) {
+      toast.success(`${fertig.length === 1 ? '1 Beleg' : `${fertig.length} Belege`}: ${meldung}`, {
+        action: {
+          label: 'Rückgängig',
+          onClick: async () => {
+            try { for (const inv of fertig) await updateInvoice(inv); } catch { toast.error('Das ließ sich nicht ganz zurücknehmen.'); }
+            await neuLaden();
+          },
+        },
+      });
+    }
+    if (fehler) toast.error(`${vorher.length - fertig.length} nicht geändert`, { description: fehler });
+  };
+
+  const tragReiseEin = (r: { voll: number; teil: number }) => {
+    s.setReiseTageVoll(r.voll);
+    s.setReiseTageTeil(r.teil);
+    toast.success('Reisetage eingetragen', { action: { label: 'Rückgängig', onClick: () => { s.setReiseTageVoll(0); s.setReiseTageTeil(0); } } });
   };
 
   const starteKi = async () => {
@@ -151,7 +192,7 @@ export default function PruefungPage() {
           <h2 className="text-sm font-semibold">Ausgerechnet</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {bereit
-              ? `${belegeImJahr} Belege, ${fahrtFahrten.length} Fahrten und ${daten.bank.filter((b) => b.booking_date.startsWith(String(jahr))).length} Kontobuchungen verglichen. ${verschieden > 0 ? `${verschieden} Belege mit gleichem Betrag am selben Tag haben eigene Rechnungsnummern und sind nicht doppelt.` : ''}`
+              ? `${belegeImJahr} Belege, ${fahrtFahrten.length} Fahrten und ${daten.bank.filter((b) => b.booking_date.startsWith(String(jahr))).length} Kontobuchungen verglichen.${kontoBis ? ` Vom Konto ist alles bis ${new Date(kontoBis).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} da.` : ''} ${verschieden > 0 ? `${verschieden} Belege mit gleichem Betrag am selben Tag haben eigene Rechnungsnummern und sind nicht doppelt.` : ''}`
               : 'Wird geprüft'}
           </p>
         </div>
@@ -178,21 +219,23 @@ export default function PruefungPage() {
         <Panel><EmptyState icon={<CircleCheck />} title="Nichts offen" text={belegeImJahr === 0 ? `Für ${jahr} gibt es noch keine Belege.` : `Für ${jahr} ist nichts doppelt, falsch oder lückenhaft.`} /></Panel>
       )}
 
-      {bereit && GRUPPEN.map((g) => {
-        const liste = offen.filter((b) => b.art === g.art);
-        if (liste.length === 0) return null;
-        return (
-          <Section key={g.art} title={`${g.titel} (${liste.length})`} description={g.text}>
-            <Panel className="divide-y divide-border">
-              {liste.map((b) => <BefundZeile key={b.id} befund={b} nachId={nachId} privat={privacyMode} onAuto={waehleAuto} onFertig={() => merke(b.id, true)} />)}
-            </Panel>
-          </Section>
-        );
-      })}
+      {bereit && [
+        { titel: 'Zu klären', text: 'Das Wichtigste zuerst', liste: zuTun },
+        { titel: 'Zur Info', text: 'Hier musst du nichts tun', liste: info },
+      ].map((g) => g.liste.length > 0 && (
+        <Section key={g.titel} title={`${g.titel} (${g.liste.length})`} description={g.text}>
+          <Panel className="divide-y divide-border">
+            {g.liste.map((b) => (
+              <BefundZeile key={b.id} befund={b} nachId={nachId} privat={privacyMode} onAuto={waehleAuto} onFertig={() => merke(b.id, true)}
+                onPosten={(p) => merke(p.id, true)} onAendern={aendere} onReise={tragReiseEin} />
+            ))}
+          </Panel>
+        </Section>
+      ))}
 
-      {bereit && weg.length > 0 && (
+      {bereit && weg.length + zeilenWeg.length > 0 && (
         <Section
-          title={`Passt so (${weg.length})`}
+          title={`Passt so (${weg.length + zeilenWeg.length})`}
           action={<Button variant="ghost" size="sm" onClick={() => setZeigeErledigt(!zeigeErledigt)}>{zeigeErledigt ? 'Ausblenden' : 'Anzeigen'}</Button>}
         >
           {zeigeErledigt && (
@@ -201,6 +244,12 @@ export default function PruefungPage() {
                 <div key={b.id} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{b.titel}</span>
                   <Button variant="ghost" size="sm" onClick={() => merke(b.id, false)}><RotateCcw />Zurückholen</Button>
+                </div>
+              ))}
+              {zeilenWeg.map((id) => (
+                <div key={id} className="flex items-center gap-3 px-4 py-2.5">
+                  <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{zeilenName(id, daten.bank)}</span>
+                  <Button variant="ghost" size="sm" onClick={() => merke(id, false)}><RotateCcw />Zurückholen</Button>
                 </div>
               ))}
             </Panel>
@@ -213,14 +262,24 @@ export default function PruefungPage() {
   );
 }
 
-function BefundZeile({ befund: b, nachId, privat, onAuto, onFertig }: {
+function zeilenName(id: string, bank: BankTransactionRow[]): string {
+  if (!id.startsWith('bank-')) return id.startsWith('13b-') ? `Kein Ausland: ${id.slice(4)}` : `Rechnung nicht nötig: ${id.slice(8)}`;
+  const b = bank.find((x) => `bank-${x.id}` === id);
+  return b ? `Kontobuchung vom ${new Date(b.booking_date).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Kontobuchung';
+}
+
+function BefundZeile({ befund: b, nachId, privat, onAuto, onFertig, onPosten, onAendern, onReise }: {
   befund: Befund; nachId: Map<string, Invoice>; privat: boolean; onFertig: () => void;
   onAuto: (inv: Invoice, w: AutoWahl | 'privat') => void;
+  onPosten: (p: Posten) => void;
+  onAendern: (ids: string[], neu: Partial<Invoice>, meldung: string) => void;
+  onReise: (r: { voll: number; teil: number }) => void;
 }) {
   const navigate = useNavigate();
   const geld = useGeld();
   const [auf, setAuf] = useState(false);
   const [mehr, setMehr] = useState(false);
+  const [offenerPosten, setOffenerPosten] = useState<string | null>(null);
   const stufe = STUFE[b.schwere];
   const verdeckt = (t: string) => (privat ? t.replace(/[-−]?\d[\d.]*(,\d+)?\s?€/g, '•••• €') : t);
   const belege = b.belege.flatMap((id) => nachId.get(id) ?? []);
@@ -230,11 +289,11 @@ function BefundZeile({ befund: b, nachId, privat, onAuto, onFertig }: {
   return (
     <div>
       <button type="button" onClick={() => setAuf(!auf)} aria-expanded={auf} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50">
-        <span className={cn('h-2 w-2 shrink-0 rounded-full', stufe.punkt)} />
+        <span className={cn('h-2 w-2 shrink-0 rounded-full', stufe.punkt)} title={stufe.name} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{b.titel}</span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            {[stufe.name, b.quelle === 'ki' && 'von der KI, bitte selbst prüfen', belege.length > 0 && (belege.length === 1 ? '1 Beleg' : `${belege.length} Belege`)].filter(Boolean).join(', ')}
+            {[b.schwere !== 'hinweis' && ART[b.art], b.schwere === 'wichtig' && 'wichtig', b.quelle === 'ki' && 'von der KI, bitte selbst prüfen', belege.length > 0 && (belege.length === 1 ? '1 Beleg' : `${belege.length} Belege`)].filter(Boolean).join(', ')}
           </span>
         </span>
         {!!b.betrag && <span data-numeric className="shrink-0 text-sm font-medium">{geld(b.betrag)}</span>}
@@ -266,7 +325,42 @@ function BefundZeile({ befund: b, nachId, privat, onAuto, onFertig }: {
               )}
             </div>
           )}
+          {b.posten && (
+            <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
+              {b.posten.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
+                  <button type="button" disabled={p.belege.length === 0}
+                    onClick={() => (p.belege.length === 1 ? navigate(`/invoices/${p.belege[0]}`) : setOffenerPosten(offenerPosten === p.id ? null : p.id))}
+                    className="flex min-w-0 flex-1 basis-52 items-center gap-4 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{p.name}</span>
+                      <span className="block text-sm text-muted-foreground">{p.text}</span>
+                    </span>
+                    <span data-numeric className="shrink-0 text-sm font-medium">{fmtCurrency(p.betrag, privat)}</span>
+                  </button>
+                  <div className="flex gap-2">
+                    {p.ausland && <Button size="sm" onClick={() => onAendern(p.belege, { reverse_charge: true }, 'als Ausland markiert')}>Ausland</Button>}
+                    <Button variant="outline" size="sm" onClick={() => onPosten(p)}>{p.weg}</Button>
+                  </div>
+                  {offenerPosten === p.id && (
+                    <div className="-mx-4 -mb-2.5 basis-[calc(100%+2rem)] divide-y divide-border border-t border-border bg-muted/30">
+                      {p.belege.flatMap((id) => nachId.get(id) ?? []).map((i) => (
+                        <BelegZeile key={i.id} inv={i} privacyMode={privat} onClick={() => navigate(`/invoices/${i.id}`)} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
+            {b.umstellen?.map((k) => (
+              <Button key={k} size="sm" variant={k === b.umstellen![0] ? 'default' : 'outline'}
+                onClick={() => onAendern(belege.filter((i) => i.category !== k).map((i) => i.id), { category: k }, `jetzt „${CATEGORY_LABELS[k]}"`)}>
+                {belege.length === 1 ? 'Auf' : 'Alle auf'} „{CATEGORY_LABELS[k]}" stellen
+              </Button>
+            ))}
+            {b.reise && <Button size="sm" onClick={() => onReise(b.reise!)}>Reisetage eintragen</Button>}
             {b.ziel && <Button variant="outline" size="sm" onClick={() => navigate(b.ziel!.pfad)}><ExternalLink />{b.ziel.name} öffnen</Button>}
             <Button variant="outline" size="sm" onClick={onFertig}><Check />Passt so</Button>
           </div>
