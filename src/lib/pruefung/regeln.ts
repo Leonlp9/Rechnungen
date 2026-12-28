@@ -9,6 +9,7 @@ import { istBetriebsausgabe, laeuftUeberAfa, zaehltZumUmsatz } from '@/lib/steue
 import { kleinunternehmerStatus, type SteuerProfil } from '@/lib/steuer/gewinn';
 import { erstattungsRechnung, type AutoWahl } from './autobelege';
 import { werteFuer } from '@/lib/steuer/jahreswerte';
+import { steuerLautRechnung } from './steuerzeile';
 import { laufnummer, vergleiche } from './belegnummer';
 
 export type Art = 'doppelt' | 'fehlt' | 'falsch' | 'tipp';
@@ -448,29 +449,48 @@ function reisen(belege: Invoice[], fahrten: Fahrt[], d: PruefDaten): Befund[] {
 const AUSLAND = /\b(vidiq|github|fiverr|google cloud|google payment|google ireland|openai|adobe|discord|canva|notion|figma|vercel|netlify|cloudflare|digitalocean|amazon web services|aws|dropbox|zoom|slack|shopify|stripe|patreon|epidemic sound|artlist|envato|tebex|midjourney|elevenlabs|cursor|meta platforms|tiktok|linkedin|upwork|microsoft ireland)\b/i;
 const RC_TEXT = /reverse[\s-]*charge|steuerschuldnerschaft des leistungsempf|§\s*13b/i;
 
+const steuerAufRechnung = (i: Invoice) => steuerLautRechnung(i.pdf_text, i.brutto_original || i.brutto);
+
+/** Was die Rechnungen selbst zur Steuer sagen */
+function steuerHinweis(liste: Invoice[]): string {
+  if (liste.some((i) => RC_TEXT.test(i.pdf_text ?? ''))) return 'laut Rechnung zahlst du die Steuer selbst';
+  if (liste.some((i) => steuerAufRechnung(i) === 0)) return 'auf der Rechnung stehen 0 € Steuer';
+  if (liste.every((i) => (i.pdf_text ?? '').length < 80)) return 'Rechnung nicht lesbar';
+  return 'keine Steuer auf der Rechnung gefunden';
+}
+
 function auslandsleistungen(belege: Invoice[], alle: Invoice[], ignoriert?: Set<string>): Befund[] {
   // Weist ein Anbieter auf anderen Rechnungen deutsche Umsatzsteuer aus, schuldet
   // er sie selbst. Auf seinen Zahlungsbestätigungen steht sie nur nicht (Google Cloud).
   const mitSteuer = new Set(alle.filter((i) => i.type === 'ausgabe' && i.ust > 0).map((i) => norm(i.partner)));
-  const offen = belege.filter((i) => i.type === 'ausgabe' && i.brutto > 0 && !i.ust && !i.reverse_charge && !i.storno_of
+  const kandidaten = belege.filter((i) => i.type === 'ausgabe' && i.brutto > 0 && !i.ust && !i.reverse_charge && !i.storno_of
     && istBetriebsausgabe(i.category) && !laeuftUeberAfa(i.category) && i.category !== 'reisekosten' && i.category !== 'fahrzeugkosten'
     && !mitSteuer.has(norm(i.partner))
     && (AUSLAND.test(i.partner) || RC_TEXT.test(i.pdf_text ?? '') || (i.currency && i.currency !== 'EUR')));
+  // Steht auf der Rechnung doch Steuer, hat der Anbieter sie berechnet
+  const berechnet = kandidaten.filter((i) => (steuerAufRechnung(i) ?? 0) > 0);
+  const offen = kandidaten.filter((i) => !berechnet.includes(i));
+  const befunde: Befund[] = berechnet.length === 0 ? [] : [{
+    id: kennung('steuer', berechnet.map((i) => i.id)), art: 'falsch', schwere: 'pruefen',
+    titel: `${anzahl(berechnet.length, 'Beleg', 'Belege')}: Steuer steht auf der Rechnung, fehlt aber im Beleg`,
+    text: 'Der Anbieter hat dir die Umsatzsteuer schon berechnet. Du musst sie nicht noch einmal zahlen. Trag sie im Beleg nach.',
+    belege: berechnet.map((i) => i.id), quelle: 'regel',
+  }];
   const gruppen = jeAnbieter('13b', offen).filter((g) => !ignoriert?.has(g.id)).map((g) => ({
     ...g,
     // Nur aus der Währung oder ohne lesbare PDF weiß man das Land nicht
     sicher: g.liste.some((i) => RC_TEXT.test(i.pdf_text ?? '') || (AUSLAND.test(i.partner) && (i.pdf_text ?? '').length >= 80)),
   })).sort((x, y) => Number(y.sicher) - Number(x.sicher) || summe(y.liste) - summe(x.liste));
-  if (gruppen.length === 0) return [];
+  if (gruppen.length === 0) return befunde;
   const netto = (l: Invoice[]) => round2(l.reduce((n, i) => n + (i.netto || i.brutto), 0));
   const steuer = round2(netto(gruppen.filter((g) => g.sicher).flatMap((g) => g.liste)) * 0.19);
-  return [{
+  return [...befunde, {
     id: kennung('13b', offen.map((i) => i.id)), art: 'falsch', schwere: steuer > 0 ? 'wichtig' : 'pruefen',
     titel: `${anzahl(gruppen.length, 'Anbieter', 'Anbieter')} aus dem Ausland ohne Umsatzsteuer`,
     text: `Kaufst du fürs Geschäft bei einer Firma im Ausland, musst du die Umsatzsteuer meist selbst ans Finanzamt zahlen, auch als Kleinunternehmer (§ 13b UStG).${steuer > 0 ? ` Hier wären das etwa ${euro(steuer)}.` : ''} Klick auf „Ausland", dann rechnet Klevr sie mit.${gruppen.some((g) => !g.sicher) ? ' Wo „Land unklar" steht, schau vorher auf die Rechnung.' : ''}`,
     belege: [],
     posten: gruppen.map((g) => ({
-      id: g.id, name: g.name, text: `${anzahl(g.liste.length, 'Beleg', 'Belege')}${g.sicher ? '' : ', Land unklar'}`,
+      id: g.id, name: g.name, text: `${anzahl(g.liste.length, 'Beleg', 'Belege')}${g.sicher ? '' : ', Land unklar'}, ${steuerHinweis(g.liste)}`,
       betrag: -summe(g.liste), belege: g.liste.map((i) => i.id), weg: 'Kein Ausland', ausland: true,
     })),
     betrag: steuer, quelle: 'regel',
