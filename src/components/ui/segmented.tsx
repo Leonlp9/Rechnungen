@@ -19,7 +19,7 @@ interface Props<T extends string> {
 
 export function Segmented<T extends string>({ value, onChange, options, className }: Props<T>) {
   return (
-    <div data-segmented className={cn('flex shrink-0 gap-1 rounded-[9px] bg-muted p-[2px]', className)}>
+    <div data-segmented className={cn('flex shrink-0 overflow-hidden rounded-md border border-input bg-background', className)}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -29,8 +29,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
             data-selected={selected || undefined}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex-1 rounded-[7px] px-3 py-1.5 text-[13px] font-semibold transition-colors',
-              selected ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
+              'min-h-8 flex-1 px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-offset-[-2px] md:min-h-0 [&+button]:border-l [&+button]:border-input',
+              selected ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
             {option.label}

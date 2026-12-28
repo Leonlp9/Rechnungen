@@ -59,9 +59,9 @@ export function ResponsiveModal({
           >
             <div className="flex items-baseline justify-between gap-3 px-1">
               <div className="min-w-0">
-                <h2 className="truncate text-[22px] font-bold tracking-tight">{title}</h2>
+                <h2 className="truncate text-2xl font-bold tracking-tight">{title}</h2>
                 {description && (
-                  <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{description}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">{description}</p>
                 )}
               </div>
               {closeLabel && (

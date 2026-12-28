@@ -287,7 +287,7 @@ export default function MobileScanPage() {
             {pages.map((p, i) => (
               <div key={i} className="relative shrink-0">
                 <img src={p} alt={`Seite ${i + 1}`} className="h-28 w-20 rounded-xl object-cover" />
-                <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[11px] font-medium text-white">
+                <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-xs font-medium text-white">
                   {i + 1}
                 </span>
                 <div className="absolute -right-1 -top-1 flex gap-0.5">
@@ -316,7 +316,7 @@ export default function MobileScanPage() {
               onClick={() => cameraRef.current?.click()}
             >
               <Plus className="h-5 w-5" />
-              <span className="text-[11px]">Foto</span>
+              <span className="text-xs">Foto</span>
             </button>
             {/* Auch eine weitere Seite darf aus der Galerie kommen – nicht
                 jeder Beleg liegt noch auf dem Tisch. */}
@@ -326,7 +326,7 @@ export default function MobileScanPage() {
               onClick={() => galleryRef.current?.click()}
             >
               <ImagePlus className="h-5 w-5" />
-              <span className="text-[11px]">Auswählen</span>
+              <span className="text-xs">Auswählen</span>
             </button>
           </div>
           <Button

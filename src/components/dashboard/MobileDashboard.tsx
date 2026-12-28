@@ -408,7 +408,7 @@ export function MobileDashboard({ layout, onChange, onReset, editMode, onEditMod
             >
               {editMode && (
                 <div className="mb-1 flex items-center gap-0.5 rounded-t-lg bg-muted/60 px-1.5 py-1">
-                  <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
                     {ELEMENT_LABELS[item.type as keyof typeof ELEMENT_LABELS] ?? item.type}
                   </span>
                   <IconBtn label="Nach oben" disabled={idx === 0} onClick={() => moveItem(item.id, -1)}>
@@ -491,7 +491,7 @@ export function MobileDashboard({ layout, onChange, onReset, editMode, onEditMod
                   sich durchzuwischen, wenn es mehr als zwei sind. */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex min-w-0 items-center gap-1 text-[13px] font-medium">
+                  <button className="flex min-w-0 items-center gap-1 text-sm font-medium">
                     <span ref={labelRef} className="truncate">{activePage?.label}</span>
                     <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
                   </button>
@@ -631,7 +631,7 @@ export function MobileDashboard({ layout, onChange, onReset, editMode, onEditMod
           }}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Dashboard anpassen
+          Tafel anpassen
         </Button>
       )}
 
@@ -657,8 +657,8 @@ export function MobileDashboard({ layout, onChange, onReset, editMode, onEditMod
 
       <ConfirmDialog
         open={confirmReset}
-        title="Handy-Dashboard zurücksetzen?"
-        description="Das Layout auf dem Handy wird auf die Standardansicht zurückgesetzt. Das Desktop-Dashboard bleibt unverändert."
+        title="Tafel zurücksetzen?"
+        description="Deine Anordnung auf dem Handy wird verworfen. Am Computer ändert sich nichts."
         confirmLabel="Zurücksetzen"
         cancelLabel="Abbrechen"
         destructive
@@ -774,7 +774,7 @@ function ElementPicker({
           )}
           {sections.map(([section, items]) => (
             <div key={section} className="space-y-1.5">
-              <p className="px-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <p className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {section}
               </p>
               <div className="overflow-hidden rounded-xl border">
@@ -797,7 +797,7 @@ function ElementPicker({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{item.label}</span>
                       {item.description && (
-                        <span className="block truncate text-[11px] text-muted-foreground">
+                        <span className="block truncate text-xs text-muted-foreground">
                           {item.description}
                         </span>
                       )}
@@ -896,7 +896,7 @@ function PageManager({
                   onFocus={() => onSelect(p.id)}
                   className="h-8 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
                 />
-                <span className="shrink-0 pr-1 text-[11px] text-muted-foreground">
+                <span className="shrink-0 pr-1 text-xs text-muted-foreground">
                   {p.items.length}
                 </span>
                 <IconBtn label="Nach oben" disabled={idx === 0} onClick={() => move(p.id, -1)}>

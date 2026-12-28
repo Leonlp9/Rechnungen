@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import type { Fahrt } from '@/lib/db';
 import { geocodeAddress, getRoute } from '@/lib/geocoding';
+import { alsText, neueKarte, ort, strecke } from '@/lib/karte';
 
 interface Props {
   fahrten: Fahrt[];
@@ -24,11 +24,7 @@ export function AlleFahrtenMap({ fahrten, className }: Props) {
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = L.map(containerRef.current, { zoomControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
+    const map = neueKarte(containerRef.current);
     // Default view: Germany
     map.setView([51.1657, 10.4515], 6);
     mapRef.current = map;
@@ -45,6 +41,8 @@ export function AlleFahrtenMap({ fahrten, className }: Props) {
     setResolving(true);
 
     let cancelled = false;
+    // Eigene Ebene, damit beim Wechsel des Zeitraums die alten Strecken verschwinden
+    const ebene = L.layerGroup().addTo(map);
     const allBounds: [number, number][] = [];
 
     (async () => {
@@ -87,26 +85,19 @@ export function AlleFahrtenMap({ fahrten, className }: Props) {
       if (cancelled) return;
       setResolving(false);
 
-      // Draw all routes
-      resolved.forEach(({ fahrt, latLngs }) => {
-        const isDienst = fahrt.art === 'dienst';
-        const color    = isDienst ? '#3b82f6' : '#9ca3af';
-        const line     = L.polyline(latLngs, { color, weight: isDienst ? 4 : 2.5, opacity: isDienst ? 0.85 : 0.6 });
-
-        const popupContent = `
-          <div style="font-size:12px;min-width:160px">
-            <b>${new Date(fahrt.datum).toLocaleDateString('de-DE')}</b><br/>
-            ${fahrt.abfahrt} → ${fahrt.ziel}<br/>
-            <span style="color:${isDienst ? '#16a34a' : '#6b7280'}">${isDienst ? 'Dienst' : 'Privat'}</span>
-            &nbsp;· ${fahrt.km.toFixed(1)} km<br/>
-            <i>${fahrt.zweck}</i>
-          </div>`;
-        line.bindPopup(popupContent);
-        line.addTo(map);
-
-        // Start/End dots
-        L.circleMarker(latLngs[0], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#22c55e', fillOpacity: 1 }).addTo(map);
-        L.circleMarker(latLngs[latLngs.length - 1], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#ef4444', fillOpacity: 1 }).addTo(map);
+      // Erst alle Ränder, dann die Linien: private unten, dienstliche darüber.
+      const sortiert = [...resolved].sort((a, b) => Number(a.fahrt.art === 'dienst') - Number(b.fahrt.art === 'dienst'));
+      const gezeichnet = sortiert.map(({ fahrt, latLngs }) => ({ fahrt, latLngs, ...strecke(latLngs, fahrt.art === 'dienst' ? 'dienst' : 'privat') }));
+      gezeichnet.forEach(({ rand }) => rand.addTo(ebene));
+      gezeichnet.forEach(({ fahrt, linie }) => {
+        linie.bindPopup(`
+          <b>${alsText(fahrt.abfahrt)} – ${alsText(fahrt.ziel)}</b>
+          <span>${new Date(fahrt.datum).toLocaleDateString('de-DE')}, ${fahrt.km.toLocaleString('de-DE', { maximumFractionDigits: 1 })} km, ${fahrt.art === 'dienst' ? 'dienstlich' : 'privat'}</span>
+          ${fahrt.zweck ? `<span>${alsText(fahrt.zweck)}</span>` : ''}`).addTo(ebene);
+      });
+      gezeichnet.forEach(({ latLngs }) => {
+        ort(latLngs[0], 'start').addTo(ebene);
+        ort(latLngs[latLngs.length - 1], 'ziel').addTo(ebene);
       });
 
       if (allBounds.length > 0) {
@@ -114,15 +105,15 @@ export function AlleFahrtenMap({ fahrten, className }: Props) {
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => { cancelled = true; ebene.remove(); };
   }, [fahrten]);
 
   return (
     <div className="relative h-full w-full">
       {resolving && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] bg-background/90 backdrop-blur rounded-lg px-4 py-2 shadow text-xs text-muted-foreground flex items-center gap-2">
+        <div className="absolute top-3 left-3 z-[1000] flex items-center gap-2 rounded-md border border-border bg-popover px-3 py-1.5 text-sm text-muted-foreground">
           <span className="animate-spin inline-block w-3 h-3 border-2 border-primary border-t-transparent rounded-full" />
-          Lade Routen… {progress} / {total}
+          Strecken laden, {progress} von {total}
         </div>
       )}
       <div ref={containerRef} className={className} style={{ height: '100%', minHeight: 400 }} />

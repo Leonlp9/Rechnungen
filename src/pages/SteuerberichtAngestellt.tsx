@@ -303,7 +303,7 @@ export default function SteuerberichtAngestellt() {
           <ListRow label="Davon wirksam" value={euro(agbWirksam)} noChevron />
         </ListGroup>
 
-        <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+        <p className="px-4 text-sm leading-snug text-muted-foreground">
           Alle Angaben sind Anhaltspunkte, keine Steuerberatung. Was am Ende zählt, entscheidet dein Finanzamt.
         </p>
       </div>
@@ -374,7 +374,7 @@ export default function SteuerberichtAngestellt() {
               <span className="text-muted-foreground">
                 Pendlerpauschale ({pendlerKm} km × {pendlerTage} Tage{w.entfernungBis20 === w.entfernungAb21 ? ` × ${w.entfernungBis20.toFixed(2).replace('.', ',')} €` : ` · ${w.entfernungBis20.toFixed(2).replace('.', ',')} € bis km 20, dann ${w.entfernungAb21.toFixed(2).replace('.', ',')} €`})
                 {pendlerRoh > pendlerGedeckelt && (
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     aus {euro(pendlerRoh)} gedeckelt auf {euro(w.entfernungHoechstbetrag)} – der Höchstbetrag gilt, wenn du keinen eigenen Pkw nutzt
                   </span>
                 )}
@@ -469,7 +469,7 @@ export default function SteuerberichtAngestellt() {
                 <span className="text-muted-foreground">
                   {CATEGORY_LABELS[cat as never]}
                   {wirksamerAnteil(cat, betrag) && (
-                    <span className="block text-[11px]">{wirksamerAnteil(cat, betrag)}</span>
+                    <span className="block text-xs">{wirksamerAnteil(cat, betrag)}</span>
                   )}
                 </span>
                 <span className="font-medium">{euro(betrag)}</span>

@@ -32,7 +32,7 @@ export function Field({
   const hinweisId = hint || error ? `${id}-hinweis` : undefined;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label htmlFor={id} className="block text-[13px] text-muted-foreground">
+      <label htmlFor={id} className="block text-sm text-muted-foreground">
         {label}
         {optional && <span className="text-muted-foreground/70"> (freiwillig)</span>}
       </label>
@@ -40,7 +40,7 @@ export function Field({
           Hinweis für Vorleseprogramme dazugehören. */}
       <FieldControl id={id} describedBy={hinweisId} invalid={!!error}>{children}</FieldControl>
       {(error || hint) && (
-        <p id={hinweisId} className={cn('text-[13px] leading-snug', error ? 'text-destructive' : 'text-muted-foreground')}>
+        <p id={hinweisId} className={cn('text-sm leading-snug', error ? 'text-destructive' : 'text-muted-foreground')}>
           {error ?? hint}
         </p>
       )}

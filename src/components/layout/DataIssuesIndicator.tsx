@@ -74,7 +74,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
           onClick={() => setOpen((v) => !v)}
           title={`${badgeCount} Hinweis${badgeCount !== 1 ? 'e' : ''} zu deinen Daten`}
           className={cn(
-            'flex h-8 w-full items-center gap-2.5 rounded-md text-left text-[13.5px] transition-colors hover:bg-sidebar-accent/70',
+            'flex h-8 w-full items-center gap-2.5 rounded-md text-left text-sm transition-colors hover:bg-sidebar-accent/70',
             compact ? 'justify-center px-0' : 'px-2.5',
           )}
         >
@@ -91,13 +91,13 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
           onClick={() => setOpen((v) => !v)}
           title={`${badgeCount} Hinweis${badgeCount !== 1 ? 'e' : ''}`}
           className={cn(
-            'relative flex items-center justify-center h-9 w-9 rounded-md border border-border bg-background hover:bg-muted transition-colors',
+            'relative flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-muted',
             primaryColor,
           )}
         >
           <AlertTriangle className="h-4 w-4" />
           <span className={cn(
-            'absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white',
+            'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs font-bold text-white',
             badgeBg,
           )}>
             {badgeCount > 99 ? '99+' : badgeCount}
@@ -121,7 +121,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
             <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
               <div>
                 <h3 className="font-semibold text-sm">Hinweise</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {errors.length > 0 && <span className="text-destructive font-medium">{errors.length} Fehler</span>}
                   {errors.length > 0 && (warnings.length > 0 || unindexedCount > 0) && <span className="text-muted-foreground"> · </span>}
                   {warnings.length > 0 && <span className="text-warning font-medium">{warnings.length} Warnung{warnings.length !== 1 ? 'en' : ''}</span>}
@@ -144,7 +144,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                     <Coins className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground">Währungsumrechnung ausstehend</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                         {pendingFx.length} Beleg{pendingFx.length !== 1 ? 'e' : ''} in{' '}
                         {[...new Set(pendingFx.map((i) => normalizeCurrency(i.currency)))].join(', ')}{' '}
                         konnten noch nicht in Euro umgerechnet werden und werden solange mit ihrem
@@ -154,7 +154,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                       <button
                         onClick={handleConvertNow}
                         disabled={converting}
-                        className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20 transition-colors disabled:opacity-60"
+                        className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20 transition-colors disabled:opacity-60"
                       >
                         {converting
                           ? <Loader2 className="h-3 w-3 animate-spin" />
@@ -175,7 +175,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                       <p className="text-xs font-semibold text-foreground">PDF-Volltextsuche nicht vollständig</p>
 
                       {unindexedCount > 0 && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                           {unindexedCount} von {withPdfCount} Rechnungen wurden noch nicht für die Volltext&shy;suche indiziert.
                         </p>
                       )}
@@ -183,7 +183,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                       {/* Fortschrittsbalken während der Indizierung */}
                       {indexProgress !== null && (
                         <div className="mt-2 space-y-1">
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
                               <Loader2 className={cn('h-3 w-3', indexProgress.current < indexProgress.total && 'animate-spin')} />
                               {indexProgress.current < indexProgress.total
@@ -206,14 +206,14 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                       {/* Fehlerliste nach abgeschlossener Indizierung */}
                       {!indexing && indexFailed.length > 0 && (
                         <div className="mt-2 space-y-1">
-                          <p className="text-[11px] font-medium text-destructive">
+                          <p className="text-xs font-medium text-destructive">
                             {indexFailed.length} PDF{indexFailed.length !== 1 ? 's' : ''} konnten nicht gelesen werden (verschlüsselt oder beschädigt):
                           </p>
                           <div className="space-y-0.5">
                             {indexFailed.map((f) => (
                               <div
                                 key={f.id}
-                                className="text-[11px] text-muted-foreground truncate cursor-pointer hover:text-foreground transition-colors"
+                                className="text-xs text-muted-foreground truncate cursor-pointer hover:text-foreground transition-colors"
                                 onClick={() => { setOpen(false); navigate(`/invoices/${f.id}`); }}
                                 title="Rechnung öffnen"
                               >
@@ -228,7 +228,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                         <button
                           onClick={handleStartIndexing}
                           disabled={indexing}
-                          className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium bg-warning/15 text-warning border border-warning/40 hover:bg-warning/25 transition-colors"
+                          className="mt-2 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium bg-warning/15 text-warning border border-warning/40 hover:bg-warning/25 transition-colors"
                         >
                           <FileSearch className="h-3 w-3" />
                           Jetzt alle indizieren
@@ -263,12 +263,12 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold truncate">{issue.invoice.partner || '(kein Partner)'}</span>
-                          <span className="text-[11px] text-muted-foreground shrink-0">
+                          <span className="text-xs text-muted-foreground shrink-0">
                             {format(new Date(issue.invoice.date), 'dd.MM.yyyy', { locale: de })}
                           </span>
                         </div>
-                        <p className="text-[11px] font-medium text-foreground mt-0.5">{issue.title}</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{issue.description}</p>
+                        <p className="text-xs font-medium text-foreground mt-0.5">{issue.title}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{issue.description}</p>
                       </div>
 
                       {/* Actions */}
@@ -279,7 +279,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
                           disabled={isThisLoading || !hasPdf}
                           title={hasPdf ? 'KI-Analyse starten und zu den Details navigieren' : 'Kein PDF – manuelle Korrektur in den Details'}
                           className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors border',
+                            'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors border',
                             hasPdf
                               ? 'bg-primary/10 text-primary border-primary/40 hover:bg-primary/20'
                               : 'bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50',
@@ -306,7 +306,7 @@ export function DataIssuesIndicator({ variant = 'button', compact = false }: Dat
 
             {/* Footer */}
             <div className="px-4 py-2.5 border-t bg-muted/30 flex-shrink-0">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3 text-primary" /> KI-Fix</span>
                 {' '}navigiert zu den Details und korrigiert dort das fehlerhafte Feld automatisch.
               </p>

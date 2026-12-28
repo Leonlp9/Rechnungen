@@ -114,6 +114,11 @@ export function detectPatterns(invoices: Invoice[]): DetectedPattern[] {
   return patterns.sort((a, b) => b.confidence - a.confidence);
 }
 
+/** Läuft noch: Der letzte Beleg ist höchstens zweieinhalb Abstände her. */
+export function laeuftNoch(p: DetectedPattern, heute: Date): boolean {
+  return heute.getTime() - p.lastDate.getTime() <= INTERVAL_DAYS[p.interval] * 2.5 * 24 * 60 * 60 * 1000;
+}
+
 export function forecast28Days(patterns: DetectedPattern[]): ForecastItem[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -121,6 +126,7 @@ export function forecast28Days(patterns: DetectedPattern[]): ForecastItem[] {
 
   const items: ForecastItem[] = [];
   for (const p of patterns) {
+    if (!laeuftNoch(p, today)) continue;
     // Walk forward from nextExpectedDate until we exceed the window
     let d = new Date(p.nextExpectedDate.getTime());
     const intervalMs = INTERVAL_DAYS[p.interval] * 24 * 60 * 60 * 1000;
@@ -143,10 +149,13 @@ export function forecastCurrentMonth(patterns: DetectedPattern[], year?: number,
   // For the current actual month, only show future forecasts; for other months show all
   const isCurrentMonth = y === today.getFullYear() && m === today.getMonth();
   const filterFrom = isCurrentMonth ? today : startOfMonth;
+  // Ein vergangener Monat steht fest. Erwartetes käme sonst doppelt dazu.
+  if (endOfMonth < today) return [];
 
   const items: ForecastItem[] = [];
 
   for (const p of patterns) {
+    if (!laeuftNoch(p, today)) continue;
     const intervalMs = INTERVAL_DAYS[p.interval] * 24 * 60 * 60 * 1000;
     let d = new Date(p.nextExpectedDate);
 

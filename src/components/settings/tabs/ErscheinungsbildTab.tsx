@@ -73,7 +73,7 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
         aria-checked={akzent === 'standard'}
         onClick={() => setAkzent('standard')}
         className={cn(
-          'h-8 rounded-full border px-3 text-[13px] transition-colors',
+          'h-8 rounded-full border px-3 text-sm transition-colors',
           akzent === 'standard' ? 'border-primary font-medium text-primary' : 'border-border text-muted-foreground hover:border-input',
         )}
       >
@@ -143,7 +143,7 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
      der Karte, auf dem Handy unter einer Abschnittsueberschrift. */
   const themeGrid = (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <ThemeButton id="default" label="Klevr" desc="Eine ruhige Fläche, Karten ohne Rahmen" active={theme === 'default'} onClick={() => setTheme('default' as AppTheme)}>
+          <ThemeButton id="default" label="Klevr" desc="Feine Linien, ein Maß für alles" active={theme === 'default'} onClick={() => setTheme('default' as AppTheme)}>
             <div className="mb-2 h-16 rounded-lg overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 flex flex-col gap-1 p-2">
               <div className="h-2 w-3/4 rounded bg-zinc-900 dark:bg-zinc-100 opacity-80" />
               <div className="h-2 w-1/2 rounded bg-zinc-300 dark:bg-zinc-600" />
@@ -204,25 +204,25 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
     return (
       <div className="space-y-8">
         <section className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">Farbgebung</h2>
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">Farbgebung</h2>
           {modeSwitch}
-          <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+          <p className="px-4 text-sm leading-snug text-muted-foreground">
             „System" folgt dem Telefon – auch wenn es abends von selbst auf dunkel wechselt.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">Akzentfarbe</h2>
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">Akzentfarbe</h2>
           <div data-list-group className="rounded-xl bg-card px-4 py-3">{akzentwahl}</div>
         </section>
 
         <section className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">Design</h2>
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">Design</h2>
           {themeGrid}
         </section>
 
         <section className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">Textgröße</h2>
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">Textgröße</h2>
           {groessenwahl}
         </section>
 
@@ -279,7 +279,7 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
         </SettingsRow>
       </SettingsSection>
 
-      <SettingsSection title="Design" description="Formensprache der ganzen App – unabhängig von hell und dunkel.">
+      <SettingsSection title="Design" description="Am Rechner ändert das Design die Farben, auf dem Handy auch die Formen.">
         <div className="p-4">{themeGrid}</div>
       </SettingsSection>
 
@@ -307,7 +307,7 @@ export function ErscheinungsbildTab({}: ErscheinungsbildTabProps) {
           if (eintraege.length === 0) return null;
           return (
             <div key={gruppe} className="px-4 py-3">
-              <p className="mb-2 text-[13px] text-muted-foreground">{gruppe}</p>
+              <p className="mb-2 text-sm text-muted-foreground">{gruppe}</p>
               <div className="grid grid-cols-2 gap-x-8 gap-y-2.5">
                 {eintraege.map(({ to, label, icon: Icon }) => (
                   <label key={to} className="flex items-center gap-2.5 text-sm">

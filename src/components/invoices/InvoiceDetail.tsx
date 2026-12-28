@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
 import { useForm } from 'react-hook-form';
@@ -38,6 +38,7 @@ import { analyzeInvoicePdf } from '@/lib/gemini';
 import { useAppStore } from '@/store';
 import { CATEGORIES, CATEGORY_LABELS, INVOICE_TYPES, TYPE_LABELS, getCategoriesForTypeFiltered, getCategoriesForBranche, getDefaultCategoryForType, isCategoryValidForType } from '@/types';
 import type { Invoice, Category } from '@/types';
+import { PageActions, usePageCrumb } from '@/components/layout/Topbar';
 import { Loader2, Trash2, Save, FolderOpen, ChevronLeft, ChevronRight, Sparkles, AlertTriangle, Calculator, FileCode2, Lock, Check, Undo2, MoreHorizontal, ExternalLink } from 'lucide-react';
 import { readFile } from '@tauri-apps/plugin-fs';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
@@ -69,6 +70,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CurrencyConversionHint } from './CurrencyConversionHint';
+import { BetragKopf } from './BetragKopf';
+import { PartnerBelege, belegeVonPartner } from './PartnerBelege';
 import { fmtOriginal, normalizeCurrency } from '@/lib/currency';
 
 const schema = z.object({
@@ -108,6 +111,25 @@ function MobileTabs({
   );
 }
 
+/** Zugeklappter Abschnitt, der seinen Inhalt schon in der Zeile zusammenfasst. */
+function Abschnitt({ titel, kurz, offen, onToggle, children }: {
+  titel: string; kurz: string; offen: boolean; onToggle: () => void; children: ReactNode;
+}) {
+  return (
+    <div className="border-t border-border">
+      <button type="button" aria-expanded={offen} onClick={onToggle} className="flex w-full items-center gap-2 py-3 text-left text-sm">
+        <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', offen && 'rotate-90')} />
+        <span className="shrink-0 font-medium">{titel}</span>
+        <span className="ml-auto min-w-0 truncate text-muted-foreground">{kurz}</span>
+      </button>
+      {offen && <div className="space-y-3 pb-4">{children}</div>}
+    </div>
+  );
+}
+
+const cent = (n: number) => Math.round(n * 100) / 100;
+const datumKurz = (d: string) => d.split('-').reverse().join('.');
+
 export default function InvoiceDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -140,13 +162,33 @@ export default function InvoiceDetail() {
   const [privatanteil, setPrivatanteil] = useState(0);
   const [anlageArt, setAnlageArt] = useState('');
   const [anlageMethode, setAnlageMethode] = useState('');
+  const [offen, setOffen] = useState({ aufteilung: false, steuer: false, notiz: false });
+  const umklappen = (k: keyof typeof offen) => setOffen((o) => ({ ...o, [k]: !o[k] }));
+  // Ziel eines Wechsels, der wegen ungespeicherter Änderungen erst nachfragt.
+  const [wechselZu, setWechselZu] = useState<string | null>(null);
+
+  // Direkt geöffnet (z. B. nach dem Neuladen) ist der Store noch leer – ohne
+  // die Belege bliebe die Liste links leer.
+  useEffect(() => {
+    if (invoices.length > 0) return;
+    let abgebrochen = false;
+    getAllInvoices()
+      .then((alle) => { if (!abgebrochen && alle.length > 0) setInvoices(alle); })
+      .catch((e) => console.error('Belege konnten nicht geladen werden', e));
+    return () => { abgebrochen = true; };
+  }, [invoices.length, setInvoices]);
 
   // ─── Lade Rechnung ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!id) return;
+    let abgebrochen = false;
+    let url = '';
     (async () => {
       setLoading(true);
+      setInvalidFields([]);
+      setJustSaved(false);
       const inv = await getInvoiceById(id);
+      if (abgebrochen) return;
       if (!inv) {
         toast.error('Rechnung nicht gefunden');
         navigate('/invoices');
@@ -174,16 +216,24 @@ export default function InvoiceDetail() {
         currency: normalizeCurrency(inv.currency),
         note: inv.note,
       });
+      setPdfUrl('');
       if (inv.pdf_path) {
-        const abs = await getAbsolutePdfPath(inv.pdf_path);
-        const bytes = await readFile(abs);
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        setPdfUrl(URL.createObjectURL(blob));
+        try {
+          const abs = await getAbsolutePdfPath(inv.pdf_path);
+          const bytes = await readFile(abs);
+          if (abgebrochen) return;
+          url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+          setPdfUrl(url);
+        } catch (e) {
+          if (abgebrochen) return;
+          toast.error('PDF konnte nicht geladen werden', { description: String(e) });
+        }
       }
       setLoading(false);
     })();
     return () => {
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+      abgebrochen = true;
+      if (url) URL.revokeObjectURL(url);
     };
   }, [id, navigate, form]);
 
@@ -254,14 +304,48 @@ export default function InvoiceDetail() {
   // ─── Navigation ─────────────────────────────────────────────────────────────
   const currentIndex = invoices.findIndex((i) => i.id === id);
 
+  /** Weicht das Formular vom gespeicherten Beleg ab? */
+  const hatAenderungen = useCallback(() => {
+    if (!invoice || invoice.is_locked) return false;
+    const v = form.getValues();
+    return (
+      v.date !== invoice.date ||
+      v.description !== invoice.description ||
+      v.partner !== invoice.partner ||
+      v.netto !== (invoice.netto_original ?? invoice.netto) ||
+      v.ust !== (invoice.ust_original ?? invoice.ust) ||
+      v.brutto !== (invoice.brutto_original ?? invoice.brutto) ||
+      v.fee !== (invoice.fee_original ?? invoice.fee) ||
+      v.type !== invoice.type ||
+      v.category !== invoice.category ||
+      v.currency !== normalizeCurrency(invoice.currency) ||
+      (v.note ?? '') !== (invoice.note ?? '') ||
+      projectId !== (invoice.project_id ?? '') ||
+      bezahltAm !== (invoice.paid_date ?? '') ||
+      ausland13b !== !!invoice.reverse_charge ||
+      privatanteil !== (invoice.private_share ?? 0) ||
+      anlageArt !== (invoice.asset_kind ?? '') ||
+      anlageMethode !== (invoice.asset_method ?? '')
+    );
+  }, [invoice, form, projectId, bezahltAm, ausland13b, privatanteil, anlageArt, anlageMethode]);
+
+  const oeffneBeleg = useCallback((zielId: string) => {
+    if (hatAenderungen()) setWechselZu(zielId);
+    else navigate(`/invoices/${zielId}`);
+  }, [hatAenderungen, navigate]);
+
+  // Alle Belege derselben Person oder Firma – die Liste links.
+  const partnerBelege = useMemo(() => (invoice ? belegeVonPartner(invoices, invoice) : []), [invoices, invoice]);
+  const naechsterBeleg = partnerBelege[partnerBelege.findIndex((b) => b.id === invoice?.id) + 1];
+
   const goToSibling = useCallback(
       (dir: -1 | 1) => {
         const next = currentIndex + dir;
         if (next >= 0 && next < invoices.length) {
-          navigate(`/invoices/${invoices[next].id}`);
+          oeffneBeleg(invoices[next].id);
         }
       },
-      [currentIndex, invoices, navigate]
+      [currentIndex, invoices, oeffneBeleg]
   );
 
   useEffect(() => {
@@ -286,22 +370,27 @@ export default function InvoiceDetail() {
    * der Speichern-Knopf sah dann aus, als würde er nichts tun. Häufigster Fall:
    * ein geleertes Zahlenfeld wird zu NaN und scheitert an z.number().
    */
-  const onInvalid = (errs: Record<string, unknown>) => reportInvalid(errs, setInvalidFields);
+  const onInvalid = (errs: Record<string, unknown>) => {
+    // Fehlerhafte Felder dürfen nicht zugeklappt bleiben.
+    if (errs.netto || errs.ust || errs.fee) setOffen((o) => ({ ...o, aufteilung: true }));
+    reportInvalid(errs, setInvalidFields);
+  };
 
-  const onSubmit = async (data: FormData) => {
-    if (!invoice) return;
+  /** Meldet zurück, ob gespeichert wurde. */
+  const onSubmit = async (data: FormData): Promise<boolean> => {
+    if (!invoice) return false;
     if (steuerregelung === 'kleinunternehmer' && data.type === 'einnahme' && Math.abs(data.ust) > 0.001) {
       toast.error('Bei Kleinunternehmer-Einnahmen muss USt 0 sein.');
-      return;
+      return false;
     }
     if (data.fee > data.brutto) {
       toast.error('Gebuehr darf nicht hoeher als der Bruttobetrag sein.');
-      return;
+      return false;
     }
     const sumDiff = Math.abs((data.netto + data.ust) - data.brutto);
     if (sumDiff > 0.01) {
       toast.error('Netto + USt muss dem Bruttobetrag entsprechen. Gebühren fließen hier nicht ein – sie werden separat gespeichert. Beispiel: Brutto 140 €, USt 0 €, Netto 140 € → Fee 22 € separat.');
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -327,18 +416,38 @@ export default function InvoiceDetail() {
         asset_method: anlageMethode,
       };
       await updateInvoice(updated);
-      setInvoice(updated);
       const all = await getAllInvoices();
+      // Aus der Datenbank, nicht aus dem Formular: Dort stehen die Beträge in
+      // Belegwährung, hier wird der umgerechnete Euro-Wert gebraucht.
+      setInvoice(all.find((i) => i.id === updated.id) ?? updated);
       setInvoices(all);
       toast.success('Änderungen gespeichert!');
       setInvalidFields([]);
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2500);
+      return true;
     } catch (e) {
       toast.error('Nicht gespeichert: ' + (e instanceof Error ? e.message : String(e)));
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  const speichernUndOeffnen = (zielId: string) =>
+    form.handleSubmit(async (data) => {
+      if (await onSubmit(data)) navigate(`/invoices/${zielId}`);
+    }, onInvalid)();
+
+  // Netto + USt muss immer Brutto ergeben. Weil die Aufteilung zugeklappt sein
+  // kann, rechnet das jeweils andere Feld mit.
+  const nettoNachziehen = () => {
+    const { brutto, ust } = form.getValues();
+    if (Number.isFinite(brutto) && Number.isFinite(ust)) form.setValue('netto', cent(brutto - ust));
+  };
+  const bruttoNachziehen = () => {
+    const { netto, ust } = form.getValues();
+    if (Number.isFinite(netto) && Number.isFinite(ust)) form.setValue('brutto', cent(netto + ust));
   };
 
   const handleDelete = async () => {
@@ -513,7 +622,25 @@ export default function InvoiceDetail() {
       : false;
   const hasPdf = !!invoice?.pdf_path;
 
-  if (loading) {
+  usePageCrumb(invoice?.partner || (invoice ? 'Ohne Namen' : null));
+
+  const ustWert = form.watch('ust') || 0;
+  const feeWert = form.watch('fee') || 0;
+  const imOriginal = (n: number) => (privacyMode ? '••••' : fmtOriginal(n, watchedCurrency));
+  const aufteilungKurz = [
+    ustWert ? `USt ${imOriginal(ustWert)}` : 'Keine USt',
+    feeWert ? `Gebühr ${imOriginal(feeWert)}` : '',
+  ].filter(Boolean).join(', ');
+  const steuerKurz = [
+    ...(watchedType === 'ausgabe'
+      ? [ausland13b ? 'Ausland' : 'Inland', privatanteil ? `${privatanteil} % privat` : 'nur geschäftlich']
+      : []),
+    bezahltAm ? `bezahlt ${datumKurz(bezahltAm)}` : '',
+  ].filter(Boolean).join(', ') || 'Keine Angaben';
+  const notizKurz = [form.watch('note'), projectId ? 'Projekt zugeordnet' : ''].filter(Boolean).join(', ') || 'Leer';
+
+  // Beim Wechsel innerhalb der Liste bleibt die Ansicht stehen, statt zu blinken.
+  if (loading && !invoice) {
     return <div className="flex items-center justify-center h-full text-muted-foreground">Lade...</div>;
   }
 
@@ -522,17 +649,28 @@ export default function InvoiceDetail() {
       // Leiste durchlaufen (Glaseffekt) statt an einem toten Streifen davor
       // abzureißen. Den Freiraum zum Weiterscrollen bringen die Scrollbereiche
       // selbst mit (--app-main-pb).
-      <div className={cn('h-full', isMobile ? 'flex flex-col gap-3 p-3 pb-0' : 'flex gap-6')}>
+      <div className={cn('h-full', isMobile ? 'flex flex-col gap-3 p-3 pb-0' : 'flex')}>
         {/* Mobile: Umschalter Details ↔ Dokument.
             Er sitzt IM jeweiligen Bereich, nicht als fester Balken darüber –
             oben soll beim Scrollen nur der Zurück-Knopf stehen bleiben. Über
             dem Dokument bleibt er fest, weil dort nichts scrollt. */}
         {isMobile && mobileTab === 'pdf' && <MobileTabs value={mobileTab} onChange={setMobileTab} />}
 
-        {/* PDF-Ansicht (Desktop: links, Mobile: eigener Tab mit pdf.js-Renderer) */}
+        {!isMobile && invoice && (
+          <PartnerBelege
+            partner={invoice.partner}
+            belege={partnerBelege}
+            aktivId={invoice.id}
+            privacyMode={privacyMode}
+            onSelect={oeffneBeleg}
+          />
+        )}
+
+        {/* PDF-Ansicht (Desktop: Mitte, Mobile: eigener Tab mit pdf.js-Renderer) */}
         <div
           className={cn(
-            'min-w-0 overflow-hidden rounded-xl border border-border bg-muted',
+            'min-w-0 overflow-hidden bg-muted',
+            isMobile && 'rounded-xl border border-border',
             isMobile ? (mobileTab === 'pdf' ? 'flex-1' : 'hidden') : 'flex-1',
           )}
         >
@@ -540,7 +678,7 @@ export default function InvoiceDetail() {
               isMobile ? (
                 <PdfCanvasViewer url={pdfUrl} bottomInset="var(--app-main-pb, 0.5rem)" />
               ) : (
-                <embed src={pdfUrl} type="application/pdf" className="h-full w-full" />
+                <embed key={pdfUrl} src={`${pdfUrl}#navpanes=0&view=FitH`} type="application/pdf" className="h-full w-full" />
               )
           ) : (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Zu diesem Beleg gibt es keine Datei.</div>
@@ -550,8 +688,10 @@ export default function InvoiceDetail() {
         {/* Formular (Desktop: rechts, Mobile: eigener Tab in voller Breite) */}
         <div
           className={cn(
-            'space-y-4 overflow-y-auto',
-            isMobile ? (mobileTab === 'details' ? 'flex-1 min-h-0' : 'hidden') : 'w-[420px] shrink-0 pr-1',
+            // `relative` hält die unsichtbaren Hilfsfelder von Select und Switch
+            // im Scrollbereich – sonst ließe sich die ganze Seite mitscrollen.
+            'relative space-y-4 overflow-y-auto',
+            isMobile ? (mobileTab === 'details' ? 'flex-1 min-h-0' : 'hidden') : 'w-[390px] shrink-0 border-l border-border p-5',
           )}
           style={isMobile ? { paddingBottom: 'var(--app-main-pb, 0.75rem)' } : undefined}
         >
@@ -559,21 +699,9 @@ export default function InvoiceDetail() {
           {/* Kopf: wer, wie viel, wann – und nur die Marken, die etwas sagen.
               „Entwurf" stand früher an jedem Beleg, der nicht festgeschrieben
               war, also an fast allen. */}
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2 md:[&:not(:has([data-slot=badge]))]:hidden">
             <div className="min-w-0 flex-1">
-              {!isMobile && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/invoices')}
-                    className="mb-1 flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />Belege
-                  </button>
-                  <h1 className="truncate text-xl font-semibold">{invoice?.partner || 'Beleg'}</h1>
-                </>
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {invoice?.storno_of ? (
                   <Badge variant="outline">Storno</Badge>
                 ) : invoice?.is_locked ? (
@@ -590,20 +718,29 @@ export default function InvoiceDetail() {
                 ) : null}
               </div>
             </div>
-            {!isMobile && (
-              <div className="flex shrink-0 gap-0.5">
-                <Button size="icon" variant="ghost" disabled={currentIndex <= 0} onClick={() => goToSibling(-1)} title="Vorheriger Beleg (←)" aria-label="Vorheriger Beleg">
+            <PageActions>
+                <Button size="icon" variant="outline" disabled={currentIndex <= 0} onClick={() => goToSibling(-1)} title="Vorheriger Beleg (←)" aria-label="Vorheriger Beleg">
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" disabled={currentIndex >= invoices.length - 1} onClick={() => goToSibling(1)} title="Nächster Beleg (→)" aria-label="Nächster Beleg">
+                <Button size="icon" variant="outline" disabled={currentIndex >= invoices.length - 1} onClick={() => goToSibling(1)} title="Nächster Beleg (→)" aria-label="Nächster Beleg">
                   <ChevronRight className="h-4 w-4" />
                 </Button>
-              </div>
-            )}
+            </PageActions>
           </div>
 
-          {/* Fremdwährung: gebuchter Euro-Wert und der dafür eingefrorene Kurs */}
-          {invoice && normalizeCurrency(invoice.currency) !== 'EUR' && (
+          {!isMobile && invoice && (
+            <BetragKopf
+              invoice={invoice}
+              type={watchedType}
+              brutto={form.watch('brutto')}
+              currency={watchedCurrency}
+              date={form.watch('date')}
+              privacyMode={privacyMode}
+            />
+          )}
+
+          {/* Handy: gebuchter Euro-Wert und der dafür eingefrorene Kurs */}
+          {isMobile && invoice && normalizeCurrency(invoice.currency) !== 'EUR' && (
             <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
               {invoice.fx_source === 'pending' ? (
                 <p className="flex items-start gap-1.5 text-warning">
@@ -637,7 +774,7 @@ export default function InvoiceDetail() {
             </div>
           )}
 
-          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3 md:[&_[data-slot=select-trigger]]:w-full">
+          <form id="beleg-formular" onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-3 md:[&_[data-slot=select-trigger]]:w-full">
             {isMobile ? (
             <>
             {/* ── Handy: iOS-Formular ──
@@ -752,66 +889,6 @@ export default function InvoiceDetail() {
             </>
             ) : (
               <>
-            <div className="grid grid-cols-[9.5rem_1fr] gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-[13px] font-normal text-muted-foreground">Datum</Label>
-                <Input type="date" {...form.register('date')} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px] font-normal text-muted-foreground">Von oder an</Label>
-                <Input {...form.register('partner')} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-[13px] font-normal text-muted-foreground">Wofür</Label>
-              <Input {...form.register('description')} />
-            </div>
-
-            {/* Betrag: erst, was auf dem Beleg steht (Brutto), dann die Aufteilung. */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
-                  Betrag (brutto){watchedCurrency !== 'EUR' && <span className="text-muted-foreground"> in {watchedCurrency}</span>}
-                  <InfoTooltip text="Der Gesamtbetrag, wie er auf dem Beleg steht – einschließlich Umsatzsteuer." side="right" />
-                </Label>
-                <Input type="number" step="0.01" className="text-right font-medium" {...form.register('brutto', { valueAsNumber: true })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px] font-normal text-muted-foreground">Währung</Label>
-                <CurrencySelect
-                  value={form.watch('currency')}
-                  onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
-                  Umsatzsteuer
-                  <InfoTooltip text="Nur eintragen, wenn sie auf dem Beleg ausgewiesen ist. Sonst 0." side="right" />
-                </Label>
-                <Input type="number" step="0.01" className="text-right" {...form.register('ust', { valueAsNumber: true })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px] font-normal text-muted-foreground">Netto</Label>
-                <Input type="number" step="0.01" className="text-right" {...form.register('netto', { valueAsNumber: true })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="flex items-center gap-1 text-[13px] font-normal text-muted-foreground">
-                  Gebühr
-                  <InfoTooltip text="Was ein Zahlungsanbieter einbehalten hat, z. B. PayPal oder Wise." side="right" />
-                </Label>
-                <Input type="number" min={0} step="0.01" className="text-right" {...form.register('fee', { valueAsNumber: true })} />
-              </div>
-            </div>
-            <CurrencyConversionHint
-              brutto={form.watch('brutto') || 0}
-              currency={form.watch('currency')}
-              date={form.watch('date')}
-            />
-
-            <div className="space-y-1.5 border-t border-border pt-3">
-              <Label className="text-[13px] font-normal text-muted-foreground">Art</Label>
               <Segmented
                 value={watchedType}
                 onChange={(newType) => {
@@ -823,6 +900,37 @@ export default function InvoiceDetail() {
                 }}
                 options={INVOICE_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))}
               />
+
+            <div className="grid grid-cols-[9.5rem_1fr] gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="beleg-datum" className="text-sm font-normal text-muted-foreground">Datum</Label>
+                <Input id="beleg-datum" type="date" {...form.register('date')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="beleg-partner" className="text-sm font-normal text-muted-foreground">Von oder an</Label>
+                <Input id="beleg-partner" {...form.register('partner')} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="beleg-wofuer" className="text-sm font-normal text-muted-foreground">Wofür</Label>
+              <Input id="beleg-wofuer" {...form.register('description')} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="beleg-brutto" className="flex items-center gap-1 text-sm font-normal text-muted-foreground">
+                Betrag (brutto)
+                <InfoTooltip text="Der Gesamtbetrag, wie er auf dem Beleg steht – einschließlich Umsatzsteuer." side="right" />
+              </Label>
+              <div className="flex">
+                <Input id="beleg-brutto" type="number" step="0.01" className="rounded-r-none text-right font-medium focus-visible:z-10" {...form.register('brutto', { valueAsNumber: true, onChange: nettoNachziehen })} />
+                {/* Hier reicht das Kürzel – der Name steht in der aufgeklappten Liste. */}
+                <div className="-ml-px w-24 shrink-0 [&_[data-slot=select-value]_.text-muted-foreground]:hidden">
+                  <CurrencySelect
+                    value={form.watch('currency')}
+                    onChange={(v) => form.setValue('currency', v, { shouldDirty: true })}
+                    className="rounded-l-none"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Kategorie – mit Fehlerindikator und KI-Fix-Button */}
@@ -840,7 +948,7 @@ export default function InvoiceDetail() {
                         disabled={aiFixLoading || !hasPdf}
                         title={hasPdf ? 'KI analysiert das PDF und schlägt die richtige Kategorie vor' : 'Kein PDF – bitte manuell auswählen'}
                         className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors',
+                            'flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border transition-colors',
                             hasPdf
                                 ? 'bg-primary/10 text-primary border-primary/40 hover:bg-primary/20'
                                 : 'bg-muted text-muted-foreground border-border cursor-not-allowed opacity-50',
@@ -874,8 +982,44 @@ export default function InvoiceDetail() {
                 <AfaInfoBox netto={form.watch('netto')} brutto={form.watch('brutto')} category={watchedCategory} art={anlageArt} methode={anlageMethode} onArt={(v) => { setAnlageArt(v); setAnlageMethode(''); }} onMethode={setAnlageMethode} description={form.watch('description') ?? ''} partner={form.watch('partner') ?? ''} date={form.watch('date') ?? ''} />
             )}
 
-            {watchedType !== 'info' && (
-              <div className="space-y-3 rounded-lg border border-border p-3">
+            <Button
+              type="button"
+              className="w-full"
+              disabled={saving || invoice?.is_locked}
+              onClick={() => {
+                if (naechsterBeleg) void speichernUndOeffnen(naechsterBeleg.id);
+                else void form.handleSubmit(onSubmit, onInvalid)();
+              }}
+            >
+              {naechsterBeleg ? 'Speichern und weiter' : 'Speichern'}
+            </Button>
+
+            <div>
+              <Abschnitt titel="Aufteilung" kurz={aufteilungKurz} offen={offen.aufteilung} onToggle={() => umklappen('aufteilung')}>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="beleg-ust" className="flex items-center gap-1 text-sm font-normal text-muted-foreground">
+                      USt
+                      <InfoTooltip text="Nur eintragen, wenn sie auf dem Beleg ausgewiesen ist. Sonst 0." side="right" />
+                    </Label>
+                    <Input id="beleg-ust" type="number" step="0.01" className="text-right" {...form.register('ust', { valueAsNumber: true, onChange: nettoNachziehen })} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="beleg-netto" className="text-sm font-normal text-muted-foreground">Netto</Label>
+                    <Input id="beleg-netto" type="number" step="0.01" className="text-right" {...form.register('netto', { valueAsNumber: true, onChange: bruttoNachziehen })} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="beleg-fee" className="flex items-center gap-1 text-sm font-normal text-muted-foreground">
+                      Gebühr
+                      <InfoTooltip text="Was ein Zahlungsanbieter einbehalten hat, z. B. PayPal oder Wise." side="left" />
+                    </Label>
+                    <Input id="beleg-fee" type="number" min={0} step="0.01" className="text-right" {...form.register('fee', { valueAsNumber: true })} />
+                  </div>
+                </div>
+              </Abschnitt>
+
+              {watchedType !== 'info' && (
+                <Abschnitt titel="Steuerangaben" kurz={steuerKurz} offen={offen.steuer} onToggle={() => umklappen('steuer')}>
                 <div className="space-y-1.5">
                   <Label htmlFor="beleg-bezahlt">Bezahlt am</Label>
                   <Input
@@ -886,8 +1030,7 @@ export default function InvoiceDetail() {
                     disabled={invoice?.is_locked}
                   />
                   <p className="text-xs leading-snug text-muted-foreground">
-                    Nur nötig, wenn das Geld in einem anderen Jahr geflossen ist als der Beleg datiert.
-                    Für die Steuer zählt dann das Jahr der Zahlung.
+                    Nur, wenn in einem anderen Jahr bezahlt. Dann zählt für die Steuer dieses Jahr.
                   </p>
                 </div>
                 {watchedType === 'ausgabe' && (
@@ -896,8 +1039,7 @@ export default function InvoiceDetail() {
                       <span className="min-w-0">
                         <span className="block text-sm">Leistung aus dem Ausland</span>
                         <span className="block text-xs leading-snug text-muted-foreground">
-                          Der Anbieter sitzt im Ausland und hat keine deutsche Umsatzsteuer berechnet.
-                          Die schuldest du dann selbst (§ 13b UStG) – die Steuer-Seite rechnet sie aus.
+                          Ohne deutsche Umsatzsteuer. Die schuldest du dann selbst (§ 13b UStG).
                         </span>
                       </span>
                       <Switch
@@ -929,22 +1071,20 @@ export default function InvoiceDetail() {
                     </div>
                   </>
                 )}
-              </div>
-            )}
+                </Abschnitt>
+              )}
 
-            <div className="space-y-1.5">
-              <Label>Notiz</Label>
-              <Input {...form.register('note')} />
+              <Abschnitt titel="Notiz und Projekt" kurz={notizKurz} offen={offen.notiz} onToggle={() => umklappen('notiz')}>
+                <div className="space-y-1.5">
+                  <Label htmlFor="beleg-notiz" className="text-sm font-normal text-muted-foreground">Notiz</Label>
+                  <Input id="beleg-notiz" {...form.register('note')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-normal text-muted-foreground">Projekt</Label>
+                  <ProjectSelector value={projectId} onChange={setProjectId} />
+                </div>
+              </Abschnitt>
             </div>
-
-            <div className="space-y-1.5">
-              <Label>Projekt</Label>
-              <ProjectSelector
-                  value={projectId}
-                  onChange={setProjectId}
-              />
-            </div>
-
               </>
             )}
             <div className="flex flex-col gap-2 pt-2">
@@ -1044,11 +1184,12 @@ export default function InvoiceDetail() {
                   Löschen sind alles Dinge, die man höchstens einmal pro Beleg
                   tut. Speichern bleibt sichtbar, alles Weitere liegt eine
                   Berührung tiefer. */}
-              <div className="flex gap-2">
+              <PageActions>
                 <Button
                   type="submit"
+                  form="beleg-formular"
                   disabled={saving || invoice?.is_locked}
-                  className={cn('flex-1', justSaved && 'bg-emerald-600 hover:bg-emerald-600')}
+                  className={cn('order-last', justSaved && 'bg-emerald-600 hover:bg-emerald-600')}
                 >
                   {saving
                     ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1116,7 +1257,7 @@ export default function InvoiceDetail() {
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </div>
+              </PageActions>
 
               {/* Die E-Rechnungspflicht ist ein echtes Versäumnis-Risiko – der
                   Hinweis darauf bleibt sichtbar, die Aktion dazu steht oben. */}
@@ -1160,6 +1301,23 @@ export default function InvoiceDetail() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Wechsel zu einem anderen Beleg mit ungespeicherten Änderungen */}
+        <AlertDialog open={wechselZu !== null} onOpenChange={(o) => { if (!o) setWechselZu(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Änderungen speichern?</AlertDialogTitle>
+              <AlertDialogDescription>Du hast diesen Beleg geändert, aber noch nicht gespeichert.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Hier bleiben</AlertDialogCancel>
+              <Button variant="outline" onClick={() => { const ziel = wechselZu; setWechselZu(null); if (ziel) navigate(`/invoices/${ziel}`); }}>
+                Verwerfen
+              </Button>
+              <AlertDialogAction onClick={() => { if (wechselZu) void speichernUndOeffnen(wechselZu); }}>Speichern</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Festschreiben confirm dialog */}
         <AlertDialog open={confirmLock} onOpenChange={setConfirmLock}>
@@ -1298,7 +1456,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
           </div>
 
           {selectedType !== detectedType && (
-              <div className="text-[11px] text-muted-foreground italic">
+              <div className="text-xs text-muted-foreground italic">
                 Automatisch erkannt: {NUTZUNGSDAUER_LABELS[detectedType] ?? detectedType}
               </div>
           )}
@@ -1315,7 +1473,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
                 <span className="text-muted-foreground">AfA in {currentYear}:</span>
                 <span className="font-medium text-primary">
               {fmtEur(proRata.afaBetragImJahr)}{!isPool && ` (${proRata.monateImJahr}/12 Mon.)`}
-                  {isPool && <span className="ml-1 text-[11px] text-muted-foreground">(voller Jahresbetrag)</span>}
+                  {isPool && <span className="ml-1 text-xs text-muted-foreground">(voller Jahresbetrag)</span>}
             </span>
               </div>
           )}
@@ -1323,7 +1481,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
           {falscheKategorie && (
               <div className="flex items-start gap-1.5 rounded bg-warning/10 border border-warning/30 p-2 mt-1">
                 <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
-                <span className="text-warning text-[11px]">
+                <span className="text-warning text-xs">
               {sollGwg
                   ? `Netto ≤ 800 € → sollte als „GWG" kategorisiert werden (Sofortabschreibung).`
                   : `Netto > 800 € → sollte als „Anlagevermögen / AfA" kategorisiert werden (lineare Abschreibung).`
@@ -1333,7 +1491,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
           )}
 
           <div className="border-t border-blue-200/30 pt-1.5 mt-1.5 space-y-1">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Abschreibungsoptionen:</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Abschreibungsoptionen:</span>
             {optionen.map((opt) => {
               const isActive = opt.methode === (selectedMethode ?? empfohlen);
               return (
@@ -1342,7 +1500,7 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
                       type="button"
                       onClick={() => { setSelectedMethode(opt.methode); setShowPlan(false); }}
                       className={cn(
-                          'w-full text-left rounded p-1.5 text-[11px] border transition-colors',
+                          'w-full text-left rounded p-1.5 text-xs border transition-colors',
                           isActive
                               ? 'bg-positive/10 border-positive/30 ring-1 ring-positive/40'
                               : 'bg-muted/50 border-transparent hover:bg-muted',
@@ -1353,10 +1511,10 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
                     {isActive && <span className="text-positive mr-1">✓</span>}
                     {opt.label}
                     {opt.methode === empfohlen && opt.methode !== (selectedMethode ?? empfohlen) && (
-                        <span className="ml-1 text-[11px] text-muted-foreground">(empfohlen)</span>
+                        <span className="ml-1 text-xs text-muted-foreground">(empfohlen)</span>
                     )}
                     {opt.methode === empfohlen && isActive && selectedMethode == null && (
-                        <span className="ml-1 text-[11px] text-muted-foreground">(empfohlen)</span>
+                        <span className="ml-1 text-xs text-muted-foreground">(empfohlen)</span>
                     )}
                   </span>
                       <span className="font-mono">{fmtEur(opt.jahresAbschreibung)}/Jahr</span>
@@ -1375,13 +1533,13 @@ function AfaInfoBox({ netto, brutto, category, description, partner, date, art, 
                 <button
                     type="button"
                     onClick={() => setShowPlan(!showPlan)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   {showPlan ? '▾' : '▸'} Abschreibungsplan ({proRata.jahresplan.length} Jahre)
                 </button>
                 {showPlan && (
                     <div className="mt-1.5 rounded border overflow-hidden">
-                      <table className="w-full text-[11px]">
+                      <table className="w-full text-xs">
                         <thead>
                         <tr className="bg-muted/50">
                           <th className="text-left px-2 py-1 font-medium">Jahr</th>

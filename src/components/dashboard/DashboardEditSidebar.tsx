@@ -3,12 +3,11 @@ import { CSS } from '@dnd-kit/utilities';
 import React, { useState, useMemo } from 'react';
 import type { NodeType, ElementType } from '@/types/dashboard';
 import { cn } from '@/lib/utils';
-import { RotateCcw, X, Info, Search, Eye } from 'lucide-react';
+import { RotateCcw, X, Search, Eye } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { DashboardElementNode } from './DashboardElementNode';
 import { ALL_ITEMS, itemsFor, type SidebarItemDef } from './elementCatalog';
 import { useAppStore } from '@/store';
@@ -20,11 +19,10 @@ interface SidebarItemProps {
   label: string;
   icon: React.ReactNode;
   description?: string;
-  tooltip?: string;
   onPreview?: (type: NodeType) => void;
 }
 
-function SidebarDraggableItem({ type, label, icon, description, tooltip, onPreview }: SidebarItemProps) {
+function SidebarDraggableItem({ type, label, icon, description, onPreview }: SidebarItemProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `sidebar-${type}`,
     data: { source: 'sidebar', elementType: type },
@@ -62,52 +60,18 @@ function SidebarDraggableItem({ type, label, icon, description, tooltip, onPrevi
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       className={cn(
-        'flex items-center gap-2.5 px-3 py-2 rounded-lg border bg-card cursor-grab active:cursor-grabbing hover:bg-muted/60 transition-colors select-none touch-none',
+        'group flex cursor-grab touch-none items-center gap-3 bg-card px-3 py-2.5 transition-colors select-none hover:bg-muted/50 active:cursor-grabbing',
         isDragging && 'shadow-lg ring-2 ring-primary',
       )}
     >
-      <div className="h-7 w-7 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-        {icon}
-      </div>
+      <span className="shrink-0">{icon}</span>
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-medium truncate">{label}</div>
+        <div className="truncate text-sm font-medium">{label}</div>
         {description && (
-          <div className="text-[11px] text-muted-foreground truncate">{description}</div>
+          <div className="truncate text-xs text-muted-foreground" title={description}>{description}</div>
         )}
       </div>
-      {tooltip && (
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              className="flex-shrink-0 h-5 w-5 rounded flex items-center justify-center text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted transition-colors pointer-events-auto"
-              tabIndex={-1}
-            >
-              <Info className="h-3 w-3" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent side="left" align="center" className="w-56 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground mb-1">{label}</p>
-            <p>{tooltip}</p>
-            {onPreview && !type.startsWith('grid-') && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full mt-2 gap-1.5 text-xs h-7"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPreview(type);
-                }}
-              >
-                <Eye className="h-3 w-3" />
-                Vorschau
-              </Button>
-            )}
-          </PopoverContent>
-        </Popover>
-      )}
+      {onPreview && !type.startsWith('grid-') && <Eye className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />}
     </div>
   );
 }
@@ -116,12 +80,10 @@ function SidebarDraggableItem({ type, label, icon, description, tooltip, onPrevi
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
-      <div className="px-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-        {title}
-      </div>
-      <div className="space-y-1.5">{children}</div>
-    </div>
+    <section className="space-y-2">
+      <h4 className="text-sm font-semibold">{title}</h4>
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">{children}</div>
+    </section>
   );
 }
 
@@ -163,10 +125,6 @@ export function DashboardEditSidebar({ onClose, onReset }: DashboardEditSidebarP
       if (!map.has(item.section)) map.set(item.section, []);
       map.get(item.section)!.push(item);
     }
-    // Alphabetisch innerhalb jeder Sektion
-    for (const items of map.values()) {
-      items.sort((a, b) => a.label.localeCompare(b.label, 'de'));
-    }
     return map;
   }, [filtered]);
 
@@ -176,8 +134,8 @@ export function DashboardEditSidebar({ onClose, onReset }: DashboardEditSidebarP
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-4 border-b flex-shrink-0">
         <div>
-          <h3 className="font-semibold text-sm">Dashboard anpassen</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Ziehe Elemente ins Dashboard</p>
+          <h3 className="font-semibold text-sm">Tafel anpassen</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Auf die Tafel ziehen, anklicken zeigt eine Vorschau</p>
         </div>
         <button
           onClick={onClose}
@@ -194,16 +152,16 @@ export function DashboardEditSidebar({ onClose, onReset }: DashboardEditSidebarP
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Elemente suchen…"
-            className="pl-8 h-8 text-xs"
+            placeholder="Suchen"
+            className="pl-8"
           />
         </div>
       </div>
 
       {/* Palette – scrollable */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6">
         {sections.size === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-6">Keine Elemente gefunden.</p>
+          <p className="text-xs text-muted-foreground text-center py-6">Nichts gefunden.</p>
         ) : (
           Array.from(sections.entries()).map(([sectionTitle, items]) => (
             <Section key={sectionTitle} title={sectionTitle}>
@@ -228,7 +186,7 @@ export function DashboardEditSidebar({ onClose, onReset }: DashboardEditSidebarP
           onClick={onReset}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Layout zurücksetzen
+          Auf Standard zurücksetzen
         </Button>
       </div>
     </div>
@@ -236,12 +194,9 @@ export function DashboardEditSidebar({ onClose, onReset }: DashboardEditSidebarP
     {/* Preview Dialog */}
     <Dialog open={previewType !== null} onOpenChange={(open) => { if (!open) setPreviewType(null); }}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto p-6">
-        <div className="text-xs text-muted-foreground mb-3 flex items-center gap-1.5">
-          <Eye className="h-3.5 w-3.5" />
-          Vorschau – So sieht das Element im Dashboard aus
-        </div>
+        <DialogTitle>Vorschau</DialogTitle>
         {previewType && (
-          <div className="min-h-[200px]">
+          <div className="flex min-h-[200px] flex-col">
             <DashboardElementNode type={previewType} />
           </div>
         )}

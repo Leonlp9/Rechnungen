@@ -53,6 +53,7 @@ import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { FIELD, FormFullRow, FormGroup, FormRow } from '@/components/ui/form-list';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PageActions } from '@/components/layout/Topbar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ProjectSelector } from '@/components/projects/ProjectSelector';
 import { Blattvorschau } from '@/components/rechnung/Blattvorschau';
@@ -276,7 +277,7 @@ const RASTER_EINFACH = 'pos-raster';
 const RASTER_ERWEITERT = 'pos-raster pos-raster-erweitert';
 
 /** Zellen sind Eingabefelder und sehen auch so aus. */
-const ZELLE = 'h-9 px-2';
+const ZELLE = 'h-8 px-2';
 
 interface ZeileProps {
   position: LineItem;
@@ -308,7 +309,7 @@ function PositionsZeile({ position, nummer, erweitert, aendern, loeschen, tasten
         {...listeners}
         title="Ziehen, um die Reihenfolge zu ändern"
         aria-label={`Position ${nummer} verschieben`}
-        className="flex h-9 w-[18px] cursor-grab items-center justify-center text-muted-foreground/40 transition-colors group-hover:text-muted-foreground active:cursor-grabbing"
+        className="flex h-8 w-[18px] cursor-grab items-center justify-center text-muted-foreground/40 transition-colors group-hover:text-muted-foreground active:cursor-grabbing"
       >
         <GripVertical className="h-4 w-4" />
       </button>
@@ -373,7 +374,7 @@ function PositionsZeile({ position, nummer, erweitert, aendern, loeschen, tasten
         onClick={loeschen}
         title="Position löschen"
         aria-label={`Position ${nummer} löschen`}
-        className="pos-weg flex h-9 w-7 items-center justify-center rounded-md text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
+        className="pos-weg flex h-8 w-7 items-center justify-center rounded-md text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -401,7 +402,7 @@ function PositionsKarte({
   return (
     <div className="rounded-xl bg-card p-3">
       <div className="flex items-start gap-2">
-        <span className="mt-1 w-5 shrink-0 text-[13px] tabular-nums text-muted-foreground">{nummer}.</span>
+        <span className="mt-1 w-5 shrink-0 text-sm tabular-nums text-muted-foreground">{nummer}.</span>
         <textarea
           rows={1}
           value={position.description}
@@ -439,28 +440,28 @@ function PositionsKarte({
 
       {offen && (
         <div className="mt-2 flex items-center gap-2 pl-7">
-          <Label className="text-[13px] text-muted-foreground">Einheit</Label>
+          <Label className="text-sm text-muted-foreground">Einheit</Label>
           <Input
             value={position.unit ?? ''}
             onChange={(e) => aendern({ unit: e.target.value })}
             placeholder="Std."
             className="h-9 w-24 text-[15px]"
           />
-          <Label className="ml-2 text-[13px] text-muted-foreground">Rabatt</Label>
+          <Label className="ml-2 text-sm text-muted-foreground">Rabatt</Label>
           <ZahlFeld
             wert={position.discount ?? 0}
             onWert={(n) => aendern({ discount: n })}
             placeholder="0"
             className="h-9 w-16 text-right text-[15px]"
           />
-          <span className="text-[13px] text-muted-foreground">%</span>
+          <span className="text-sm text-muted-foreground">%</span>
         </div>
       )}
 
       <button
         type="button"
         onClick={() => setOffen((v) => !v)}
-        className="mt-1 pl-7 text-[13px] text-primary active:opacity-60"
+        className="mt-1 pl-7 text-sm text-primary active:opacity-60"
       >
         {offen ? 'Weniger' : 'Einheit und Rabatt'}
       </button>
@@ -508,7 +509,7 @@ function Abschnitt({
           <h2 className="text-base font-semibold">{titel}</h2>
         )}
         {!offen && kurzfassung && (
-          <span className="min-w-0 truncate text-[13px] text-muted-foreground">{kurzfassung}</span>
+          <span className="min-w-0 truncate text-sm text-muted-foreground">{kurzfassung}</span>
         )}
         {aktion && <div className="ml-auto shrink-0">{aktion}</div>}
       </div>
@@ -1329,7 +1330,7 @@ export default function WriteInvoice() {
         type="button"
         onClick={() => { nachDerPruefung.current = null; setKiBefunde([]); setKiFehler(null); setPruefOffen(true); }}
         className={cn(
-          'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors hover:bg-muted',
+          'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors hover:bg-muted',
           stand.klasse,
         )}
         title="Prüfbericht öffnen"
@@ -1404,7 +1405,7 @@ export default function WriteInvoice() {
 
   // „Wie beim letzten Mal" – erscheint, sobald der Empfänger schon einmal eine Rechnung bekommen hat.
   const letzteZeile = letzte && (
-    <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-[13px]">
+    <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-sm">
       <span className="min-w-0 flex-1 truncate text-muted-foreground">
         Zuletzt {letzte.nummer} · {euro(letzte.brutto)}
       </span>
@@ -1537,7 +1538,7 @@ export default function WriteInvoice() {
           </FormGroup>
 
           <section className="space-y-1.5">
-            <h2 className="px-4 text-[13px] font-medium text-muted-foreground">Positionen</h2>
+            <h2 className="px-4 text-sm font-medium text-muted-foreground">Positionen</h2>
             <div className="space-y-2">
               {positionen.map((p, i) => (
                 <PositionsKarte
@@ -1581,7 +1582,7 @@ export default function WriteInvoice() {
               />
             </FormRow>
             <FormFullRow>
-              <Label className="mb-1 block text-[13px] text-muted-foreground">Anschreiben</Label>
+              <Label className="mb-1 block text-sm text-muted-foreground">Anschreiben</Label>
               <textarea
                 rows={3}
                 value={feld.notes ?? ''}
@@ -1591,7 +1592,7 @@ export default function WriteInvoice() {
               />
             </FormFullRow>
             <FormFullRow>
-              <Label className="mb-1 block text-[13px] text-muted-foreground">Zahlungsbedingungen</Label>
+              <Label className="mb-1 block text-sm text-muted-foreground">Zahlungsbedingungen</Label>
               <input
                 className="w-full bg-transparent text-[17px] outline-none placeholder:text-muted-foreground/60"
                 value={feld.payment_terms ?? ''}
@@ -1600,7 +1601,7 @@ export default function WriteInvoice() {
               />
             </FormFullRow>
             <FormFullRow>
-              <Label className="mb-1 block text-[13px] text-muted-foreground">Steuerhinweis</Label>
+              <Label className="mb-1 block text-sm text-muted-foreground">Steuerhinweis</Label>
               <textarea
                 rows={2}
                 value={feld.legal_notice ?? ''}
@@ -1619,12 +1620,12 @@ export default function WriteInvoice() {
         <div className="shrink-0 border-t border-border bg-background px-4 pt-2.5 pb-2.5">
           <div className="mb-2 flex items-baseline justify-between">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 text-[13px] text-muted-foreground">
+              <span className="shrink-0 text-sm text-muted-foreground">
                 {positionen.length} {positionen.length === 1 ? 'Position' : 'Positionen'}
               </span>
               {pruefchip}
             </div>
-            <span className="text-[20px] font-bold tabular-nums">{euro(summen.brutto)}</span>
+            <span className="text-xl font-bold tabular-nums">{euro(summen.brutto)}</span>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="h-11 gap-1.5 px-4" onClick={() => void pdfSpeichern()} disabled={arbeitet !== null} aria-label="Entwurf als PDF speichern">
@@ -1655,12 +1656,10 @@ export default function WriteInvoice() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Kopfleiste: links, was man gerade tut, rechts die zwei Wege hinaus. */}
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border pr-5 pl-7">
-        <h1 className="mr-1 shrink-0 text-lg font-semibold whitespace-nowrap">Rechnung schreiben</h1>
-
+      <h1 className="sr-only">Rechnung schreiben</h1>
+      <PageActions>
         <Select value={basisVorlage?.id ?? ''} onValueChange={setVorlageId}>
-          <SelectTrigger className="h-8 w-[160px] shrink-0 text-[13px]" aria-label="Vorlage">
+          <SelectTrigger className="h-8 w-[160px] shrink-0 text-sm" aria-label="Vorlage">
             <SelectValue placeholder="Vorlage" />
           </SelectTrigger>
           <SelectContent>
@@ -1675,7 +1674,6 @@ export default function WriteInvoice() {
           <span className="hidden xl:inline">Leeren</span>
         </Button>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
           {pruefchip}
           <Button variant="outline" onClick={() => void pdfSpeichern()} disabled={arbeitet !== null} title="PDF zum Gegenlesen – ohne Nummer, nicht gebucht">
             <FileDown className="h-4 w-4" />
@@ -1685,8 +1683,7 @@ export default function WriteInvoice() {
             <Check className="h-4 w-4" />
             {arbeitet === 'beleg' ? 'Einen Moment …' : arbeitet === 'pruefung' ? 'Prüfe …' : 'Fertigstellen'}
           </Button>
-        </div>
-      </div>
+      </PageActions>
 
       <div ref={teiler.rahmenRef} className="flex min-h-0 flex-1">
         {/* ── Eingabe ── */}
@@ -1695,7 +1692,7 @@ export default function WriteInvoice() {
           style={{ width: teiler.breite }}
           className="shrink-0 overflow-y-auto"
         >
-          <div className="mx-auto max-w-[720px] space-y-7 px-7 py-6 [&_label]:text-[13px]">
+          <div className="max-w-[720px] space-y-6 p-6 [&_label]:text-sm">
           <Abschnitt
             titel="Empfänger"
             aktion={
@@ -1721,7 +1718,7 @@ export default function WriteInvoice() {
                 onBlur={() => setVorschlaegeOffen(false)}
                 onKeyDown={namenTasten}
                 placeholder="Firma oder Person – tippen, um Kunden zu finden"
-                className="h-9"
+                
               />
               {vorschlaegeOffen && kundenVorschlaege.length > 0 && (
                 <div
@@ -1776,7 +1773,7 @@ export default function WriteInvoice() {
                   value={feld.doc_number ?? ''}
                   onChange={(e) => setzeFeld('doc_number', e.target.value)}
                   placeholder={naechsteNummer || 'automatisch'}
-                  className="h-9"
+                  
                 />
               </div>
               <div className="space-y-1.5">
@@ -1786,12 +1783,12 @@ export default function WriteInvoice() {
                   value={feld.doc_date ?? ''}
                   onChange={(e) => datumSetzen(e.target.value)}
                   placeholder="TT.MM.JJJJ"
-                  className="h-9"
+                  
                 />
               </div>
             </div>
             {!(feld.doc_number ?? '').trim() && (
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="text-sm leading-snug text-muted-foreground">
                 Die Nummer wird beim Fertigstellen vergeben. Trag nur dann selbst eine ein, wenn sie abweichen soll.
               </p>
             )}
@@ -1804,7 +1801,7 @@ export default function WriteInvoice() {
                   value={feld.delivery_date ?? ''}
                   onChange={(e) => setzeFeld('delivery_date', e.target.value)}
                   placeholder="Tag oder Zeitraum, z. B. Oktober 2026"
-                  className="h-9 min-w-0 flex-1"
+                  className="h-8 min-w-0 flex-1"
                 />
                 {/* Die drei häufigsten Angaben als ein Klick. */}
                 {[['Heute', heute()], [monatsname(-1), monatsname(-1)]].map(([text, wert]) => (
@@ -1812,7 +1809,7 @@ export default function WriteInvoice() {
                     key={text}
                     type="button"
                     variant="outline"
-                    className="h-9 shrink-0 px-2.5 font-normal"
+                    className="h-8 shrink-0 px-2.5 font-normal"
                     onClick={() => setzeFeld('delivery_date', wert)}
                   >
                     {text}
@@ -1825,7 +1822,7 @@ export default function WriteInvoice() {
               <div className="space-y-1.5">
                 <Label htmlFor="rechnung-ziel" className="text-xs text-muted-foreground">Zahlungsziel</Label>
                 <div className="flex items-center gap-2">
-                  <ZahlFeld id="rechnung-ziel" wert={zahlungsziel} onWert={zielSetzen} placeholder="0" className="h-9 w-16 text-right" />
+                  <ZahlFeld id="rechnung-ziel" wert={zahlungsziel} onWert={zielSetzen} placeholder="0" className="h-8 w-16 text-right" />
                   <span className="text-sm text-muted-foreground">Tage</span>
                 </div>
               </div>
@@ -1836,7 +1833,7 @@ export default function WriteInvoice() {
                   value={feld.due_date ?? ''}
                   onChange={(e) => setzeFeld('due_date', e.target.value)}
                   placeholder="TT.MM.JJJJ"
-                  className="h-9"
+                  
                 />
               </div>
             </div>
@@ -1847,7 +1844,7 @@ export default function WriteInvoice() {
               <div
                 className={cn(
                   erweitert ? RASTER_ERWEITERT : RASTER_EINFACH,
-                  'pos-kopf border-b border-border bg-muted/60 px-2 py-2 text-[13px] text-muted-foreground',
+                  'pos-kopf border-b border-border bg-muted/60 px-2 py-2 text-sm text-muted-foreground',
                 )}
               >
                 <span />
@@ -1888,7 +1885,7 @@ export default function WriteInvoice() {
                 <button
                   type="button"
                   onClick={() => setZusatzSpalten((v) => !v)}
-                  className="text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 >
                   {zusatzSpalten ? 'Einheit und Rabatt ausblenden' : 'Einheit und Rabatt einblenden'}
                 </button>
@@ -1934,7 +1931,7 @@ export default function WriteInvoice() {
                 value={feld.subject ?? ''}
                 onChange={(e) => setzeFeld('subject', e.target.value)}
                 placeholder={betreffVorgabe || 'Rechnung'}
-                className="h-9"
+                
               />
             </div>
             <div className="space-y-1.5">
@@ -1953,7 +1950,7 @@ export default function WriteInvoice() {
                 value={feld.payment_terms ?? ''}
                 onChange={(e) => setzeFeld('payment_terms', e.target.value)}
                 placeholder="Zahlbar innerhalb von 14 Tagen ohne Abzug."
-                className="h-9"
+                
               />
             </div>
             <div className="space-y-1.5">
@@ -1973,7 +1970,7 @@ export default function WriteInvoice() {
                   value={feld.customer_number ?? ''}
                   onChange={(e) => setzeFeld('customer_number', e.target.value)}
                   placeholder="optional"
-                  className="h-9"
+                  
                 />
               </div>
               <div className="space-y-1.5">
@@ -1984,7 +1981,7 @@ export default function WriteInvoice() {
           </Abschnitt>
 
           {/* Der Absender – als Hinweis, nicht als zehn Eingabefelder. */}
-          <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Settings2 className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
               Absender: {profil.profile_name || 'noch nicht hinterlegt'}

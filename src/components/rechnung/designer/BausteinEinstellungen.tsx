@@ -499,7 +499,7 @@ function PositionenFelder({
                       }}
                       className={cn('h-1 min-w-0 flex-1 accent-primary', eigeneBreiten ? 'cursor-pointer' : 'opacity-40')}
                     />
-                    <span className={cn('w-10 shrink-0 text-right tabular-nums text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+                    <span className={cn('w-10 shrink-0 text-right tabular-nums text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
                       {Math.round((Math.max(0, breiten[i]) / summe) * 100)} %
                     </span>
                     <Kurzfeld

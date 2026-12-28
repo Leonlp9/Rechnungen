@@ -99,7 +99,7 @@ function MobileCurrencyPicker({
           className,
         )}
       >
-        <span className="font-mono text-[11px] font-semibold text-muted-foreground">{code}</span>
+        <span className="font-mono text-xs font-semibold text-muted-foreground">{code}</span>
         <span className="text-muted-foreground">{current?.name ?? code}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground/60" />
       </button>
@@ -165,7 +165,7 @@ function CurrencyGroup({
 }) {
   return (
     <section className="space-y-1.5">
-      {title && <h3 className="px-4 text-[13px] font-medium text-muted-foreground">{title}</h3>}
+      {title && <h3 className="px-4 text-sm font-medium text-muted-foreground">{title}</h3>}
       <div data-list-group className="overflow-hidden rounded-xl bg-card [&>*:last-child>span]:border-b-0">
         {items.map((c) => (
           <button
@@ -175,7 +175,7 @@ function CurrencyGroup({
             className="flex w-full items-stretch text-left active:bg-accent"
           >
             <span className="ml-4 flex min-h-[44px] flex-1 items-center gap-3 border-b border-border pr-4">
-              <span className="w-10 shrink-0 font-mono text-[13px] font-semibold text-muted-foreground">
+              <span className="w-10 shrink-0 font-mono text-sm font-semibold text-muted-foreground">
                 {c.code}
               </span>
               <span className="min-w-0 flex-1 truncate text-[17px]">{c.name}</span>

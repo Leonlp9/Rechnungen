@@ -41,6 +41,7 @@ import { GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { MobileDashboard } from '@/components/dashboard/MobileDashboard';
+import { PageActions, PageTabs } from '@/components/layout/Topbar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
@@ -88,14 +89,18 @@ export default function Dashboard() {
     setAnsichtState(a);
     try { localStorage.setItem(ANSICHT_KEY, a); } catch { /* dann eben nur für diese Sitzung */ }
   };
-  const schalter = (
+  const isMobile = useIsMobile();
+  const ansichten = [
+    { value: 'ueberblick' as const, label: 'Überblick' },
+    { value: 'tafel' as const, label: 'Eigene Tafel' },
+  ];
+  const schalter = !isMobile ? (
+    <PageTabs label="Ansicht" value={ansicht} onChange={setAnsicht} options={ansichten} />
+  ) : (
     <Segmented
       value={ansicht}
       onChange={setAnsicht}
-      options={[
-        { value: 'ueberblick' as const, label: 'Überblick' },
-        { value: 'tafel' as const, label: 'Eigene Tafel' },
-      ]}
+      options={ansichten}
       className="w-52"
     />
   );
@@ -398,11 +403,8 @@ function Tafel({ ansicht }: { ansicht: React.ReactNode }) {
             data-tutorial="dashboard-kpis"
             className="flex-1 min-w-0 overflow-y-auto p-6 space-y-6"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <h1 className="text-xl font-semibold">Übersicht</h1>
-              <div className="flex items-center gap-2">
-                {ansicht}
+            {ansicht}
+            <PageActions>
                 <Select
                   value={String(data.selectedMonth)}
                   onValueChange={(v) => data.setSelectedMonth(Number(v))}
@@ -428,7 +430,7 @@ function Tafel({ ansicht }: { ansicht: React.ReactNode }) {
                   value={String(data.selectedYear)}
                   onValueChange={(v) => data.setSelectedYear(Number(v))}
                 >
-                  <SelectTrigger className="w-32" data-tutorial="dashboard-year-select"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-24" data-tutorial="dashboard-year-select"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {data.years.map((y) => (
                       <SelectItem key={y} value={String(y)}>{y}</SelectItem>
@@ -444,8 +446,7 @@ function Tafel({ ansicht }: { ansicht: React.ReactNode }) {
                   <Settings2 className="h-4 w-4" />
                   {editMode ? 'Fertig' : 'Anpassen'}
                 </Button>
-              </div>
-            </div>
+            </PageActions>
 
             {/* Grid */}
             <DashboardGridNode

@@ -88,6 +88,8 @@ interface AppState {
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
   hiddenNavItems: string[];
+  /** Merker: „Bank“ wurde einmalig ausgeblendet. Danach gilt nur noch die eigene Wahl. */
+  bankStandardAus: boolean;
   setHiddenNavItems: (items: string[]) => void;
   toggleNavItem: (path: string) => void;
   steuerregelung: Steuerregelung;
@@ -237,7 +239,9 @@ export const useAppStore = create<AppState>()(
       togglePrivacyMode: () => set((s) => ({ privacyMode: !s.privacyMode })),
       searchOpen: false,
       setSearchOpen: (searchOpen) => set({ searchOpen }),
-      hiddenNavItems: [],
+      // Bank braucht nicht jeder: aus, bis sie jemand in den Einstellungen einschaltet.
+      hiddenNavItems: ['/bank-import'],
+      bankStandardAus: true,
       setHiddenNavItems: (hiddenNavItems) => set({ hiddenNavItems }),
       toggleNavItem: (path) =>
         set((s) => ({
@@ -290,12 +294,19 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'Klevr-settings',
-      partialize: (state) => ({ privacyMode: state.privacyMode, darkMode: state.darkMode, themeMode: state.themeMode, theme: state.theme, animations: state.animations, akzent: state.akzent, textgroesse: state.textgroesse, startseite: state.startseite, hiddenNavItems: state.hiddenNavItems, steuerregelung: state.steuerregelung, rechtsform: state.rechtsform, branchenprofil: state.branchenprofil, kmPauschale: state.kmPauschale, showAiChat: state.showAiChat, showGlossarTooltips: state.showGlossarTooltips, pendlerKm: state.pendlerKm, pendlerTage: state.pendlerTage, homeofficeTage: state.homeofficeTage, verheiratet: state.verheiratet, kinder: state.kinder, kirchensteuerSatz: state.kirchensteuerSatz, gewerbesteuerHebesatz: state.gewerbesteuerHebesatz, fahrzeugImBetriebsvermoegen: state.fahrzeugImBetriebsvermoegen, gruendungsjahr: state.gruendungsjahr, kvKrankengeld: state.kvKrankengeld, grundfreibetragManuell: state.grundfreibetragManuell, reiseTageVoll: state.reiseTageVoll, reiseTageTeil: state.reiseTageTeil }),
+      partialize: (state) => ({ bankStandardAus: state.bankStandardAus, privacyMode: state.privacyMode, darkMode: state.darkMode, themeMode: state.themeMode, theme: state.theme, animations: state.animations, akzent: state.akzent, textgroesse: state.textgroesse, startseite: state.startseite, hiddenNavItems: state.hiddenNavItems, steuerregelung: state.steuerregelung, rechtsform: state.rechtsform, branchenprofil: state.branchenprofil, kmPauschale: state.kmPauschale, showAiChat: state.showAiChat, showGlossarTooltips: state.showGlossarTooltips, pendlerKm: state.pendlerKm, pendlerTage: state.pendlerTage, homeofficeTage: state.homeofficeTage, verheiratet: state.verheiratet, kinder: state.kinder, kirchensteuerSatz: state.kirchensteuerSatz, gewerbesteuerHebesatz: state.gewerbesteuerHebesatz, fahrzeugImBetriebsvermoegen: state.fahrzeugImBetriebsvermoegen, gruendungsjahr: state.gruendungsjahr, kvKrankengeld: state.kvKrankengeld, grundfreibetragManuell: state.grundfreibetragManuell, reiseTageVoll: state.reiseTageVoll, reiseTageTeil: state.reiseTageTeil }),
       merge: (persisted, current) => {
         const merged = { ...current, ...(persisted as object), drafts: [] };
         // Ein entferntes Theme im gespeicherten Zustand würde sonst eine
         // Klasse setzen, zu der es keine Regeln mehr gibt.
         const theme = normalizeTheme(merged.theme);
+        // Bestehende Installationen haben „Bank" noch sichtbar gespeichert –
+        // einmal ausblenden, danach nie wieder anfassen.
+        const alt = persisted as { bankStandardAus?: boolean } | undefined;
+        if (!alt?.bankStandardAus) {
+          merged.hiddenNavItems = [...new Set([...(merged.hiddenNavItems ?? []), '/bank-import'])];
+          merged.bankStandardAus = true;
+        }
         // Ältere Stände kennen nur `darkMode`. Wer damals hell oder dunkel
         // gewählt hat, hat das bewusst getan – also bleibt es dabei, statt
         // ungefragt auf „Automatisch" zu springen.

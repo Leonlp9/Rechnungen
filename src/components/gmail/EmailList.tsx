@@ -771,7 +771,7 @@ export function EmailList({
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     <p className="truncate text-xs text-muted-foreground flex-1">{email.snippet}</p>
                     {isAllMode && (
-                      <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1.5 py-0.5 max-w-[100px] truncate">
+                      <span className="shrink-0 text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5 max-w-[100px] truncate">
                         {accountEmail}
                       </span>
                     )}

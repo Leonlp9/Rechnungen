@@ -1,22 +1,23 @@
-// Die Übersicht: eine feste Seite, die vier Fragen beantwortet.
+// Die Übersicht: eine feste Seite, die auf einen Blick vier Fragen beantwortet.
 //
-//   Wie steht das Jahr?            → Kennzahlen (Einnahmen, Ausgaben, Gewinn, Rücklage)
-//   Wie hat es sich entwickelt?    → Balken je Monat
-//   Muss ich etwas tun?            → „Im Blick" (Hinweise, Entwürfe, Umsatzgrenze)
-//   Was war zuletzt, wohin geht's? → letzte Belege, Ausgaben nach Kategorie
+//   Wie steht das Jahr?          → vier Kennzahlen, jede mit Vergleich
+//   Muss ich etwas tun?          → „Zu erledigen", direkt neben dem Verlauf
+//   Wie hat es sich entwickelt?  → Balken je Monat
+//   Wo wird es eng, wohin geht's → Grenzen, größte Ausgaben, letzte Belege
 //
-// Vorher war die Startseite eine frei belegbare Tafel mit acht Reitern und 47
-// Bausteinen. Wer sie nie eingerichtet hat, sah vier Kacheln, ein Diagramm der
-// letzten 28 Tage und eine Tabelle – und dieselbe Zahl hieß je nach Kachel
-// anders als im Steuerbericht. Die Tafel gibt es weiter („Eigene Tafel"); diese
-// Seite ist der Normalfall und rechnet mit denselben Werten wie die Steuerseite.
+// Regeln, nach denen sie gebaut ist (Stephen Few, Nielsen Norman Group):
+// möglichst ein Bildschirm, keine Zahl ohne Bezug, keine Cent-Beträge, Längen
+// statt Kreise, Farbe nur mit Bedeutung. Die genauen Beträge stehen auf der
+// Steuerseite; gerechnet wird mit denselben Funktionen.
 
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ChevronRight, FileStack, FileText, Plus } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, Coins, FileStack, FileText, Plus, Repeat } from 'lucide-react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { useJahresverlauf } from '@/hooks/useJahresverlauf';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useDataIssues } from '@/hooks/useDataIssues';
 import { useAppStore } from '@/store';
 import { useShellStore } from '@/store/shellStore';
@@ -24,31 +25,19 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import { EmptyState, Meter, Page, Panel, Section, Stat, StatStrip } from '@/components/ui/page';
+import { EmptyState, Meter, Page, Panel, Section } from '@/components/ui/page';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { CATEGORY_LABELS } from '@/types';
-import type { Category, Invoice } from '@/types';
-import { cn, fmtCurrency } from '@/lib/utils';
-import { euerBetrag } from '@/lib/steuer/gewinn';
+import type { Category } from '@/types';
+import { cn } from '@/lib/utils';
+import { detectPatterns } from '@/lib/patternDetection';
+import { fehlendeBelege, laufendeKosten, steuertermine } from '@/lib/ueberblick';
+import { werteFuer } from '@/lib/steuer/jahreswerte';
+import { euerBetrag, paragraph13b } from '@/lib/steuer/gewinn';
 import { istBetriebsausgabe, istBetriebseinnahme, laeuftUeberAfa } from '@/lib/steuer/kategorien';
-
-const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const MONATE_KURZ = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-
-/** 12.345 → „12 T€", 800 → „800 €" – für die Achse des Diagramms. */
-function achsenwert(n: number): string {
-  if (n >= 10_000) return `${Math.round(n / 1000)} T€`;
-  if (n >= 1000) return `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} T€`;
-  return `${Math.round(n)} €`;
-}
-
-/** Rundet die Obergrenze der Achse auf eine glatte Zahl. */
-function glatteObergrenze(max: number): number {
-  if (max <= 0) return 100;
-  const stufe = Math.pow(10, Math.floor(Math.log10(max)));
-  for (const f of [1, 2, 2.5, 5, 10]) if (max <= f * stufe) return f * stufe;
-  return 10 * stufe;
-}
+import {
+  AlleKnopf, BalkenVerlauf, BelegZeile, BlickZeile, EIN_AUS, GrenzZeile, KpiKarte, Legende, Linie, MONATE, MONATE_KURZ, Vergleich, useGeld,
+} from './bausteine';
 
 interface Props {
   /** Umschalter „Überblick / Eigene Tafel" – kommt von der Seite */
@@ -65,7 +54,9 @@ export function Ueberblick({ ansicht }: Props) {
   const setDraftsOpen = useShellStore((s) => s.setDraftsOpen);
   const setNewInvoiceOpen = useShellStore((s) => s.setNewInvoiceOpen);
   const { privacyMode, selectedYear, selectedMonth } = data;
-  const geld = (n: number) => fmtCurrency(n, privacyMode);
+  const grundfreibetragManuell = useAppStore((s) => s.grundfreibetragManuell);
+  const verheiratet = useAppStore((s) => s.verheiratet);
+  const geld = useGeld();
 
   // ── Einnahmen und Ausgaben je Monat, betrieblich, nach Belegdatum ──
   const monate = useMemo(() => {
@@ -85,22 +76,43 @@ export function Ueberblick({ ansicht }: Props) {
     return reihe;
   }, [data.yearInvoices, steuerregelung, angestellt]);
 
-  const obergrenze = glatteObergrenze(Math.max(...monate.map((m) => Math.max(m.ein, m.aus))));
-  const gewaehlt = monate[selectedMonth - 1] ?? { ein: 0, aus: 0 };
-
   const letzte = useMemo(
-    () => [...data.yearInvoices].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 6),
+    () => [...data.yearInvoices].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 3),
     [data.yearInvoices],
   );
 
+  // Auch was an keinem Beleg des Jahres hängt (Abschreibung, Kilometer,
+  // Gebühren), gehört in die Liste – sonst ergibt sie weniger als „Ausgaben" oben.
   const kategorien = useMemo(() => {
-    const liste = data.euer.ausgabenNachKategorie
-      .filter((k) => k.steuerlich > 0)
-      .sort((a, b) => b.steuerlich - a.steuerlich);
-    const top = liste.slice(0, 6);
-    const rest = liste.slice(6).reduce((s, k) => s + k.steuerlich, 0);
-    return { top, rest, max: top[0]?.steuerlich ?? 0 };
-  }, [data.euer.ausgabenNachKategorie]);
+    const e = data.euer;
+    const liste = [
+      ...e.ausgabenNachKategorie.map((k) => ({
+        id: k.category as string,
+        name: CATEGORY_LABELS[k.category as Category] ?? k.category,
+        betrag: k.steuerlich,
+        ziel: `/invoices?fyear=${selectedYear}&cat=${k.category}`,
+      })),
+      { id: 'afa', name: 'Abschreibung auf Anschaffungen', betrag: e.afaJahresbetrag, ziel: '/steuerbericht' },
+      { id: 'km', name: 'Dienstfahrten', betrag: e.kmPauschaleBetrag, ziel: '/fahrtenbuch' },
+      { id: 'reise', name: 'Verpflegung auf Reisen', betrag: e.verpflegungsmehraufwand, ziel: '/steuerbericht' },
+      { id: 'gebuehr', name: 'Zahlungsgebühren', betrag: e.zahlungsgebuehren, ziel: '/steuerbericht' },
+    ].filter((k) => k.betrag > 0).sort((a, b) => b.betrag - a.betrag);
+    const top = liste.slice(0, 3);
+    return { top, rest: e.betriebsausgaben - top.reduce((s, k) => s + k.betrag, 0), max: top[0]?.betrag ?? 0 };
+  }, [data.euer, selectedYear]);
+
+  const { vorjahr, linien } = useJahresverlauf(data);
+
+  const muster = useMemo(() => detectPatterns(data.invoices), [data.invoices]);
+  const monatlich = useMemo(() => laufendeKosten(muster, new Date()), [muster]);
+  const fehlend = useMemo(() => fehlendeBelege(muster, new Date()), [muster]);
+  const termine = useMemo(() => (angestellt ? [] : steuertermine({
+    heute: new Date(),
+    voranmeldung: (jahr, quartal) => (steuerregelung === 'regelbesteuerung'
+      ? data.invoices.some((i) => i.year === jahr && Math.ceil(i.month / 3) === quartal)
+      : paragraph13b(data.invoices, jahr).jeQuartal.some((q) => q.quartal === quartal)),
+    erklaerung: (jahr) => data.invoices.some((i) => i.year === jahr),
+  })), [angestellt, steuerregelung, data.invoices]);
 
   const einnahmen = angestellt ? data.einnahmen : data.euer.betriebseinnahmen;
   const ausgaben = angestellt ? data.ausgaben : data.euer.betriebsausgaben;
@@ -108,6 +120,49 @@ export function Ueberblick({ ansicht }: Props) {
   const leer = !data.loading && data.invoices.length === 0;
   const ku = data.kuStatus;
   const kuAnteil = ku.grenzeVorjahr > 0 ? ku.umsatzLaufend / ku.grenzeVorjahr : 0;
+  const freibetrag = grundfreibetragManuell > 0
+    ? grundfreibetragManuell * (verheiratet ? 2 : 1)
+    : werteFuer(selectedYear).grundfreibetrag * (verheiratet ? 2 : 1);
+  const frei = freibetrag - data.ruecklage.zvE;
+  const aufgaben: React.ReactNode[] = [];
+  if (issues.pendingFx.length > 0) {
+    aufgaben.push(<BlickZeile key="fx" icon={<Coins className="text-destructive" />}
+      titel={issues.pendingFx.length === 1 ? '1 Beleg umrechnen' : `${issues.pendingFx.length} Belege umrechnen`}
+      text="Fremdwährung ohne Kurs, die Summen stimmen noch nicht."
+      onClick={issues.convertNow} />);
+  }
+  for (const t of termine) {
+    aufgaben.push(<BlickZeile key={t.titel} icon={<CalendarClock />} titel={t.titel} text={t.text}
+      wert={`bis ${format(t.datum, 'd. MMM', { locale: de })}`} onClick={() => navigate('/steuerbericht')} />);
+  }
+  if (issues.issues.length > 0) {
+    aufgaben.push(<BlickZeile key="hinweise" icon={<AlertTriangle className={issues.errors.length > 0 ? 'text-destructive' : 'text-warning'} />}
+      titel={issues.issues.length === 1 ? '1 Beleg prüfen' : `${issues.issues.length} Belege prüfen`}
+      text={issues.issues[0].title}
+      onClick={() => navigate(`/invoices/${issues.issues[0].invoiceId}`)} />);
+  }
+  if (draftsCount > 0) {
+    aufgaben.push(<BlickZeile key="entwuerfe" icon={<FileStack />}
+      titel={draftsCount === 1 ? '1 Entwurf fertigstellen' : `${draftsCount} Entwürfe fertigstellen`}
+      text="Abgelegte Dateien, die noch kein Beleg sind."
+      onClick={() => setDraftsOpen(true)} />);
+  }
+  if (fehlend.length > 0) {
+    const namen = [...new Set(fehlend.map((p) => p.partner))];
+    aufgaben.push(<BlickZeile key="fehlend" icon={<Repeat />}
+      titel={fehlend.length === 1 ? '1 regelmäßiger Beleg fehlt' : `${fehlend.length} regelmäßige Belege fehlen`}
+      text={namen.slice(0, 3).join(', ') + (namen.length > 3 ? ` und ${namen.length - 3} weitere` : '')}
+      onClick={() => setNewInvoiceOpen(true)} />);
+  }
+  // Eine lange Lücke heißt meist: Belege liegen noch irgendwo.
+  const juengster = data.invoices.reduce((m, i) => (i.date > m ? i.date : m), '').slice(0, 10);
+  const lueckeTage = juengster ? Math.floor((Date.now() - new Date(`${juengster}T00:00:00`).getTime()) / 86_400_000) : 0;
+  if (fehlend.length === 0 && lueckeTage > 30) {
+    aufgaben.push(<BlickZeile key="luecke" icon={<Repeat />}
+      titel="Neue Belege eintragen"
+      text={`Der letzte ist vom ${format(new Date(`${juengster}T00:00:00`), 'd. MMMM', { locale: de })}.`}
+      onClick={() => setNewInvoiceOpen(true)} />);
+  }
 
   const jahrwahl = (
     <Select value={String(selectedYear)} onValueChange={(v) => data.setSelectedYear(Number(v))}>
@@ -120,12 +175,13 @@ export function Ueberblick({ ansicht }: Props) {
 
   // Auf dem Handy ist neben dem Titel kein Platz für den Umschalter – er
   // steht dort in einer eigenen Zeile über die ganze Breite.
-  const ansichtHandy = ansicht ? <div className="md:hidden [&>*]:w-full">{ansicht}</div> : null;
+  const isMobile = useIsMobile();
+  const ansichtHandy = isMobile && ansicht ? <div className="[&>*]:w-full">{ansicht}</div> : ansicht;
 
   if (leer) {
     return (
       <Page>
-        <PageHeader title="Übersicht" actions={<span className="hidden md:contents">{ansicht}</span>} />
+        <PageHeader title="Übersicht" />
         {ansichtHandy}
         <Panel>
           <EmptyState
@@ -143,221 +199,167 @@ export function Ueberblick({ ansicht }: Props) {
     <Page>
       <PageHeader
         title="Übersicht"
-        actions={<><span className="hidden md:contents">{ansicht}</span>{jahrwahl}</>}
+        actions={jahrwahl}
       />
       {ansichtHandy}
 
       {/* ── Kennzahlen ── */}
       <div data-tutorial="dashboard-kpis">
         {data.loading ? (
-          <Skeleton className="h-[92px] w-full rounded-xl" />
+          <Skeleton className="h-[152px] w-full rounded-xl" />
         ) : (
-          <StatStrip>
-            <Stat
+          <div className={cn('grid grid-cols-2 gap-3 md:gap-4', angestellt ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+            <KpiKarte
+              label={angestellt ? 'Übrig' : 'Gewinn'}
+              wert={geld(gewinn)}
+              negativ={gewinn < 0}
+              hinweis={<Vergleich jetzt={gewinn} vorher={vorjahr?.gewinn} zu={String(selectedYear - 1)} geld={geld} mehrIstGut />}
+              onClick={angestellt ? undefined : () => navigate('/steuerbericht')}
+            >
+              <Linie jetzt={linien.linieGewinn} vorher={vorjahr?.linieGewinn} jahr={selectedYear} farbe="var(--foreground)" />
+            </KpiKarte>
+            <KpiKarte
               label="Einnahmen"
-              value={geld(einnahmen)}
-              tone="positive"
-              hint={`${MONATE[selectedMonth - 1]}: ${geld(gewaehlt.ein)}`}
+              wert={geld(einnahmen)}
+              hinweis={<Vergleich jetzt={einnahmen} vorher={vorjahr?.ein} zu={String(selectedYear - 1)} geld={geld} mehrIstGut />}
               onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=einnahme`)}
-            />
-            <Stat
+            >
+              <Linie jetzt={linien.linieEin} vorher={vorjahr?.linieEin} jahr={selectedYear} farbe="var(--chart-2)" />
+            </KpiKarte>
+            <KpiKarte
               label="Ausgaben"
-              value={geld(ausgaben)}
-              hint={`${MONATE[selectedMonth - 1]}: ${geld(gewaehlt.aus)}`}
+              wert={geld(ausgaben)}
+              hinweis={<Vergleich jetzt={ausgaben} vorher={vorjahr?.aus} zu={String(selectedYear - 1)} geld={geld} />}
               info={!angestellt ? <InfoTooltip text="Was steuerlich als Betriebsausgabe zählt: laufende Kosten, Abschreibungen und Pauschalen. Private Belege und die Krankenkasse sind nicht enthalten." side="top" /> : undefined}
               onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=ausgabe`)}
-            />
-            <Stat
-              label={angestellt ? 'Übrig' : 'Gewinn'}
-              value={geld(gewinn)}
-              tone={gewinn < 0 ? 'negative' : undefined}
-              hint={angestellt ? 'Einnahmen minus Ausgaben' : 'wie in der Steuererklärung'}
-              onClick={angestellt ? undefined : () => navigate('/steuerbericht')}
-            />
+            >
+              <Linie jetzt={linien.linieAus} vorher={vorjahr?.linieAus} jahr={selectedYear} farbe="var(--chart-5)" />
+            </KpiKarte>
             {!angestellt && (
-              <Stat
-                label="Für die Steuer zurücklegen"
-                value={geld(data.ruecklage.ruecklage)}
-                hint={
-                  data.ruecklage.ruecklage <= 0
-                    ? 'bisher unter dem Grundfreibetrag'
-                    : `etwa ${Math.round(data.ruecklage.quote * 100)} % vom Gewinn`
-                }
+              <KpiKarte
+                label="Steuer zurücklegen"
+                wert={geld(data.ruecklage.ruecklage)}
+                hinweis={data.ruecklage.ruecklage > 0
+                  ? `${Math.round(data.ruecklage.quote)} % vom Gewinn`
+                  : `noch ${geld(Math.max(0, frei))} steuerfrei`}
                 info={<InfoTooltip text="Einkommensteuer nach dem Tarif des Jahres auf den bisherigen Gewinn, nach Abzug der Kranken- und Pflegeversicherung. Eine Schätzung – der Bescheid kann abweichen." side="top" />}
                 onClick={() => navigate('/steuerbericht')}
-              />
+              >
+                <div className="flex h-full flex-col justify-end gap-2">
+                  <Meter value={data.ruecklage.zvE} max={freibetrag} label="Genutzter Grundfreibetrag" />
+                  <div className="flex justify-between gap-2 text-xs text-muted-foreground max-md:hidden">
+                    <span>Freibetrag genutzt</span>
+                    <span data-numeric>{privacyMode ? '••••' : `${Math.min(100, Math.round((data.ruecklage.zvE / freibetrag) * 100))} %`}</span>
+                  </div>
+                </div>
+              </KpiKarte>
             )}
-          </StatStrip>
+          </div>
         )}
       </div>
 
-      <div className="grid gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {/* ── Verlauf ── */}
         <Section
-          title={`Verlauf ${selectedYear}`}
-          action={
-            <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart-2)]" />Einnahmen</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart-5)]" />Ausgaben</span>
-            </div>
-          }
+          title={<span className="flex items-center gap-1">Monatsverlauf{!angestellt && <InfoTooltip text="Zeigt, was im Monat wirklich floss. Anschaffungen zählen hier voll im Kaufmonat, oben bei den Ausgaben nur mit der Abschreibung des Jahres." side="top" />}</span>}
+          action={<Legende reihen={EIN_AUS} />}
         >
-          <Panel className="px-3 pt-5 pb-3 md:px-5">
-            <div className="relative h-52 md:h-60">
-              {/* Hilfslinien mit Beschriftung */}
-              {[1, 0.5, 0].map((t) => (
-                <div
-                  key={t}
-                  className="pointer-events-none absolute inset-x-0 flex items-center gap-2"
-                  style={{ top: `calc(${(1 - t) * 100}% * 0.86)` }}
-                >
-                  <span className="w-11 shrink-0 -translate-y-1/2 text-right text-xs text-muted-foreground" data-numeric>
-                    {privacyMode ? '' : achsenwert(obergrenze * t)}
-                  </span>
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-              ))}
-              {/* Balken */}
-              <div className="absolute inset-y-0 right-0 left-[3.25rem] flex">
-                {monate.map((m, i) => {
-                  const aktiv = i + 1 === selectedMonth;
-                  const hoehe = (wert: number) => `${Math.max(wert > 0 ? 1.5 : 0, (wert / obergrenze) * 100)}%`;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => data.setSelectedMonth(i + 1)}
-                      aria-pressed={aktiv}
-                      aria-label={`${MONATE[i]}: Einnahmen ${geld(m.ein)}, Ausgaben ${geld(m.aus)}`}
-                      title={privacyMode ? MONATE[i] : `${MONATE[i]} · Einnahmen ${geld(m.ein)} · Ausgaben ${geld(m.aus)}`}
-                      className={cn('group flex min-w-0 flex-1 flex-col rounded-md transition-colors', aktiv ? 'bg-muted' : 'hover:bg-muted/60')}
-                    >
-                      <span className="flex h-[86%] w-full items-end justify-center gap-[3px] px-[12%]">
-                        <span className="w-1/2 max-w-4 rounded-t-[3px] bg-[var(--chart-2)]" style={{ height: hoehe(m.ein) }} />
-                        <span className="w-1/2 max-w-4 rounded-t-[3px] bg-[var(--chart-5)]" style={{ height: hoehe(m.aus) }} />
-                      </span>
-                      <span className={cn('flex h-[14%] items-center justify-center text-xs', aktiv ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                        {MONATE_KURZ[i]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="mt-3 border-t border-border pt-3 text-[13px] text-muted-foreground">
-              <span className="font-medium text-foreground">{MONATE[selectedMonth - 1]}</span>
-              {' · '}Einnahmen <span data-numeric className="text-foreground">{geld(gewaehlt.ein)}</span>
-              {' · '}Ausgaben <span data-numeric className="text-foreground">{geld(gewaehlt.aus)}</span>
-              <span className="hidden md:inline"> · Tippe einen Monat an, um ihn zu wählen.</span>
-            </p>
+          <Panel>
+            <BalkenVerlauf
+              gruppen={monate.map((m, i) => ({ name: MONATE[i], kurz: MONATE_KURZ[i], werte: [m.ein, m.aus] }))}
+              geld={geld}
+              uebrig
+              aktiv={selectedMonth - 1}
+              onWaehlen={(i) => data.setSelectedMonth(i + 1)}
+              hoehe="h-48 flex-none md:h-[clamp(9rem,calc(100vh-45.5rem),17rem)]"
+              knopf={<AlleKnopf ziel={`/invoices?fyear=${selectedYear}&fmonth=${selectedMonth}`} text={`Belege im ${MONATE[selectedMonth - 1]}`} />}
+            />
           </Panel>
         </Section>
 
-        {/* ── Im Blick ── */}
-        <Section title="Im Blick">
-          <Panel className="divide-y divide-border">
-            {issues.badgeCount > 0 && (
-              <BlickZeile
-                icon={<AlertTriangle className={issues.hasError ? 'text-destructive' : 'text-warning'} />}
-                titel={issues.badgeCount === 1 ? '1 Hinweis zu deinen Belegen' : `${issues.badgeCount} Hinweise zu deinen Belegen`}
-                text={issues.issues[0]?.title ?? 'Solange sie offen sind, stimmen die Zahlen nicht ganz.'}
-                onClick={issues.issues[0] ? () => navigate(`/invoices/${issues.issues[0].invoiceId}`) : undefined}
-              />
-            )}
-            {draftsCount > 0 && (
-              <BlickZeile
-                icon={<FileStack />}
-                titel={draftsCount === 1 ? '1 Entwurf wartet' : `${draftsCount} Entwürfe warten`}
-                text="Abgelegte Dateien, die noch kein Beleg sind."
-                onClick={() => setDraftsOpen(true)}
-              />
-            )}
-            {!angestellt && steuerregelung === 'kleinunternehmer' && (
-              <div className="px-4 py-3.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium">Umsatz als Kleinunternehmer</span>
-                  <span data-numeric className="text-[13px] text-muted-foreground">
-                    {privacyMode ? '••••' : `${Math.round(kuAnteil * 100)} %`}
-                  </span>
-                </div>
-                <Meter
-                  value={ku.umsatzLaufend}
-                  max={ku.grenzeVorjahr}
-                  tone={kuAnteil >= 1 ? 'negative' : kuAnteil >= 0.8 ? 'warning' : 'primary'}
-                  label="Umsatz im Verhältnis zur Grenze"
-                  className="mt-2"
-                />
-                <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
-                  {geld(ku.umsatzLaufend)} von {geld(ku.grenzeVorjahr)}.{' '}
-                  {ku.imGruendungsjahr
-                    ? (kuAnteil >= 1
-                      ? 'Über der Grenze: Im ersten Jahr gilt ab diesem Umsatz sofort die Regelbesteuerung.'
-                      : 'Im ersten Jahr gilt diese Grenze sofort, nicht erst fürs nächste Jahr.')
-                    : kuAnteil >= 1
-                      ? 'Über der Grenze: Ab dem nächsten Jahr gilt die Regelbesteuerung.'
-                      : 'Bleibst du darunter, giltst du auch nächstes Jahr als Kleinunternehmer.'}
-                </p>
-              </div>
-            )}
-            {data.mrc > 0 && (
-              <BlickZeile
-                titel="Laufende Kosten"
-                text="Was jeden Monat wiederkehrt, z. B. Abos."
-                wert={`${geld(data.mrc)} / Monat`}
-              />
-            )}
-            {!angestellt && data.topKunde && data.topKunde.anteil >= 50 && (
-              <BlickZeile
-                titel="Größter Kunde"
-                text={`${data.topKunde.partner} bringt ${Math.round(data.topKunde.anteil)} % der Einnahmen.`}
-                onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=einnahme`)}
-              />
+        {/* ── Zu erledigen: am Handy vor dem Diagramm ── */}
+        <Section title="Zu erledigen" className="max-lg:order-first lg:flex lg:flex-col">
+          <Panel className="divide-y divide-border lg:flex-1">
+            {data.loading ? (
+              <div className="p-4"><Skeleton className="h-9 w-full" /></div>
+            ) : aufgaben.length > 0 ? aufgaben : (
+              <BlickZeile icon={<CheckCircle2 className="text-positive" />} titel="Alles erledigt" text="Keine offenen Belege, Entwürfe oder Fristen." />
             )}
           </Panel>
         </Section>
       </div>
 
-      <div className="grid gap-6 md:gap-8 lg:grid-cols-2">
-        {/* ── Letzte Belege ── */}
-        <Section
-          title="Letzte Belege"
-          action={<Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('/invoices')}>Alle anzeigen<ChevronRight className="h-3.5 w-3.5" /></Button>}
-        >
-          <Panel className="divide-y divide-border">
-            {data.loading
-              ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="px-4 py-3"><Skeleton className="h-9 w-full" /></div>)
-              : letzte.map((inv) => <BelegZeile key={inv.id} inv={inv} privacyMode={privacyMode} onClick={() => navigate(`/invoices/${inv.id}`)} />)}
-            {!data.loading && letzte.length === 0 && (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">In {selectedYear} gibt es noch keine Belege.</p>
-            )}
-          </Panel>
-        </Section>
+      <div className={cn('grid gap-6', angestellt ? 'lg:grid-cols-1' : 'lg:grid-cols-3')}>
+        {/* ── Grenzen ── */}
+        {!angestellt && (
+          <Section title="Grenzen im Blick">
+            <Panel className="divide-y divide-border">
+              {steuerregelung === 'kleinunternehmer' ? (
+                <GrenzZeile
+                  titel="Kleinunternehmer"
+                  wert={ku.umsatzLaufend} max={ku.grenzeVorjahr} geld={geld}
+                  tone={kuAnteil >= 1 ? 'negative' : kuAnteil >= 0.8 ? 'warning' : 'primary'}
+                  text={ku.imGruendungsjahr
+                    ? (kuAnteil >= 1
+                      ? 'Über der Grenze: Im ersten Jahr gilt ab diesem Umsatz sofort die Regelbesteuerung.'
+                      : `Noch ${geld(ku.grenzeVorjahr - ku.umsatzLaufend)} frei. Im ersten Jahr gilt die Grenze sofort.`)
+                    : ku.laufendUeberschritten
+                      ? `Über ${geld(ku.grenzeLaufend)}: Es gilt sofort die Regelbesteuerung.`
+                      : kuAnteil >= 1
+                        ? 'Über der Grenze: Ab dem nächsten Jahr gilt die Regelbesteuerung.'
+                        : `Noch ${geld(ku.grenzeVorjahr - ku.umsatzLaufend)} Umsatz bis zur Grenze.`}
+                />
+              ) : (
+                <BlickZeile
+                  titel={data.euer.zahllast >= 0 ? 'Umsatzsteuer ans Finanzamt' : 'Umsatzsteuer zurück'}
+                  text={`Summe für ${selectedYear}, ohne schon Gezahltes.`}
+                  wert={geld(Math.abs(data.euer.zahllast))}
+                  onClick={() => navigate('/steuerbericht')}
+                />
+              )}
+              {data.topKunde && data.topKunde.anteil >= 50 && (
+                <BlickZeile
+                  titel="Größter Kunde"
+                  text={data.topKunde.partner}
+                  wert={privacyMode ? '••••' : `${Math.round(data.topKunde.anteil)} % vom Umsatz`}
+                  onClick={() => navigate(`/invoices?fyear=${selectedYear}&type=einnahme`)}
+                />
+              )}
+            </Panel>
+          </Section>
+        )}
 
         {/* ── Ausgaben nach Kategorie ── */}
         {!angestellt && (
           <Section
-            title="Wofür du ausgibst"
-            action={<Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('/steuerbericht')}>Zur Steuer<ChevronRight className="h-3.5 w-3.5" /></Button>}
+            title="Größte Ausgaben"
+            action={<Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('/steuerbericht')}>Alle<ChevronRight className="h-3.5 w-3.5" /></Button>}
           >
-            <Panel className="space-y-3.5 px-4 py-4">
+            <Panel className="space-y-3 px-4 py-3.5">
               {kategorien.top.map((k) => (
                 <button
-                  key={k.category}
+                  key={k.id}
                   type="button"
-                  onClick={() => navigate(`/invoices?fyear=${selectedYear}&cat=${k.category}`)}
+                  onClick={() => navigate(k.ziel)}
                   className="group block w-full text-left"
                 >
                   <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate group-hover:underline">{CATEGORY_LABELS[k.category as Category] ?? k.category}</span>
-                    <span data-numeric className="shrink-0 text-muted-foreground">{geld(k.steuerlich)}</span>
+                    <span className="truncate group-hover:underline">{k.name}</span>
+                    <span data-numeric className="shrink-0 text-muted-foreground">{geld(k.betrag)}</span>
                   </div>
-                  <Meter value={k.steuerlich} max={kategorien.max} className="mt-1.5" />
+                  <Meter value={k.betrag} max={kategorien.max} className="mt-1.5" />
                 </button>
               ))}
-              {kategorien.rest > 0 && (
+              {kategorien.rest >= 1 && (
                 <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-sm text-muted-foreground">
-                  <span>Übrige Kategorien</span>
+                  <span>Alles Übrige</span>
                   <span data-numeric>{geld(kategorien.rest)}</span>
+                </div>
+              )}
+              {monatlich > 0 && selectedYear === new Date().getFullYear() && (
+                <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-sm">
+                  <span>Davon fest jeden Monat, etwa</span>
+                  <span data-numeric>{geld(monatlich)}</span>
                 </div>
               )}
               {kategorien.top.length === 0 && (
@@ -366,53 +368,22 @@ export function Ueberblick({ ansicht }: Props) {
             </Panel>
           </Section>
         )}
+
+        {/* ── Letzte Belege ── */}
+        <Section
+          title="Letzte Belege"
+          action={<Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('/invoices')}>Alle<ChevronRight className="h-3.5 w-3.5" /></Button>}
+        >
+          <Panel className="divide-y divide-border">
+            {data.loading
+              ? Array.from({ length: 3 }).map((_, i) => <div key={i} className="px-4 py-3"><Skeleton className="h-9 w-full" /></div>)
+              : letzte.map((inv) => <BelegZeile key={inv.id} inv={inv} privacyMode={privacyMode} onClick={() => navigate(`/invoices/${inv.id}`)} />)}
+            {!data.loading && letzte.length === 0 && (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">In {selectedYear} gibt es noch keine Belege.</p>
+            )}
+          </Panel>
+        </Section>
       </div>
     </Page>
-  );
-}
-
-function BlickZeile({
-  icon, titel, text, wert, onClick,
-}: {
-  icon?: React.ReactNode;
-  titel: string;
-  text?: string;
-  wert?: string;
-  onClick?: () => void;
-}) {
-  const inhalt = (
-    <>
-      {icon && <span className="mt-0.5 shrink-0 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{titel}</span>
-        {text && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{text}</span>}
-      </span>
-      {wert && <span data-numeric className="shrink-0 self-center text-sm">{wert}</span>}
-      {onClick && <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" />}
-    </>
-  );
-  const klasse = 'flex w-full items-start gap-3 px-4 py-3.5 text-left';
-  return onClick
-    ? <button type="button" onClick={onClick} className={cn(klasse, 'transition-colors hover:bg-muted/50')}>{inhalt}</button>
-    : <div className={klasse}>{inhalt}</div>;
-}
-
-function BelegZeile({ inv, privacyMode, onClick }: { inv: Invoice; privacyMode: boolean; onClick: () => void }) {
-  const zeichen = inv.type === 'einnahme' ? '+' : inv.type === 'ausgabe' ? '−' : '';
-  return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/50">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{inv.partner || 'Ohne Namen'}</span>
-        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-          {format(new Date(inv.date), 'd. MMM', { locale: de })} · {inv.description || CATEGORY_LABELS[inv.category]}
-        </span>
-      </span>
-      <span
-        data-numeric
-        className={cn('shrink-0 text-sm font-medium', inv.type === 'einnahme' && 'text-positive', inv.type === 'info' && 'text-muted-foreground')}
-      >
-        {zeichen}{fmtCurrency(inv.brutto, privacyMode)}
-      </span>
-    </button>
   );
 }

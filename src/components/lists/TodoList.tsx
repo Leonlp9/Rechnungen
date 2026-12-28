@@ -220,7 +220,7 @@ export function TodoList({ data, onChange, listName }: Props) {
                     })}
                   </div>
                 )}
-                <p className="text-[11px] text-muted-foreground/60 mt-0.5">
+                <p className="text-xs text-muted-foreground/60 mt-0.5">
                   Erstellt: {formatDateTime(item.createdAt)}
                 </p>
               </div>
@@ -288,7 +288,7 @@ export function TodoList({ data, onChange, listName }: Props) {
                   </div>
                 )}
                 {item.doneAt && (
-                  <p className="text-[11px] text-muted-foreground/60 mt-0.5">
+                  <p className="text-xs text-muted-foreground/60 mt-0.5">
                     Erledigt: {formatDateTime(item.doneAt)}
                   </p>
                 )}

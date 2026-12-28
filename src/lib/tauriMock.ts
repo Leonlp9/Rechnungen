@@ -103,6 +103,11 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
         const tabelle = tabelleAus(query);
         if (devDaten && tabelle && devDaten[tabelle]) {
           if (/\bCOUNT\s*\(/i.test(query)) return [{ count: devDaten[tabelle].length }];
+          // Einzelne Zeile per ID, z. B. beim Wechsel zwischen Belegen.
+          if (/WHERE\s+id\s*=\s*(\$1|\?)/i.test(query)) {
+            const id = (_args as { values?: unknown[] })?.values?.[0];
+            return devDaten[tabelle].filter((zeile) => zeile.id === id);
+          }
           return devDaten[tabelle];
         }
 

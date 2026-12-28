@@ -11,8 +11,8 @@ import { User, Bot, Palette, DatabaseBackup, Info, Bug, Cloud, ChevronRight, Fil
 import { RechnungenTab } from '@/components/settings/tabs/RechnungenTab';
 import { getVersion } from '@tauri-apps/api/app';
 import { BackupProgressOverlay } from '@/components/BackupProgressOverlay';
-import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ListGroup, ListRow, type ListTint } from '@/components/ui/list-group';
 import type { UpdatePhase } from '@/components/UpdateDialog';
@@ -341,15 +341,15 @@ export default function SettingsPage() {
               >
                 <span
                   data-profile-avatar
-                  className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-primary/15 text-[19px] font-semibold text-primary"
+                  className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg font-semibold text-primary"
                 >
                   {profileInitials}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span data-profile-name className="block truncate text-[19px] font-semibold">
+                  <span data-profile-name className="block truncate text-lg font-semibold">
                     {profileName}
                   </span>
-                  <span data-profile-hint className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                  <span data-profile-hint className="mt-0.5 block truncate text-sm text-muted-foreground">
                     {profileSubtitle}
                   </span>
                 </span>
@@ -404,33 +404,28 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Bereiche der Einstellungen als eigene Spalte, Inhalt daneben. */}
-      <nav data-settings-nav aria-label="Einstellungen" className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-border px-3 py-6">
-        <h1 className="mb-4 px-2.5 text-xl font-semibold">Einstellungen</h1>
-        {visibleTabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => { setActiveTab(tab.id); contentRef.current?.scrollTo({ top: 0 }); }}
-              aria-current={isActive ? 'page' : undefined}
-              className={cn(
-                'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] whitespace-nowrap transition-colors',
-                isActive ? 'bg-accent font-medium text-accent-foreground' : 'text-foreground/75 hover:bg-accent/70 hover:text-foreground',
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{tab.label}</span>
-            </button>
-          );
-        })}
+      {/* Bereiche der Einstellungen – dieselbe Spalte wie in Hilfe und Listen */}
+      <nav data-settings-nav aria-label="Einstellungen" className="w-56 shrink-0 space-y-0.5 overflow-y-auto border-r border-border px-3.5 py-4">
+        {visibleTabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => { setActiveTab(id); contentRef.current?.scrollTo({ top: 0 }); }}
+            aria-current={activeTab === id ? 'page' : undefined}
+            className={cn(
+              'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors',
+              activeTab === id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="truncate">{label}</span>
+          </button>
+        ))}
       </nav>
 
       <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto">
-        <div className="max-w-3xl space-y-8 px-8 pt-6 pb-12">
-          <h2 className="text-xl font-semibold">{TABS.find((t) => t.id === activeTab)?.label}</h2>
+        <div className="max-w-4xl space-y-6 p-6">
+          <h1 className="sr-only">{TABS.find((t) => t.id === activeTab)?.label}</h1>
           {tabContent}
         </div>
       </div>

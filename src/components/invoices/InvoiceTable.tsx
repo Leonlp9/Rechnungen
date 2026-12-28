@@ -48,7 +48,7 @@ interface Props {
 function FilterSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 data-list-title className="px-1 text-[13px] font-medium text-muted-foreground">{title}</h3>
+      <h3 data-list-title className="px-1 text-sm font-medium text-muted-foreground">{title}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>
   );
@@ -324,7 +324,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
               {activeFilterCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">
                   {activeFilterCount}
                 </span>
               )}
@@ -609,7 +609,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
               <SortHeader label="Partner" field="partner" />
               <TableHead className="hidden md:table-cell">Beschreibung</TableHead>
               <SortHeader label="Kategorie" field="category" className="hidden md:table-cell" tooltip="Steuerliche Kategorie des Belegs (z. B. Honorar, Software/Abos, Bürobedarf)" />
-              <SortHeader label="Betrag" field="brutto" className="text-right [&>div]:justify-end" tooltip="Bruttobetrag in Euro. Plus = Einnahme, Minus = Ausgabe." />
+              <SortHeader label="Betrag" field="brutto" className="text-right [&>div]:justify-end" />
               <TableHead className="hidden w-[92px] md:table-cell" />
             </TableRow>
           </TableHeader>
@@ -741,7 +741,7 @@ export function InvoiceTable({ invoices, showSearch = true, showFilters = true, 
 
 /** Filterknopf: neutral, solange nichts gewählt ist; getönt, sobald er filtert. */
 const FILTER_BUTTON =
-  'gap-1.5 font-normal data-[active]:border-primary/40 data-[active]:bg-primary/8 data-[active]:font-medium data-[active]:text-primary';
+  'gap-1.5 font-normal data-[active]:border-primary data-[active]:font-medium';
 
 /**
  * Betrag mit Vorzeichen. Einnahmen sind grün und tragen ein Plus, Ausgaben
@@ -795,19 +795,19 @@ function MobileInvoiceList({
             )}
           >
             <div className="flex items-baseline gap-3">
-              <span className="min-w-0 flex-1 truncate text-[16px] leading-tight font-medium">
+              <span className="min-w-0 flex-1 truncate text-base leading-tight font-medium">
                 {inv.partner || 'Ohne Namen'}
               </span>
-              <span data-numeric className={cn('shrink-0 text-[16px] leading-tight font-medium', amountClass(inv.type))}>
+              <span data-numeric className={cn('shrink-0 text-base leading-tight font-medium', amountClass(inv.type))}>
                 {amountSign(inv.type)}{fmtCurrency(inv.brutto, privacyMode)}
               </span>
             </div>
 
             {inv.description && (
-              <p className="mt-1 truncate text-[14px] leading-snug text-muted-foreground">{inv.description}</p>
+              <p className="mt-1 truncate text-sm leading-snug text-muted-foreground">{inv.description}</p>
             )}
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
               <span>{format(new Date(inv.date), 'd. MMM yyyy', { locale: de })}</span>
               {CATEGORY_LABELS[inv.category] && <span className="truncate">· {CATEGORY_LABELS[inv.category]}</span>}
               {customerNames.has(inv.partner.trim().toLowerCase()) && <span>· Kunde</span>}

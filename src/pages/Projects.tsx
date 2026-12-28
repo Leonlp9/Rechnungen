@@ -220,7 +220,7 @@ export default function ProjectsPage() {
                     <span data-row-body className="ml-3 flex min-h-[44px] min-w-0 flex-1 items-center gap-3 border-b border-border py-2 pr-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[17px] leading-tight">{project.title}</span>
-                        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                        <span className="mt-0.5 block truncate text-sm text-muted-foreground">
                           {stats.count} Rechnung{stats.count !== 1 ? 'en' : ''}{desc ? ` · ${desc}` : ''}
                         </span>
                       </span>
@@ -295,7 +295,7 @@ export default function ProjectsPage() {
                   <TableRow key={project.id} className="group cursor-pointer" onClick={() => navigate(`/projects/${project.id}`)}>
                     <TableCell className="max-w-[520px]">
                       <div className="truncate font-medium">{project.title}</div>
-                      {text && <div className="truncate text-[13px] text-muted-foreground">{text}</div>}
+                      {text && <div className="truncate text-sm text-muted-foreground">{text}</div>}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">{stats.count}</TableCell>
                     <TableCell className={cn('text-right font-medium', stats.total > 0 && 'text-positive')}>

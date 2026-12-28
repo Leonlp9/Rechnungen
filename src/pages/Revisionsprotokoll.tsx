@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ScrollText, Search, Filter, Download, ShieldCheck, ShieldAlert, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ScrollText, Search, Download, ShieldCheck, ShieldAlert, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,6 +13,7 @@ import { getFullAuditLog, verifyAuditIntegrity } from '@/lib/db';
 import type { AuditLogEntry } from '@/lib/db';
 import { saveCsvFile } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { PageActions } from '@/components/layout/Topbar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { SearchField } from '@/components/ui/search-field';
@@ -28,14 +29,6 @@ const ACTION_LABELS: Record<string, string> = {
   storno: 'Storniert',
 };
 
-const ACTION_COLORS: Record<string, string> = {
-  created: 'bg-positive/10 text-positive',
-  updated: 'bg-primary/10 text-primary',
-  deleted: 'bg-destructive/10 text-destructive',
-  locked: 'bg-warning/10 text-warning',
-  storno: 'bg-warning/10 text-warning',
-  restored: 'bg-primary/10 text-primary',
-};
 
 export default function RevisionsprotokollPage() {
   const navigate = useNavigate();
@@ -213,7 +206,7 @@ export default function RevisionsprotokollPage() {
             <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft className="mr-1 h-4 w-4" />Zurück
             </Button>
-            <span className="text-[13px] text-muted-foreground">Seite {page + 1} von {totalPages}</span>
+            <span className="text-sm text-muted-foreground">Seite {page + 1} von {totalPages}</span>
             <Button size="sm" variant="outline" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
               Weiter<ChevronRight className="ml-1 h-4 w-4" />
             </Button>
@@ -224,14 +217,9 @@ export default function RevisionsprotokollPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold">Änderungsprotokoll</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Hält fest, wann ein Beleg angelegt, geändert, festgeschrieben oder storniert wurde.</p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-6">
+      <h1 className="sr-only">Änderungsprotokoll</h1>
+      <PageActions>
           <Button variant="outline" size="sm" onClick={loadEntries} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Aktualisieren
@@ -256,8 +244,7 @@ export default function RevisionsprotokollPage() {
             )}
             {integrityChecking ? 'Prüfe…' : integrityStatus === 'ok' ? 'Unverändert' : integrityStatus === 'broken' ? `${integrityBroken} Fehler` : 'Auf Veränderungen prüfen'}
           </Button>
-        </div>
-      </div>
+      </PageActions>
 
       {/* Integritäts-Banner */}
       {integrityStatus === 'ok' && (
@@ -274,11 +261,11 @@ export default function RevisionsprotokollPage() {
       )}
 
       {/* Filter-Zeile */}
-      <Card className="rounded-xl shadow-sm">
-        <CardContent className="pt-4">
-          <div className="flex flex-wrap gap-3 items-end">
+      <div>
+        <div>
+          <div className="flex flex-wrap items-end gap-2">
             <div className="flex-1 min-w-[200px] space-y-1">
-              <label className="text-xs text-muted-foreground font-medium">Suche</label>
+              <label className="block text-sm text-muted-foreground">Suche</label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -290,8 +277,8 @@ export default function RevisionsprotokollPage() {
               </div>
             </div>
             <div className="w-44 space-y-1">
-              <label className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-                <Filter className="h-3 w-3" />Aktion
+              <label className="block text-sm text-muted-foreground">
+                Aktion
               </label>
               <Select value={actionFilter} onValueChange={setActionFilter}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -307,11 +294,11 @@ export default function RevisionsprotokollPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground font-medium">Von Datum</label>
+              <label className="block text-sm text-muted-foreground">Von</label>
               <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-36" />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground font-medium">Bis Datum</label>
+              <label className="block text-sm text-muted-foreground">Bis</label>
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36" />
             </div>
             {(searchQuery || actionFilter !== 'all' || dateFrom || dateTo) && (
@@ -320,8 +307,8 @@ export default function RevisionsprotokollPage() {
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Zusammenfassung */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -343,13 +330,7 @@ export default function RevisionsprotokollPage() {
       </div>
 
       {/* Tabelle */}
-      <Card className="rounded-xl shadow-sm">
-        <CardHeader className="pb-0">
-          <CardTitle className="text-base flex items-center gap-2">
-            <ScrollText className="h-4 w-4 text-primary" />
-            Änderungshistorie
-          </CardTitle>
-        </CardHeader>
+      <Card className="py-0">
         <CardContent className="p-0">
           {loading ? (
             <div className="p-4 space-y-2">
@@ -362,7 +343,7 @@ export default function RevisionsprotokollPage() {
               {entries.length === 0 ? 'Noch keine Audit-Log-Einträge vorhanden.' : 'Keine Einträge für den gewählten Filter.'}
             </p>
           ) : (
-            <div className="overflow-auto max-h-[60vh]">
+            <div className="overflow-auto ">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -379,17 +360,17 @@ export default function RevisionsprotokollPage() {
                 <TableBody>
                   {paginated.map((entry) => (
                     <TableRow key={entry.id} className="text-xs hover:bg-muted/30">
-                      <TableCell className="font-mono text-[11px] text-muted-foreground whitespace-nowrap">
+                      <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(entry.timestamp).toLocaleString('de-DE')}
                       </TableCell>
                       <TableCell>
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${ACTION_COLORS[entry.action] ?? 'bg-muted text-muted-foreground'}`}>
+                        <span className="font-medium">
                           {ACTION_LABELS[entry.action] ?? entry.action}
                         </span>
                       </TableCell>
                       <TableCell>
                         <button
-                          className="font-mono text-[11px] text-primary hover:underline truncate max-w-[120px] block"
+                          className="font-mono text-xs text-primary hover:underline truncate max-w-[120px] block"
                           title={entry.invoice_id}
                           onClick={() => navigate(`/invoices/${entry.invoice_id}`)}
                         >
@@ -397,10 +378,10 @@ export default function RevisionsprotokollPage() {
                         </button>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
-                      <TableCell className="max-w-[130px] truncate text-red-600/80 font-mono text-[11px]" title={entry.old_value ?? ''}>
+                      <TableCell className="max-w-[130px] truncate text-red-600/80 font-mono text-xs" title={entry.old_value ?? ''}>
                         {entry.old_value ?? '–'}
                       </TableCell>
-                      <TableCell className="max-w-[130px] truncate text-green-600/80 font-mono text-[11px]" title={entry.new_value ?? ''}>
+                      <TableCell className="max-w-[130px] truncate text-green-600/80 font-mono text-xs" title={entry.new_value ?? ''}>
                         {entry.new_value ?? '–'}
                       </TableCell>
                       <TableCell className="text-muted-foreground max-w-[150px] truncate" title={entry.user_note ?? ''}>
@@ -408,11 +389,11 @@ export default function RevisionsprotokollPage() {
                       </TableCell>
                       <TableCell>
                         {entry.entry_hash ? (
-                          <Badge variant="outline" className="text-[11px] px-1 py-0 font-mono text-positive border-positive/40" title={`Hash: ${entry.entry_hash}`}>
-                            ✓ Hash
+                          <Badge variant="outline" className="font-mono text-xs text-positive border-positive/40" title={`Hash: ${entry.entry_hash}`}>
+                            geprüft
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[11px] px-1 py-0 text-muted-foreground">
+                          <Badge variant="outline" className="text-muted-foreground">
                             alt
                           </Badge>
                         )}

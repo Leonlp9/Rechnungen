@@ -243,7 +243,7 @@ export function DevTab({
             {storeSnapshot && <Button variant="outline" size="sm" onClick={() => setStoreSnapshot(null)}>Schließen</Button>}
           </div>
           {storeSnapshot && (
-            <pre className="rounded-lg bg-muted/50 border p-3 text-[10px] font-mono overflow-auto max-h-64 leading-relaxed">{storeSnapshot}</pre>
+            <pre className="rounded-lg bg-muted/50 border p-3 text-xs font-mono overflow-auto max-h-64 leading-relaxed">{storeSnapshot}</pre>
           )}
         </CardContent>
       </Card>
@@ -274,7 +274,7 @@ export function DevTab({
                 <p className="text-xs font-mono font-bold text-yellow-600 dark:text-yellow-400">{lsViewKey}</p>
                 <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => copyToClipboard(lsViewVal)}>Kopieren</Button>
               </div>
-              <pre className="rounded-lg bg-muted/50 border p-3 text-[10px] font-mono overflow-auto max-h-48 leading-relaxed">{lsViewVal}</pre>
+              <pre className="rounded-lg bg-muted/50 border p-3 text-xs font-mono overflow-auto max-h-48 leading-relaxed">{lsViewVal}</pre>
             </div>
           )}
         </CardContent>
@@ -289,8 +289,8 @@ export function DevTab({
             <div className="rounded-lg bg-muted/50 border divide-y overflow-hidden">
               {Object.entries(envInfo).map(([k, v]) => (
                 <div key={k} className="flex gap-3 px-3 py-1.5">
-                  <span className="text-[11px] font-mono text-muted-foreground shrink-0 w-44 truncate">{k}</span>
-                  <span className="text-[11px] font-mono font-medium break-all">{v}</span>
+                  <span className="text-xs font-mono text-muted-foreground shrink-0 w-44 truncate">{k}</span>
+                  <span className="text-xs font-mono font-medium break-all">{v}</span>
                 </div>
               ))}
             </div>
@@ -310,8 +310,8 @@ export function DevTab({
             <div className="rounded-lg bg-muted/50 border divide-y max-h-40 overflow-auto">
               {perfMarks.map((m, i) => (
                 <div key={i} className="flex justify-between px-3 py-1.5">
-                  <span className="text-[11px] font-mono">{m.name}</span>
-                  <span className="text-[11px] font-mono text-muted-foreground">{m.startTime.toFixed(2)} ms</span>
+                  <span className="text-xs font-mono">{m.name}</span>
+                  <span className="text-xs font-mono text-muted-foreground">{m.startTime.toFixed(2)} ms</span>
                 </div>
               ))}
             </div>
@@ -353,8 +353,8 @@ export function DevTab({
               ['App-Version', version || '…'],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="rounded-lg bg-muted/50 border px-3 py-2 flex justify-between items-center">
-                <span className="text-[11px] text-muted-foreground">{label}</span>
-                <span className="text-[11px] font-mono font-bold">{value}</span>
+                <span className="text-xs text-muted-foreground">{label}</span>
+                <span className="text-xs font-mono font-bold">{value}</span>
               </div>
             ))}
           </div>
@@ -475,10 +475,10 @@ export function DevTab({
                     return (
                       <TableRow key={entry.id} className={cn('text-xs', isEditing && 'bg-yellow-500/5')}>
                         <TableCell className="font-mono text-muted-foreground">{entry.id}</TableCell>
-                        <TableCell className="font-mono text-[10px]">
+                        <TableCell className="font-mono text-xs">
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] font-mono px-1 w-36"
+                              className="h-6 text-xs font-mono px-1 w-36"
                               value={editFields.timestamp ?? entry.timestamp}
                               onChange={(e) => setEditFields((f) => ({ ...f, timestamp: e.target.value }))}
                             />
@@ -489,13 +489,13 @@ export function DevTab({
                         <TableCell>
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] px-1 w-20"
+                              className="h-6 text-xs px-1 w-20"
                               value={editFields.action ?? entry.action}
                               onChange={(e) => setEditFields((f) => ({ ...f, action: e.target.value }))}
                             />
                           ) : (
                             <span className={cn(
-                              'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium',
+                              'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
                               entry.action === 'created' ? 'bg-green-500/10 text-green-700 dark:text-green-400' :
                               entry.action === 'deleted' ? 'bg-red-500/10 text-red-700 dark:text-red-400' :
                               'bg-blue-500/10 text-blue-700 dark:text-blue-400'
@@ -504,10 +504,10 @@ export function DevTab({
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="font-mono text-[10px]">
+                        <TableCell className="font-mono text-xs">
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] font-mono px-1 w-32"
+                              className="h-6 text-xs font-mono px-1 w-32"
                               value={editFields.invoice_id ?? entry.invoice_id}
                               onChange={(e) => setEditFields((f) => ({ ...f, invoice_id: e.target.value }))}
                             />
@@ -518,7 +518,7 @@ export function DevTab({
                         <TableCell>
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] px-1 w-24"
+                              className="h-6 text-xs px-1 w-24"
                               value={editFields.field_name ?? entry.field_name ?? ''}
                               onChange={(e) => setEditFields((f) => ({ ...f, field_name: e.target.value || null }))}
                             />
@@ -529,7 +529,7 @@ export function DevTab({
                         <TableCell>
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] px-1 w-28 text-red-600"
+                              className="h-6 text-xs px-1 w-28 text-red-600"
                               value={editFields.old_value ?? entry.old_value ?? ''}
                               onChange={(e) => setEditFields((f) => ({ ...f, old_value: e.target.value || null }))}
                             />
@@ -540,7 +540,7 @@ export function DevTab({
                         <TableCell>
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] px-1 w-28 text-green-600"
+                              className="h-6 text-xs px-1 w-28 text-green-600"
                               value={editFields.new_value ?? entry.new_value ?? ''}
                               onChange={(e) => setEditFields((f) => ({ ...f, new_value: e.target.value || null }))}
                             />
@@ -551,7 +551,7 @@ export function DevTab({
                         <TableCell>
                           {isEditing ? (
                             <Input
-                              className="h-6 text-[10px] px-1 w-28"
+                              className="h-6 text-xs px-1 w-28"
                               value={editFields.user_note ?? entry.user_note ?? ''}
                               onChange={(e) => setEditFields((f) => ({ ...f, user_note: e.target.value }))}
                             />

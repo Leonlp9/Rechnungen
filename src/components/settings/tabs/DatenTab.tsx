@@ -161,13 +161,13 @@ export function DatenTab({
               <TableBody>
                 {auditLog.map((entry) => (
                   <TableRow key={entry.id} className="text-xs">
-                    <TableCell className="font-mono text-[11px]">{new Date(entry.timestamp).toLocaleString('de-DE')}</TableCell>
+                    <TableCell className="font-mono text-xs">{new Date(entry.timestamp).toLocaleString('de-DE')}</TableCell>
                     <TableCell>
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : entry.action === 'updated' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : entry.action === 'updated' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {entry.action === 'created' ? 'Erstellt' : entry.action === 'deleted' ? 'Gelöscht' : entry.action === 'updated' ? 'Geändert' : entry.action === 'restored' ? 'Wiederhergestellt' : entry.action}
                       </span>
                     </TableCell>
-                    <TableCell className="font-mono text-[11px] max-w-[100px] truncate" title={entry.invoice_id}>{entry.invoice_id.slice(0, 12)}…</TableCell>
+                    <TableCell className="font-mono text-xs max-w-[100px] truncate" title={entry.invoice_id}>{entry.invoice_id.slice(0, 12)}…</TableCell>
                     <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
                     <TableCell className="max-w-[120px] truncate text-red-600/70" title={entry.old_value ?? ''}>{entry.old_value ?? '–'}</TableCell>
                     <TableCell className="max-w-[120px] truncate text-green-600/70" title={entry.new_value ?? ''}>{entry.new_value ?? '–'}</TableCell>
@@ -247,20 +247,20 @@ export function DatenTab({
                       {integrityResult.details.map((entry) => (
                         <TableRow key={entry.id} className="text-xs">
                           <TableCell className="font-mono text-muted-foreground">{entry.id}</TableCell>
-                          <TableCell className="font-mono text-[11px]">
+                          <TableCell className="font-mono text-xs">
                             {new Date(entry.timestamp).toLocaleString('de-DE')}
                           </TableCell>
-                          <TableCell className="font-mono text-[11px] max-w-[120px] truncate" title={entry.invoice_id}>
+                          <TableCell className="font-mono text-xs max-w-[120px] truncate" title={entry.invoice_id}>
                             {entry.invoice_id.slice(0, 14)}…
                           </TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
+                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${entry.action === 'created' ? 'bg-positive/10 text-positive' : entry.action === 'deleted' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
                               {entry.action}
                             </span>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{entry.field_name ?? '–'}</TableCell>
                           <TableCell>
-                            <Badge variant={entry.reason === 'chain_break' ? 'destructive' : 'secondary'} className="text-[11px]">
+                            <Badge variant={entry.reason === 'chain_break' ? 'destructive' : 'secondary'} className="text-xs">
                               {entry.reason === 'hash_mismatch' ? 'Hash-Fehler' : 'Kettenbruch'}
                             </Badge>
                           </TableCell>
@@ -359,9 +359,9 @@ export function DatenTab({
         </Button>
 
         <div className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">Verfahrensdokumentation</h2>
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">Verfahrensdokumentation</h2>
           <VerfahrensdokuButton />
-          <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+          <p className="px-4 text-sm leading-snug text-muted-foreground">
             Erzeugt auf Knopfdruck eine GoBD-konforme Verfahrensdokumentation als PDF.
           </p>
         </div>

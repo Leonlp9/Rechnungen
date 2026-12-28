@@ -25,7 +25,9 @@ export function GeminiConsentDialog({ open, onConsent, onCancel }: Props) {
               <p>
                 Beim Verwenden der KI-Funktionen werden Daten übermittelt: der Inhalt des Belegs, dein Name und deine
                 Anschrift (damit die KI erkennt, wer auf dem Beleg du bist), deine Steuerregelung und die Namen deiner
-                letzten Geschäftspartner. Im Chat kommen die Zahlen dazu, nach denen du fragst. Diese Daten gehen
+                letzten Geschäftspartner. Im Chat kommen die Zahlen dazu, nach denen du fragst.
+                Die KI-Prüfung überträgt Datum, Name, Beschreibung, Kategorie und Betrag aller Belege eines Jahres sowie
+                Datum, Kilometer und Zweck deiner Fahrten. Diese Daten gehen
                 an <strong>Google Gemini</strong> (generativelanguage.googleapis.com).
               </p>
               <p>

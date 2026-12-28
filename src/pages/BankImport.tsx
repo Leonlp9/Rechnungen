@@ -259,7 +259,7 @@ export default function BankImportPage() {
                     <TableCell className="text-muted-foreground">{new Date(tx.booking_date).toLocaleDateString('de-DE')}</TableCell>
                     <TableCell className="max-w-[440px]">
                       {name && <div className="truncate font-medium">{name}</div>}
-                      <div className={name ? 'truncate text-[13px] text-muted-foreground' : 'truncate'} title={tx.remittance_info}>
+                      <div className={name ? 'truncate text-sm text-muted-foreground' : 'truncate'} title={tx.remittance_info}>
                         {tx.remittance_info || '—'}
                       </div>
                     </TableCell>

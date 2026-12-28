@@ -4,9 +4,9 @@ import { useGmailStore } from '@/store/gmailStore';
 import { fetchEmails, getValidToken } from '@/lib/gmail';
 import { imapFetchEmails } from '@/lib/imap';
 import type { GmailMessage } from '@/lib/gmail';
-import { Settings, Mail, Paperclip } from 'lucide-react';
+import { Settings, Paperclip } from 'lucide-react';
 import { format as formatEmailDate } from '@/lib/emailDate';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AlleKnopf, Baustein } from './bausteine';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,8 +78,6 @@ export const RecentEmailsCard: React.FC<RecentEmailsCardProps> = ({ editMode = f
     return () => { cancelled = true; };
   }, [accounts.map((a) => a.email).join(',')]);
 
-  if (accounts.length === 0) return null;
-
   // Determine loading state for the current selection
   const isLoading = (() => {
     if (selectedAccount === '__all__') return accounts.some((a) => loadingAccounts.has(a.email));
@@ -103,34 +101,19 @@ export const RecentEmailsCard: React.FC<RecentEmailsCardProps> = ({ editMode = f
     return getForAccount(acc.email).slice(0, 5).map((e) => ({ ...e, _account: acc.email }));
   })();
 
-  const selectedLabel = selectedAccount === '__all__' ? 'Alle Postfächer' : selectedAccount;
-
-  const skeletonRows = (
-    <div className="flex-1 divide-y divide-border">
-      {[1,2,3,4,5].map(i => (
-        <div key={i} className="px-4 py-2.5 flex gap-3">
-          <div className="flex-1 space-y-1.5">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-40" />
-            <Skeleton className="h-2.5 w-full" />
-          </div>
-          <Skeleton className="h-3 w-8 shrink-0 mt-0.5" />
-        </div>
-      ))}
-    </div>
-  );
+  if (accounts.length === 0) {
+    return <Baustein titel="Letzte E-Mails" aktion={<AlleKnopf ziel="/gmail" text="Öffnen" />} leer="Noch kein Postfach verbunden."><></></Baustein>;
+  }
 
   return (
-    <div className="rounded-xl border bg-card shadow-sm flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
-        <div className="flex items-center gap-2">
-          <Mail className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-semibold">Letzte E-Mails</span>
-          <span className="text-xs text-muted-foreground truncate max-w-[120px]" title={selectedLabel}>
-            · {selectedLabel}
-          </span>
-        </div>
+    <Baustein
+      titel="Letzte E-Mails"
+      laden={isLoading && emails.length === 0}
+      leer={emails.length === 0 && 'Keine E-Mails im Postfach.'}
+      className="divide-y divide-border"
+      aktion={
+        <div className="flex items-center">
+          <AlleKnopf ziel="/gmail" />
         <DropdownMenu
           open={editMode && settingsOpen !== undefined ? settingsOpen : undefined}
           onOpenChange={(open) => { if (!open) onSettingsClose?.(); }}
@@ -140,7 +123,8 @@ export const RecentEmailsCard: React.FC<RecentEmailsCardProps> = ({ editMode = f
             <Button
               variant="ghost"
               size="icon"
-              className={cn('h-7 w-7 pointer-events-auto', editMode ? 'invisible w-0 p-0 overflow-hidden' : '')}
+              aria-label="Postfach wählen"
+              className={cn('pointer-events-auto text-muted-foreground', editMode ? 'invisible w-0 p-0 overflow-hidden' : '')}
             >
               <Settings className="h-3.5 w-3.5" />
             </Button>
@@ -165,60 +149,27 @@ export const RecentEmailsCard: React.FC<RecentEmailsCardProps> = ({ editMode = f
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      {/* Email list or skeleton */}
-      {isLoading && emails.length === 0 ? skeletonRows : (
-        <div className="flex-1 divide-y divide-border">
-          {emails.length === 0 ? (
-            <p className="text-xs text-muted-foreground px-4 py-3">Keine E-Mails vorhanden.</p>
-          ) : (
-            emails.map((email) => (
-              <button
-                key={`${email._account}-${email.id}`}
-                className="w-full text-left px-4 py-2.5 hover:bg-muted/50 transition-colors"
-                onClick={() => navigate(`/gmail?accountId=${encodeURIComponent(email._account)}&messageId=${encodeURIComponent(email.id)}`)}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {email.isUnread && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-blue-500 flex-shrink-0 mt-0.5" />
-                      )}
-                      <span className={cn('text-xs truncate', email.isUnread ? 'font-semibold' : 'text-muted-foreground')}>
-                        {email.from.replace(/<.*>/, '').trim() || email.from}
-                      </span>
-                      {email.hasAttachment && (
-                        <Paperclip className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                      )}
-                    </div>
-                    <p className={cn('text-xs truncate', email.isUnread ? 'font-medium' : 'text-muted-foreground')}>
-                      {email.subject || '(kein Betreff)'}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground/70 truncate mt-0.5">
-                      {email.snippet}
-                    </p>
-                  </div>
-                  <span className="text-[11px] text-muted-foreground/60 flex-shrink-0 pt-0.5">
-                    {formatEmailDate(email.date)}
-                  </span>
-                </div>
-              </button>
-            ))
-          )}
         </div>
-      )}
-
-      {/* Footer link */}
-      <div className="px-4 py-2 border-t">
+      }
+    >
+      {emails.map((email) => (
         <button
-          className="text-xs text-primary hover:underline"
-          onClick={() => navigate('/gmail')}
+          key={`${email._account}-${email.id}`}
+          type="button"
+          className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/50"
+          onClick={() => navigate(`/gmail?accountId=${encodeURIComponent(email._account)}&messageId=${encodeURIComponent(email.id)}`)}
         >
-          Alle E-Mails öffnen →
+          <span className="min-w-0 flex-1">
+            <span className={cn('flex items-center gap-1.5 text-sm', email.isUnread ? 'font-semibold' : 'font-medium')}>
+              {email.isUnread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="Ungelesen" />}
+              <span className="truncate">{email.from.replace(/<.*>/, '').trim() || email.from}</span>
+              {email.hasAttachment && <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Mit Anhang" />}
+            </span>
+            <span className="mt-0.5 block truncate text-sm text-muted-foreground">{email.subject || 'Ohne Betreff'}</span>
+          </span>
+          <span className="shrink-0 text-sm text-muted-foreground">{formatEmailDate(email.date)}</span>
         </button>
-      </div>
-    </div>
+      ))}
+    </Baustein>
   );
 };
-

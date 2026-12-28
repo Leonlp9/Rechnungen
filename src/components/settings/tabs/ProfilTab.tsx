@@ -170,7 +170,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
 
         {/* Zwei Möglichkeiten passen als Schalter nebeneinander … */}
         <div className="space-y-2">
-          <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">
+          <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">
             Rechtlicher Status
           </h2>
           <Segmented
@@ -178,7 +178,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
             onChange={setRechtsform}
             options={RECHTSFORM_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           />
-          <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+          <p className="px-4 text-sm leading-snug text-muted-foreground">
             {RECHTSFORM_OPTIONS.find((o) => o.value === rechtsform)?.desc}
           </p>
         </div>
@@ -225,7 +225,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
 
         {!angestellt && (
           <div className="space-y-2">
-            <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">
+            <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">
               Steuer-Modus
             </h2>
             <Segmented
@@ -233,7 +233,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
               onChange={setSteuerregelung}
               options={STEUER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
             />
-            <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+            <p className="px-4 text-sm leading-snug text-muted-foreground">
               {STEUER_OPTIONS.find((o) => o.value === steuerregelung)?.desc}
             </p>
           </div>
@@ -242,7 +242,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
         {hinweise.length > 0 && (
           <div className="space-y-2 px-4">
             {hinweise.map((h, i) => (
-              <p key={i} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] leading-snug text-amber-900 dark:border-amber-800">
+              <p key={i} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm leading-snug text-amber-900 dark:border-amber-800">
                 {h}
               </p>
             ))}
@@ -348,7 +348,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
   // Stadt breit), statt als fünfzehn gleich breite Zeilen untereinander.
   const feld = (key: string, label: string, breite: string, platzhalter?: string) => (
     <div key={key} className={cn('space-y-1.5', breite)}>
-      <Label htmlFor={`profil-${key}`} className="text-[13px] font-normal text-muted-foreground">{label}</Label>
+      <Label htmlFor={`profil-${key}`} className="text-sm font-normal text-muted-foreground">{label}</Label>
       <Input
         id={`profil-${key}`}
         value={profile[key] ?? ''}
@@ -392,7 +392,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
               </span>
             )}
             <p className="pr-6 text-sm font-medium">{opt.label}</p>
-            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{opt.desc}</p>
+            <p className="mt-1 text-sm leading-snug text-muted-foreground">{opt.desc}</p>
           </button>
         );
       })}
@@ -429,7 +429,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
           {feld('profile_bic', 'BIC', 'col-span-2')}
         </div>
         <div className="flex items-center justify-between gap-4 px-4 py-3">
-          <p className="text-[13px] text-muted-foreground">Änderungen an Absender, Steuer und Bank gelten erst nach dem Speichern.</p>
+          <p className="text-sm text-muted-foreground">Änderungen an Absender, Steuer und Bank gelten erst nach dem Speichern.</p>
           <Button onClick={saveProfile} disabled={profileSaving}>
             {profileSaving ? 'Speichere …' : 'Speichern'}
           </Button>
@@ -461,7 +461,7 @@ export function ProfilTab({ profile, setProfile, profileSaving, saveProfile }: P
           </Select>
         </SettingsRow>
         {hinweise.map((h, i) => (
-          <p key={i} className="px-4 py-3 text-[13px] leading-snug text-warning">{h}</p>
+          <p key={i} className="px-4 py-3 text-sm leading-snug text-warning">{h}</p>
         ))}
       </SettingsSection>
 

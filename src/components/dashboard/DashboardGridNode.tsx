@@ -20,6 +20,8 @@ import {
   ChevronDown, ChevronRight, GripHorizontal,
 } from 'lucide-react';
 
+const NODE_LABELS = ELEMENT_LABELS as Record<string, string | undefined>;
+
 // Element types that expose a settings panel
 const ELEMENTS_WITH_SETTINGS = new Set(['list-recent-emails', 'card-partner']);
 
@@ -63,7 +65,7 @@ function SplitDivider({
       )}
       {/* Percentage tooltip – only while dragging */}
       {isDragging && (
-        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-background border rounded px-1.5 py-0.5 text-[11px] font-mono whitespace-nowrap shadow-sm z-20 pointer-events-none">
+        <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-background border rounded px-1.5 py-0.5 text-xs font-mono whitespace-nowrap shadow-sm z-20 pointer-events-none">
           {splitPercent}% ↔ {100 - splitPercent}%
         </div>
       )}
@@ -181,15 +183,7 @@ export function DashboardGridNode({
   const showEndLine = editMode && isTargeted && !overItemId && children.length > 0;
   const showEmptyHint = editMode && children.length === 0;
 
-  const gridLabel =
-    isSplitH ? 'Split-H (resizierbar)'
-    : isHorizontal ? 'Horizontal'
-    : isPages ? 'Seiten'
-    : isMasonry ? 'Masonry'
-    : isAccordion ? 'Akkordeon'
-    : isSidebar ? 'Sidebar'
-    : isBento ? 'Bento'
-    : 'Vertikal';
+  const gridLabel = NODE_LABELS[node.type] ?? '';
 
   const GridIcon =
     isSplitH ? GripHorizontal
@@ -207,14 +201,14 @@ export function DashboardGridNode({
   const containerClass = cn(
     'relative transition-all',
     isHorizontal || isSidebar
-      ? 'flex flex-row gap-3 items-stretch'
+      ? 'flex flex-row items-stretch gap-x-6 gap-y-6'
       : isSplitH
         ? 'flex flex-row items-stretch'
         : isBento
-          ? 'grid gap-3'
+          ? cn('grid gap-x-4', editMode ? 'gap-y-4' : 'gap-y-6')
           : isMasonry
-            ? 'columns-2 gap-3'
-            : 'flex flex-col gap-3',
+            ? 'columns-2 gap-4'
+            : cn('flex flex-col', editMode ? 'gap-4' : 'gap-6'),
     editMode && [
       'rounded-xl border-2 border-dashed p-3',
       isTargeted
@@ -233,7 +227,7 @@ export function DashboardGridNode({
       {editMode && !isRoot && (
         <div className="flex items-center gap-1 mb-1.5 select-none">
           <GridIcon className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+          <span className="text-xs font-medium text-muted-foreground">
             {gridLabel}
           </span>
           {isBento && (
@@ -244,7 +238,7 @@ export function DashboardGridNode({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => { e.stopPropagation(); onUpdateNodeProps(node.id, { ...node.props, columns: cols }); }}
                   className={cn(
-                    'text-[11px] px-1.5 py-0.5 rounded border transition-colors',
+                    'text-xs px-1.5 py-0.5 rounded border transition-colors',
                     bentoColumns === cols
                       ? 'bg-primary text-primary-foreground border-primary'
                       : 'text-muted-foreground border-muted hover:bg-muted',
@@ -257,10 +251,10 @@ export function DashboardGridNode({
             </div>
           )}
           {isSidebar && (
-            <span className="text-[11px] text-muted-foreground/60 ml-1">(1. Kind = Seitenleiste)</span>
+            <span className="text-xs text-muted-foreground/60 ml-1">Das erste Element steht links</span>
           )}
           {isSplitH && (
-            <span className="text-[11px] text-muted-foreground/60 ml-2">
+            <span className="text-xs text-muted-foreground/60 ml-2">
               {effectiveSplitPercent}% / {100 - effectiveSplitPercent}%
             </span>
           )}
@@ -294,7 +288,7 @@ export function DashboardGridNode({
             if (isSplitH) splitContainerRef.current = el;
           }}
           className={containerClass}
-          style={isBento ? { gridTemplateColumns: `repeat(${bentoColumns ?? 3}, 1fr)` } : undefined}
+          style={isBento ? { gridTemplateColumns: `repeat(${bentoColumns ?? 3}, minmax(0, 1fr))` } : undefined}
         >
           {/* Empty hint */}
           {showEmptyHint && (
@@ -303,7 +297,7 @@ export function DashboardGridNode({
               isBento && 'col-span-3',
               isTargeted ? 'border-primary/60 text-primary' : 'border-muted-foreground/20 text-muted-foreground/40',
             )}>
-              Element hierher ziehen
+              Hierher ziehen
             </div>
           )}
 
@@ -358,7 +352,7 @@ export function DashboardGridNode({
                       editMode={editMode}
                     />
                   ) : (
-                    <div className="flex-shrink-0 w-3" />
+                    <div className="w-4 shrink-0" />
                   )
                 )}
               </React.Fragment>
@@ -448,9 +442,7 @@ function SortableItem({
     ? ''
     : ELEMENT_LABELS[node.type as keyof typeof ELEMENT_LABELS] ?? node.type;
 
-  const accordionLabel = isGrid
-    ? node.type.replace('grid-', '').charAt(0).toUpperCase() + node.type.replace('grid-', '').slice(1)
-    : label;
+  const accordionLabel = NODE_LABELS[node.type] ?? node.type;
 
   const wrapperListeners = !isGrid && editMode ? listeners : {};
   const wrapperAttributes = !isGrid && editMode ? attributes : {};
@@ -467,7 +459,7 @@ function SortableItem({
         // Propagate full height via flex-col so h-full works on all descendants
         // (except masonry where natural content height is desired)
         !isMasonry && 'flex flex-col',
-        isMasonry && 'break-inside-avoid mb-3',
+        isMasonry && 'mb-6 break-inside-avoid',
         editMode && !isGrid && 'cursor-grab active:cursor-grabbing',
       )}
     >
@@ -478,7 +470,7 @@ function SortableItem({
             {...attributes}
             {...listeners}
             className="cursor-grab active:cursor-grabbing p-1 rounded bg-background/90 backdrop-blur-sm border shadow-sm hover:bg-muted touch-none"
-            title="Grid verschieben"
+            title="Verschieben"
           >
             <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
@@ -491,7 +483,7 @@ function SortableItem({
           <div className="p-1 rounded bg-background/90 backdrop-blur-sm border shadow-sm">
             <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
-          <span className="text-[11px] text-muted-foreground bg-background/90 backdrop-blur-sm border rounded px-1 py-0.5 leading-tight">
+          <span className="text-xs text-muted-foreground bg-background/90 backdrop-blur-sm border rounded px-1 py-0.5 leading-tight">
             {label}
           </span>
         </div>
@@ -525,13 +517,13 @@ function SortableItem({
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onAccordionToggle(); }}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted mb-1 text-left transition-colors select-none"
+          className="mb-2 flex w-full items-center gap-2 rounded-xl border border-border px-4 py-3 text-left transition-colors select-none hover:bg-muted/50"
         >
           {accordionOpen
             ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
             : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
           }
-          <span className="text-xs font-medium flex-1 truncate">{accordionLabel}</span>
+          <span className="flex-1 truncate text-sm font-medium">{accordionLabel}</span>
         </button>
       )}
 
@@ -626,7 +618,7 @@ function SortablePageTab({
         onClick={() => { onSetActive(); }}
         onDoubleClick={(e) => { if (editMode) { e.stopPropagation(); setRenaming(true); } }}
         className={cn(
-          '-mb-px border-b-2 px-3 py-2 text-[13.5px] transition-colors',
+          '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
           isActive
             ? 'border-primary font-medium text-foreground'
             : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -640,7 +632,7 @@ function SortablePageTab({
             onChange={(e) => onRename(e.target.value)}
             onBlur={() => setRenaming(false)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') setRenaming(false); }}
-            className="bg-transparent w-20 outline-none text-xs"
+            className="bg-transparent w-24 text-sm outline-none"
           />
         ) : (
           page.label
@@ -690,7 +682,7 @@ function PageTabs({
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <SortableContext items={pageIds} strategy={horizontalListSortingStrategy}>
-        <div className="mb-4 flex flex-wrap items-center gap-1 border-b">
+        <div className="mb-6 flex flex-wrap items-center gap-1 border-b border-border">
           {pages.map((page) => (
             <SortablePageTab
               key={page.id}

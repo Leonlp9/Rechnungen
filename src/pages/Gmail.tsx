@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useGmailStore, selectActiveAccount } from '@/store/gmailStore';
+import { PageActions } from '@/components/layout/Topbar';
 import { GmailLogin } from '@/components/gmail/GmailLogin';
 import { EmailList } from '@/components/gmail/EmailList';
 import { EmailDetail } from '@/components/gmail/EmailDetail';
@@ -164,26 +165,17 @@ export default function GmailPage() {
 
   // ── Shared toolbar ────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="flex items-center justify-between border-b border-border px-4 py-2.5 shrink-0">
-      <div className="flex items-center gap-2">
-        <h1 className="text-base font-semibold">Mail</h1>
-        <Button size="sm" onClick={() => setComposeOpen(true)} className="gap-1.5">
-          <PenSquare className="h-3.5 w-3.5" />
-          Schreiben
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-2">
+    <PageActions>
         {/* Account switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-2 max-w-[240px]">
+            <Button variant="outline" className="max-w-[240px]">
               {isAllMode && <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
               <span className="truncate text-xs">
                 {isAllMode ? 'Alle Postfächer' : (activeAccount?.email ?? '–')}
               </span>
               {!isAllMode && activeAccount && (
-                <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1">
+                <span className="shrink-0 text-xs text-muted-foreground bg-muted rounded px-1">
                   {accountTypeLabel(activeAccount.type)}
                 </span>
               )}
@@ -217,7 +209,7 @@ export default function GmailPage() {
                     ? <Check className="h-3 w-3 shrink-0 text-primary" />
                     : <span className="w-3" />}
                   <span className="truncate text-sm">{acc.email}</span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground bg-muted rounded px-1">
+                  <span className="shrink-0 text-xs text-muted-foreground bg-muted rounded px-1">
                     {accountTypeLabel(acc.type)}
                   </span>
                 </div>
@@ -273,7 +265,7 @@ export default function GmailPage() {
                   </div>
                   <div className="w-full">
                     <p className={cn('text-xs font-medium', layoutMode === 'apple' ? 'text-primary' : '')}>Kompakt</p>
-                    <p className="text-[11px] text-muted-foreground">Liste links, Detail rechts</p>
+                    <p className="text-xs text-muted-foreground">Liste links, Detail rechts</p>
                   </div>
                 </button>
 
@@ -297,15 +289,15 @@ export default function GmailPage() {
                   </div>
                   <div className="w-full">
                     <p className={cn('text-xs font-medium', layoutMode === 'gmail' ? 'text-primary' : '')}>Klassisch</p>
-                    <p className="text-[11px] text-muted-foreground">Sidebar + breite Liste</p>
+                    <p className="text-xs text-muted-foreground">Sidebar + breite Liste</p>
                   </div>
                 </button>
               </div>
             </div>
           </PopoverContent>
         </Popover>
-      </div>
-    </div>
+        <Button onClick={() => setComposeOpen(true)}><PenSquare />Schreiben</Button>
+    </PageActions>
   );
 
   // ── Apple layout ──────────────────────────────────────────────────────────
@@ -344,7 +336,7 @@ export default function GmailPage() {
       {toolbar}
       <div className="flex flex-1 overflow-hidden">
         {/* Left sidebar – folder navigation */}
-        <aside className="w-52 shrink-0 flex flex-col border-r border-border bg-muted/20 overflow-y-auto py-2">
+        <aside className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border px-3.5 py-3">
           {navFolders.map(({ id, label, icon: Icon }) => {
             const count = unreadCounts[id] ?? 0;
             return (
@@ -356,13 +348,13 @@ export default function GmailPage() {
                 setSelectedEmail(null);
               }}
               className={cn(
-                'flex items-center gap-3 px-4 py-2 text-sm rounded-r-full mr-3 transition-colors text-left',
+                'flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors',
                 sidebarFolder === id
-                  ? 'bg-primary/15 text-primary font-semibold'
-                  : 'text-foreground/80 hover:bg-muted/60'
+                  ? 'bg-accent font-medium text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
-              <Icon className={cn('h-4 w-4 shrink-0', sidebarFolder === id ? 'text-primary' : 'text-muted-foreground')} />
+              <Icon className={cn('h-4 w-4 shrink-0', sidebarFolder === id ? 'text-foreground' : 'text-muted-foreground')} />
               <span className="flex-1">{label}</span>
               {count > 0 && (
                 <span className={cn(

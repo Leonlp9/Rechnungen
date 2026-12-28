@@ -124,7 +124,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 
             'relative flex shrink-0 items-center gap-2.5 transition-colors',
             variant === 'row'
               ? cn('h-8 w-full rounded-md text-left hover:bg-sidebar-accent/70', compact ? 'justify-center px-0' : 'px-2.5')
-              : cn('rounded-md border border-border bg-background px-2 hover:bg-muted', compact ? 'h-9 w-9 justify-center px-0' : 'h-9'),
+              : cn('rounded-md px-2 hover:bg-muted', compact ? 'h-8 w-8 justify-center px-0' : 'h-8'),
             className,
           )}
         >
@@ -140,7 +140,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 
             <span
               className={cn(
                 'truncate text-muted-foreground',
-                variant === 'row' ? 'min-w-0 flex-1 text-[12.5px]' : 'hidden max-w-[9rem] text-xs lg:inline',
+                variant === 'row' ? 'min-w-0 flex-1 text-xs' : 'hidden max-w-[9rem] text-xs lg:inline',
               )}
             >
               {shortLabel}
@@ -150,7 +150,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 
           <span
             className={cn(
               'h-2 w-2 rounded-full',
-              variant === 'row' && !compact ? 'shrink-0' : 'absolute -top-0.5 -right-0.5 ring-2 ring-background',
+              variant === 'row' && !compact ? 'shrink-0' : 'absolute top-1 right-1 ring-2 ring-background',
               tone === 'running' && 'bg-primary animate-pulse',
               tone === 'error' && 'bg-destructive',
               tone === 'fresh' && 'bg-emerald-500 animate-pulse',
@@ -172,7 +172,7 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 
             <p className="text-sm font-semibold">
               {status.kind === 'none' ? 'Abgleich ist aus' : 'Abgleich zwischen Geräten'}
             </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               {status.kind === 'none'
                 ? 'Mit dem Abgleich hast du Belege, Rechnungen und Einstellungen auf allen Geräten.'
                 : `${PROVIDER_LABELS[status.kind]}${status.encrypted ? ' · Ende-zu-Ende-verschlüsselt' : ''}`}
@@ -227,13 +227,13 @@ export function SyncIndicator({ compact = false, hideWhenOff = false, variant = 
             )}
 
             {status.lastError && (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-[11px] text-destructive">
+              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 break-words">{status.lastError}</span>
               </div>
             )}
             {status.lastResult && status.lastResult.conflicts > 0 && (
-              <p className="text-[11px] text-warning">
+              <p className="text-xs text-warning">
                 {status.lastResult.conflicts} Einträge konnten nicht automatisch zusammengeführt
                 werden – nichts ist verloren, Details in den Einstellungen.
               </p>
@@ -286,7 +286,7 @@ function Row({
     <div className="flex items-center gap-2">
       {icon}
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn('ml-auto truncate text-right font-medium', mono && 'font-mono text-[11px]')}>
+      <span className={cn('ml-auto truncate text-right font-medium', mono && 'font-mono text-xs')}>
         {value}
       </span>
     </div>

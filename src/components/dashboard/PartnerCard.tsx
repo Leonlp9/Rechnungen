@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { Invoice } from '@/types';
-import { fmtCurrency } from '@/lib/utils';
-import { Settings, User, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -13,9 +13,15 @@ import {
   DropdownMenuTrigger,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Segmented } from '@/components/ui/segmented';
+import { DefList, DefRow } from '@/components/ui/page';
+import { Baustein, MONATE, useGeld } from './bausteine';
 
 type Zeitraum = 'monat' | 'jahr' | 'gesamt';
+
+const ZEITRAEUME: { value: Zeitraum; label: string }[] = [
+  { value: 'monat', label: 'Monat' }, { value: 'jahr', label: 'Jahr' }, { value: 'gesamt', label: 'Alle Jahre' },
+];
 
 const STORAGE_KEY = 'partner_card_settings';
 
@@ -24,7 +30,7 @@ function loadSettings(): { partner: string; zeitraum: Zeitraum } {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
-  return { partner: '', zeitraum: 'monat' };
+  return { partner: '', zeitraum: 'jahr' };
 }
 
 function saveSettings(s: { partner: string; zeitraum: Zeitraum }) {
@@ -36,7 +42,6 @@ interface PartnerCardProps {
   invoices: Invoice[];
   selectedYear: number;
   selectedMonth: number;
-  privacyMode?: boolean;
   editMode?: boolean;
   settingsOpen?: boolean;
   onSettingsClose?: () => void;
@@ -47,13 +52,14 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
   invoices,
   selectedYear,
   selectedMonth,
-  privacyMode,
   editMode,
   settingsOpen,
   onSettingsClose,
 }) => {
   const [settings, setSettings] = useState(loadSettings);
   const [search, setSearch] = useState('');
+  const geld = useGeld();
+  const navigate = useNavigate();
 
   // Collect unique partners from all invoices
   const allPartners = useMemo(() => {
@@ -87,31 +93,16 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
 
   const einnahmen = relevantInvoices.filter((i) => i.type === 'einnahme').reduce((s, i) => s + i.brutto, 0);
   const ausgaben = relevantInvoices.filter((i) => i.type === 'ausgabe').reduce((s, i) => s + i.brutto, 0);
-  const saldo = einnahmen - ausgaben;
-  const belegCount = relevantInvoices.length;
-
-  const zeitraumLabel: Record<Zeitraum, string> = {
-    monat: 'Akt. Monat',
-    jahr: 'Akt. Jahr',
-    gesamt: 'Gesamt',
-  };
+  const anzahl = relevantInvoices.length;
+  const wann = settings.zeitraum === 'monat' ? `${MONATE[selectedMonth - 1]} ${selectedYear}` : settings.zeitraum === 'jahr' ? String(selectedYear) : 'alle Jahre';
+  const beides = einnahmen > 0 && ausgaben > 0;
 
   return (
-    <div className="rounded-xl border bg-card shadow-sm flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <User className="h-4 w-4 text-muted-foreground shrink-0" />
-          <span className="text-sm font-semibold truncate">
-            {settings.partner || 'Partner wählen…'}
-          </span>
-          {settings.partner && (
-            <span className="text-xs text-muted-foreground shrink-0">
-              · {zeitraumLabel[settings.zeitraum]}
-            </span>
-          )}
-        </div>
-
+    <Baustein
+      titel={settings.partner || 'Ein Partner'}
+      laden={loading}
+      leer={!settings.partner && 'Wähle oben über das Zahnrad einen Kunden oder Anbieter aus.'}
+      aktion={
         <DropdownMenu
           open={editMode && settingsOpen !== undefined ? settingsOpen : undefined}
           onOpenChange={(open) => { if (!open) { onSettingsClose?.(); setSearch(''); } }}
@@ -120,49 +111,31 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
             <Button
               variant="ghost"
               size="icon"
-              className={cn('h-7 w-7 pointer-events-auto shrink-0', editMode ? 'invisible w-0 p-0 overflow-hidden' : '')}
+              aria-label="Partner wählen"
+              className={cn('pointer-events-auto shrink-0 text-muted-foreground', editMode ? 'invisible w-0 p-0 overflow-hidden' : '')}
             >
               <Settings className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel>Partner-Einstellungen</DropdownMenuLabel>
+            <DropdownMenuLabel>Zeitraum und Partner</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {/* Zeitraum */}
             <div className="px-2 pb-1">
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">Zeitraum</p>
-              <div className="flex gap-1">
-                {(['monat', 'jahr', 'gesamt'] as Zeitraum[]).map((z) => (
-                  <button
-                    key={z}
-                    onClick={() => updateSettings({ zeitraum: z })}
-                    className={cn(
-                      'flex-1 text-xs px-2 py-1 rounded border transition-colors',
-                      settings.zeitraum === z
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'text-muted-foreground border-muted hover:bg-muted',
-                    )}
-                  >
-                    {zeitraumLabel[z]}
-                  </button>
-                ))}
-              </div>
+              <Segmented value={settings.zeitraum} onChange={(z) => updateSettings({ zeitraum: z })} options={ZEITRAEUME} />
             </div>
             <DropdownMenuSeparator />
-            {/* Partner search */}
             <div className="px-2 pt-1 pb-1">
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">Partner suchen</p>
               <Input
                 autoFocus
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Name eingeben…"
-                className="h-7 text-xs mb-1"
+                placeholder="Partner suchen"
+                className="mb-1"
               />
             </div>
             <div className="max-h-40 overflow-y-auto">
               {filteredPartners.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-3 py-2">Keine Partner gefunden.</p>
+                <p className="px-3 py-2 text-sm text-muted-foreground">Keine Partner gefunden.</p>
               ) : (
                 filteredPartners.map((p) => (
                   <DropdownMenuItem
@@ -177,58 +150,17 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-
-      {/* Body */}
-      <div className="flex-1 px-4 pb-4">
-        {loading ? (
-          <div className="space-y-2 pt-2">
-            <Skeleton className="h-6 w-28" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        ) : !settings.partner ? (
-          <p className="text-sm text-muted-foreground pt-1">
-            Wähle über einen Partner aus, um dessen Umsätze zu sehen.
-          </p>
-        ) : (
-          <div className="space-y-3 pt-1">
-            {/* Saldo */}
-            <div>
-              <p className="text-xs text-muted-foreground">Saldo</p>
-              <p className={cn('text-2xl font-bold', saldo > 0 ? 'text-positive' : saldo < 0 ? 'text-destructive' : '')}>
-                {fmtCurrency(saldo, privacyMode ?? false)}
-              </p>
-            </div>
-            {/* Einnahmen / Ausgaben */}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-green-50 px-3 py-2">
-                <div className="flex items-center gap-1 mb-0.5">
-                  <TrendingUp className="h-3 w-3 text-positive" />
-                  <span className="text-[11px] text-positive">Einnahmen</span>
-                </div>
-                <p className="text-sm font-semibold text-positive">
-                  {fmtCurrency(einnahmen, privacyMode ?? false)}
-                </p>
-              </div>
-              <div className="rounded-lg bg-red-50 px-3 py-2">
-                <div className="flex items-center gap-1 mb-0.5">
-                  <TrendingDown className="h-3 w-3 text-destructive" />
-                  <span className="text-[11px] text-destructive">Ausgaben</span>
-                </div>
-                <p className="text-sm font-semibold text-destructive">
-                  {fmtCurrency(ausgaben, privacyMode ?? false)}
-                </p>
-              </div>
-            </div>
-            {/* Belege */}
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <Minus className="h-3 w-3" />
-              {belegCount} {belegCount === 1 ? 'Beleg' : 'Belege'}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+      }
+    >
+      <DefList className="flex-1">
+        {(einnahmen > 0 || !ausgaben) && <DefRow label="Einnahmen" value={geld(einnahmen)} />}
+        {ausgaben > 0 && <DefRow label="Ausgaben" value={geld(ausgaben)} />}
+        {beides && <DefRow strong label="Übrig" value={geld(einnahmen - ausgaben)} />}
+        <DefRow
+          label="Belege" hint={wann} value={anzahl}
+          onClick={() => navigate(`/invoices?${new URLSearchParams({ q: settings.partner, fyear: settings.zeitraum === 'gesamt' ? 'all' : String(selectedYear), ...(settings.zeitraum === 'monat' ? { fmonth: String(selectedMonth) } : {}) })}`)}
+        />
+      </DefList>
+    </Baustein>
   );
 };
-

@@ -34,8 +34,8 @@ export function Page({
     <div
       data-page
       className={cn(
-        'mx-auto w-full space-y-6 md:space-y-8',
-        width === 'normal' && 'max-w-[1120px]',
+        'w-full space-y-6',
+        width === 'normal' && 'max-w-[1440px]',
         width === 'narrow' && 'max-w-3xl',
         className,
       )}
@@ -65,10 +65,10 @@ export function Section({
   return (
     <section data-section className={cn('space-y-3', className)} {...rest}>
       {(title || action) && (
-        <div className="flex min-h-8 items-end gap-3 px-1 md:px-0">
+        <div className="flex min-h-8 items-center gap-3 md:items-start px-1 md:px-0">
           <div className="min-w-0 flex-1">
-            {title && <h2 className="text-[17px] leading-6 font-semibold md:text-[15px]">{title}</h2>}
-            {description && <p className="mt-0.5 text-[14px] leading-snug text-muted-foreground md:text-[13px]">{description}</p>}
+            {title && <h2 className="text-[17px] leading-6 font-semibold md:text-[15px] md:leading-8">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm leading-snug text-muted-foreground md:mt-0">{description}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </div>
@@ -111,8 +111,8 @@ export function StatStrip({ children, className }: { children: React.ReactNode; 
       className={cn(
         // Am Handy zwei Spalten mit Linien dazwischen, am Rechner eine Reihe.
         'grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card md:flex',
-        '[&>*]:border-border [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t',
-        'md:[&>*]:flex-1 md:[&>*]:border-t-0 md:[&>*:not(:first-child)]:border-l',
+        '[&>*]:border-border max-md:[&>*:nth-child(even)]:border-l max-md:[&>*:nth-child(n+3)]:border-t',
+        'md:[&>*]:flex-1 md:[&>*:not(:first-child)]:border-l',
         className,
       )}
     >
@@ -141,21 +141,21 @@ export function Stat({
 }) {
   const inhalt = (
     <>
-      <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
+      <div className="flex items-center gap-1 text-sm text-muted-foreground">
         <span className="truncate">{label}</span>
         {info}
       </div>
       <div
         data-numeric
         className={cn(
-          'mt-1 truncate text-[22px] leading-7 font-semibold tracking-tight md:text-2xl md:leading-8',
+          'mt-1 truncate text-2xl leading-7 font-semibold tracking-tight md:text-2xl md:leading-8',
           tone === 'positive' && 'text-positive',
           tone === 'negative' && 'text-destructive',
         )}
       >
         {value}
       </div>
-      {hint && <div className="mt-0.5 text-[13px] text-muted-foreground max-md:line-clamp-2 md:truncate">{hint}</div>}
+      {hint && <div className="mt-0.5 text-sm text-muted-foreground max-md:line-clamp-2 md:truncate">{hint}</div>}
     </>
   );
   const klasse = 'min-w-0 px-4 py-3.5 text-left md:px-5 md:py-4';
@@ -261,7 +261,7 @@ export function DefRow({
     <>
       <dt className="min-w-0 flex-1">
         <span className={cn('block truncate', strong && 'font-semibold')}>{label}</span>
-        {hint && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{hint}</span>}
       </dt>
       <dd data-numeric className={cn('shrink-0 text-right', strong ? 'font-semibold' : 'text-foreground')}>{value}</dd>
     </>

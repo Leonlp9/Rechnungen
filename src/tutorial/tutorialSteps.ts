@@ -25,7 +25,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     target: '[data-tutorial="topbar-new-invoice"]',
     title: 'Beleg hinzufügen',
     description: 'Hier legst du eine Rechnung als PDF oder Foto ab. Datum, Betrag und Kategorie werden ausgelesen – du prüfst und speicherst.',
-    placement: 'right',
+    placement: 'bottom',
     action: 'observe',
   },
   {
@@ -70,7 +70,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     target: '[data-tutorial="topbar-search"]',
     title: 'Suche',
     description: 'Findet Belege, Kunden, Seiten und Einstellungen. Durchsucht auch den Text in deinen PDFs.',
-    placement: 'right',
+    placement: 'bottom',
     action: 'observe',
   },
   {

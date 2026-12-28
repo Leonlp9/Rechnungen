@@ -30,6 +30,31 @@ function ohneFruehereSymbole<T extends DashboardNode | undefined>(node: T): T {
   };
 }
 
+/** Aufbau ohne Namen: Kennung, Art und Breite jedes Elements. */
+function aufbau(node: DashboardNode): string {
+  const kinder = (liste?: DashboardNode[]) => (liste ?? []).map(aufbau).join(',');
+  const seiten = (node.pages ?? []).map((p) => `${p.id}(${kinder(p.children)})`).join(',');
+  return `${node.id}:${node.type}:${node.props?.colSpan ?? ''}(${kinder(node.children)}${seiten})`;
+}
+
+function pruefzahl(text: string): number {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/**
+ * Die bis Dezember 2026 mitgelieferte Anordnung. Sie wird immer mitgespeichert,
+ * auch wenn nie jemand etwas verschoben hat. Wer sie noch unverändert hat,
+ * bekommt die neue; jede eigene Anordnung bleibt, wie sie ist.
+ */
+const FRUEHERER_STANDARD = 2561933177;
+
+function aktuelleAnordnung(gespeichert: DashboardNode | undefined): DashboardNode {
+  if (!gespeichert || pruefzahl(aufbau(gespeichert)) === FRUEHERER_STANDARD) return DEFAULT_LAYOUT;
+  return ohneFruehereSymbole(gespeichert);
+}
+
 interface DashboardStore {
   layout: DashboardNode;
   setLayout: (layout: DashboardNode) => void;
@@ -66,7 +91,7 @@ export const useDashboardStore = create<DashboardStore>()(
         return {
           ...current,
           ...(saved as object),
-          layout: ohneFruehereSymbole(saved?.layout) ?? current.layout,
+          layout: aktuelleAnordnung(saved?.layout),
           mobileLayout: ohneFruehereSymbole(saved?.mobileLayout) ?? DEFAULT_MOBILE_LAYOUT,
         };
       },

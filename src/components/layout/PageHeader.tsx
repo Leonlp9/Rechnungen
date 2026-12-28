@@ -21,6 +21,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { PageActions } from './Topbar';
 import { MobileBackLink, usePageBar } from './MobileBackLink';
 
 interface PageHeaderProps {
@@ -72,6 +73,18 @@ export function PageHeader({ title, subtitle, actions, back, startExpanded, clas
       onSlotReady={(el) => setSlot(inBar ? el : null)}
     />
   ) : null;
+
+  // Am Rechner stehen Ort und Aktionen immer in den zwei festen Zeilen über
+  // dem Inhalt (siehe Topbar) – hier bleibt nur die Überschrift für
+  // Vorleseprogramme.
+  if (!isMobile) {
+    return (
+      <>
+        <h1 className="sr-only">{title}</h1>
+        {actions && <PageActions>{actions}</PageActions>}
+      </>
+    );
+  }
 
   return (
     <>

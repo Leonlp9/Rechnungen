@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTutorialStore } from '@/store/tutorialStore';
 import {
-  BookOpen,
   Upload,
   FileText,
   Palette,
@@ -16,7 +15,6 @@ import {
   Tag,
   FileSearch,
   Sparkles,
-  ArrowLeft,
   GraduationCap,
   Wallet,
   TrendingUp,
@@ -28,7 +26,9 @@ import {
   Receipt,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { PageActions } from '@/components/layout/Topbar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SearchField } from '@/components/ui/search-field';
 import { Chip } from '@/components/ui/chip';
@@ -1273,7 +1273,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] font-mono">
+    <kbd className="inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 text-xs font-mono">
       {children}
     </kbd>
   );
@@ -1343,7 +1343,6 @@ export default function HelpPage() {
   });
 
   const article = ARTICLES.find((a) => a.id === (articleParam ?? selected)) ?? ARTICLES[0];
-  const ArticleIcon = article.icon;
 
   /** Gefundene Artikel nach Kategorie, in der Reihenfolge der Kategorien. */
   const groupedArticles = CATEGORIES
@@ -1439,114 +1438,45 @@ export default function HelpPage() {
   }
 
   return (
-    <div className="flex h-full gap-0 -m-6 min-h-0">
-      {/* Sidebar */}
-      <aside className="w-72 shrink-0 flex flex-col border-r border-border bg-muted/30 overflow-hidden">
-        {/* Header */}
-        <div className="p-4 border-b border-border">
-          <div className="flex items-center gap-2 mb-3">
-            <button
-              onClick={() => navigate(-1)}
-              className="rounded-md p-1 hover:bg-muted transition-colors text-muted-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <span className="font-semibold text-base">Hilfe</span>
-            </div>
-          </div>
-          {/* Suche in Hilfe */}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Artikel suchen…"
-              className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
+    <div className="flex h-full min-h-0">
+      <PageActions>
+        <Button variant="outline" data-tutorial="tutorial-restart-btn" onClick={() => { resetTutorial(); setTimeout(() => startTutorial(), 100); }}>
+          <GraduationCap />Einführung neu starten
+        </Button>
+      </PageActions>
+      <aside className="flex w-64 shrink-0 flex-col border-r border-border">
+        <div className="px-6 pt-4 pb-2">
+          <SearchField value={search} onChange={setSearch} placeholder="Hilfe durchsuchen" />
         </div>
-
-        {/* Tutorial neu starten */}
-        <div className="px-4 py-3 border-b border-border">
-          <button
-            data-tutorial="tutorial-restart-btn"
-            onClick={() => { resetTutorial(); setTimeout(() => startTutorial(), 100); }}
-            className="flex items-center gap-2 w-full rounded-lg bg-primary/10 border border-primary/20 text-primary px-3 py-2 text-xs font-medium hover:bg-primary/20 transition-colors"
-          >
-            <span>🎓</span>
-            Geführtes Tutorial neu starten
-          </button>
-        </div>
-
-        {/* Kategoriefilter */}
-        <div className="flex flex-wrap gap-1 px-4 py-2 border-b border-border">
-          <button
-            onClick={() => setActiveCategory(null)}
-            className={cn(
-              'text-[11px] rounded-full px-2 py-0.5 border transition-colors',
-              !activeCategory
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'border-border text-muted-foreground hover:bg-muted'
-            )}
-          >
-            Alle
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-              className={cn(
-                'text-[11px] rounded-full px-2 py-0.5 border transition-colors',
-                activeCategory === cat
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'border-border text-muted-foreground hover:bg-muted'
-              )}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Artikelliste */}
-        <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-          {filtered.length === 0 && (
-            <p className="text-xs text-muted-foreground px-3 py-4 text-center">Kein Artikel gefunden</p>
+        <nav aria-label="Artikel" className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-4">
+          {groupedArticles.length === 0 && (
+            <p className="px-2.5 py-4 text-sm text-muted-foreground">Kein Artikel gefunden.</p>
           )}
-          {filtered.map((a) => {
-            const Icon = a.icon;
-            return (
-              <button
-                key={a.id}
-                onClick={() => setSelected(a.id)}
-                className={cn(
-                  'w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-left transition-colors',
-                  selected === a.id
-                    ? 'bg-primary/10 text-primary font-medium'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{a.title}</span>
-              </button>
-            );
-          })}
+          {groupedArticles.map(([cat, items]) => (
+            <div key={cat} className="space-y-0.5 pt-3">
+              <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{cat}</p>
+              {items.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => openArticle(a.id)}
+                  aria-current={article.id === a.id ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-8 w-full items-center rounded-md px-2.5 py-1 text-left text-sm transition-colors',
+                    article.id === a.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  {a.title}
+                </button>
+              ))}
+            </div>
+          ))}
         </nav>
       </aside>
 
-      {/* Content */}
-      <main className="flex-1 overflow-y-auto p-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-              <ArticleIcon className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">{article.category}</p>
-              <h1 className="text-xl font-bold">{article.title}</h1>
-            </div>
-          </div>
+      <main className="min-w-0 flex-1 overflow-y-auto p-6">
+        <div className="max-w-2xl">
+          <h1 className="mb-4 text-xl font-semibold">{article.title}</h1>
           <div className="prose-sm space-y-5">
             {article.content}
           </div>

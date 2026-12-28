@@ -171,7 +171,7 @@ export function ExportDialog({ open, onClose }: Props) {
 
   /** Aufbau eines ZIP-Archivs – nur dort, wo PDFs mitgehen. */
   const zipHint = format !== 'xlsx' && format !== 'buchungen' && (
-    <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-[13px] text-muted-foreground">
+    <div className="space-y-1 rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
       <p className="font-medium text-foreground">ZIP-Struktur:</p>
       <p className="font-mono break-all">
         01_Januar / Software &amp; Abos / 2026-01-15_GitHub_9-99EUR_GitHub Pro.pdf

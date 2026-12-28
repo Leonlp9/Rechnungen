@@ -262,7 +262,7 @@ export function MobileMoreSheet({ open, onClose, onDrafts, onExport }: Props) {
             );
           })}
 
-          <p className="pt-1 text-center text-[13px] text-muted-foreground">Klevr {version}</p>
+          <p className="pt-1 text-center text-sm text-muted-foreground">Klevr {version}</p>
         </div>
       </SheetContent>
     </Sheet>
@@ -295,7 +295,7 @@ function QuickAction({
       >
         {icon}
       </span>
-      <span className="text-[12px] leading-tight text-muted-foreground">{label}</span>
+      <span className="text-xs leading-tight text-muted-foreground">{label}</span>
     </button>
   );
 }

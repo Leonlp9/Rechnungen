@@ -10,7 +10,6 @@ const DEFAULT_W = 380;
 const DEFAULT_H = 520;
 const MIN_W = 280;
 const MIN_H = 340;
-const BTN_SIZE = 44;
 const MARGIN = 24;
 
 const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26, mass: 0.85 };
@@ -112,7 +111,7 @@ export function AIChatFloat() {
   }, [pos, size]);
 
   // Früher Return NACH allen Hooks
-  if (!showAiChat) return null;
+  if (!showAiChat || !isOpen) return null;
 
   const handleMinimize = () => { setOpen(false); setPosition({ x: 0, y: 0 }); };
   const handleReset = (e: React.MouseEvent) => {
@@ -126,11 +125,7 @@ export function AIChatFloat() {
   };
 
   // ── Positions ─────────────────────────────────────
-  const btnX = window.innerWidth  - BTN_SIZE - MARGIN;
-  const btnY = window.innerHeight - BTN_SIZE - MARGIN;
-
-  const openAnim  = { left: pos.x, top: pos.y, width: size.w, height: size.h, borderRadius: 16 };
-  const closeAnim = { left: btnX,  top: btnY,  width: BTN_SIZE, height: BTN_SIZE, borderRadius: BTN_SIZE / 2 };
+  const openAnim  = { left: pos.x, top: pos.y, width: size.w, height: size.h, borderRadius: 8 };
 
   // ── Glass styles ──────────────────────────────────
   const glassWindow = isGlass ? {
@@ -141,16 +136,6 @@ export function AIChatFloat() {
     boxShadow: darkMode
       ? '0 8px 32px rgba(0,0,0,0.45), inset 1px 1px 0 rgba(255,255,255,0.15)'
       : '0 8px 32px rgba(0,0,0,0.14), inset 1px 1px 0 rgba(255,255,255,0.80)',
-  } : {};
-  const glassFab = isGlass ? {
-    backdropFilter: 'blur(16px) saturate(160%) brightness(1.1)',
-    WebkitBackdropFilter: 'blur(16px) saturate(160%) brightness(1.1)',
-    background: darkMode ? 'oklch(1 0 0 / 14%)' : 'oklch(1 0 0 / 55%)',
-    border: darkMode ? '1px solid rgba(255,255,255,0.20)' : '1px solid rgba(255,255,255,0.70)',
-    boxShadow: darkMode
-      ? '0 4px 20px rgba(0,0,0,0.40), inset 1px 1px 0 rgba(255,255,255,0.20)'
-      : '0 4px 18px rgba(0,0,0,0.12), inset 1px 1px 0 rgba(255,255,255,0.90)',
-    color: darkMode ? 'rgba(255,255,255,0.90)' : 'rgba(60,60,120,0.85)',
   } : {};
   const glassHeader = isGlass ? {
     background: darkMode ? 'oklch(1 0 0 / 8%)' : 'oklch(1 0 0 / 22%)',
@@ -168,32 +153,12 @@ export function AIChatFloat() {
 
   return (
     <motion.div
-      animate={isOpen ? openAnim : closeAnim}
+      initial={false}
+      animate={openAnim}
       transition={SPRING}
       className="fixed z-50 overflow-hidden border border-border bg-card text-foreground shadow-lg"
-      style={isOpen ? glassWindow : {}}
+      style={glassWindow}
     >
-      {/* ── Closed state: FAB icon ── */}
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            key="icon"
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => setOpen(true)}
-            data-tutorial="ai-chat-btn"
-            className="absolute inset-0 flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-card text-foreground transition-colors hover:bg-muted"
-            style={glassFab}
-            title="KI-Assistent öffnen"
-            aria-label="KI-Assistent öffnen"
-          >
-            <Bot className="h-5 w-5" strokeWidth={1.75} />
-          </motion.button>
-        )}
-      </AnimatePresence>
-
       {/* ── Open state: chat window ── */}
       <AnimatePresence>
         {isOpen && (

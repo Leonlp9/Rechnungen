@@ -19,7 +19,7 @@ import { fmtCurrency, saveCsvFile } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { EmptyState, Page, Panel, Stat, StatStrip } from '@/components/ui/page';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Plus, Car, Trash2, Download, Settings2, FileDown, Map, Navigation, Clock, Ruler, Pencil, X } from 'lucide-react';
+import { Plus, Car, Trash2, Download, Settings2, FileDown, Map, Navigation, Clock, Ruler, Pencil } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PlaceSearchInput } from '@/components/fahrtenbuch/PlaceSearchInput';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -277,7 +277,7 @@ export default function FahrtenbuchPage() {
                   </span>
                   <span data-row-body className="ml-3 flex min-h-[44px] min-w-0 flex-1 flex-col justify-center border-b border-border py-2 pr-3">
                     <span className="truncate text-[17px] leading-tight">{f.abfahrt} → {f.ziel}</span>
-                    <span className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                    <span className="mt-0.5 truncate text-sm text-muted-foreground">
                       {new Date(f.datum).toLocaleDateString('de-DE')} · {f.km.toFixed(1)} km
                       {f.zweck ? ` · ${f.zweck}` : ''}
                     </span>
@@ -446,7 +446,7 @@ export default function FahrtenbuchPage() {
               </PopoverTrigger>
               <PopoverContent className="w-72 space-y-3" align="start">
                 <p className="text-sm font-medium">Pauschale je Kilometer</p>
-                <p className="text-[13px] leading-snug text-muted-foreground">
+                <p className="text-sm leading-snug text-muted-foreground">
                   Für Dienstfahrten mit dem privaten Fahrzeug erkennt das Finanzamt 0,30 € je gefahrenem Kilometer an.
                 </p>
                 <div className="flex items-center gap-2">
@@ -498,7 +498,7 @@ export default function FahrtenbuchPage() {
                   <TableCell className="text-muted-foreground">{new Date(x.datum).toLocaleDateString('de-DE')}</TableCell>
                   <TableCell className="max-w-[420px]">
                     <div className="truncate">{x.abfahrt}</div>
-                    <div className="truncate text-[13px] text-muted-foreground">nach {x.ziel}</div>
+                    <div className="truncate text-sm text-muted-foreground">nach {x.ziel}</div>
                   </TableCell>
                   <TableCell className="max-w-[280px] truncate">
                     {x.zweck}
@@ -558,7 +558,7 @@ export default function FahrtenbuchPage() {
           <DialogHeader className="px-6 pt-5 pb-3 flex-shrink-0 border-b">
             <DialogTitle className="flex items-center gap-2">
               Alle Fahrten
-              <span className="ml-1 text-[13px] font-normal text-muted-foreground">
+              <span className="ml-1 text-sm font-normal text-muted-foreground">
                 Blau: dienstlich, grau: privat
               </span>
             </DialogTitle>
@@ -618,33 +618,24 @@ function FahrtDetailDialog({ fahrt, onClose, onSaved }: { fahrt: Fahrt; onClose:
   }, [fahrt, editMode]);
 
   const isDienst = fahrt.art === 'dienst';
+  const kmText = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 gap-0">
-        <DialogHeader className="px-6 pt-5 pb-3 flex-shrink-0 border-b">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="flex items-center gap-2">
-              <Navigation className="h-5 w-5" />
+        <DialogHeader className="flex-shrink-0 border-b py-4 pl-6 pr-14">
+          <div className="flex items-start justify-between gap-4">
+            <DialogTitle className="min-w-0 text-left leading-snug">
               {editMode ? 'Fahrt bearbeiten' : (
                 <>
-                  {fahrt.abfahrt} → {fahrt.ziel}
-                  <Badge variant={isDienst ? 'default' : 'secondary'} className="ml-1">
-                    {isDienst ? 'Dienst' : 'Privat'}
-                  </Badge>
+                  <span className="block">{fahrt.abfahrt}</span>
+                  <span className="block font-normal text-muted-foreground">nach {fahrt.ziel}</span>
                 </>
               )}
             </DialogTitle>
-            {!editMode && (
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setEditMode(true)}>
-                <Pencil className="h-3.5 w-3.5" /> Bearbeiten
-              </Button>
-            )}
-            {editMode && (
-              <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditMode(false)}>
-                <X className="h-3.5 w-3.5" /> Abbrechen
-              </Button>
-            )}
+            <Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => setEditMode(!editMode)}>
+              {editMode ? 'Abbrechen' : <><Pencil className="h-3.5 w-3.5" /> Bearbeiten</>}
+            </Button>
           </div>
         </DialogHeader>
 
@@ -664,49 +655,39 @@ function FahrtDetailDialog({ fahrt, onClose, onSaved }: { fahrt: Fahrt; onClose:
         ) : (
           /* ── Detail-Ansicht ────────────────────────────────── */
           <>
-            {/* Info-Zeile */}
-            <div className="px-6 py-3 flex gap-6 text-sm border-b flex-shrink-0 flex-wrap">
-              <span className="flex items-center gap-1.5 text-muted-foreground">
-                <Car className="h-3.5 w-3.5" />
-                {new Date(fahrt.datum).toLocaleDateString('de-DE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-              </span>
-              <span className="flex items-center gap-1.5 text-muted-foreground">
-                <Ruler className="h-3.5 w-3.5" />
-                {fahrt.km.toFixed(1)} km (eingetragen)
-              </span>
-              {route && (
-                <>
-                  <span className="flex items-center gap-1.5 text-primary">
-                    <Ruler className="h-3.5 w-3.5" />
-                    {(route.distance / 1000).toFixed(1)} km (Route)
-                  </span>
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Clock className="h-3.5 w-3.5" />
-                    {Math.round(route.duration / 60)} Min.
-                  </span>
-                </>
-              )}
-              {fahrt.zweck && <span className="text-muted-foreground italic">{fahrt.zweck}</span>}
-              {fahrt.kfz_kennz && <span className="text-muted-foreground">{fahrt.kfz_kennz}</span>}
-            </div>
+            <dl className="grid flex-shrink-0 grid-cols-2 gap-x-6 gap-y-3 border-b px-6 py-4 text-sm sm:grid-cols-3">
+              {([
+                ['Datum', new Date(fahrt.datum).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })],
+                ['Eingetragen', `${kmText(fahrt.km)} km, ${isDienst ? 'dienstlich' : 'privat'}`],
+                ['Laut Karte', route ? `${kmText(route.distance / 1000)} km, ${Math.round(route.duration / 60)} Min.` : ''],
+                ['Zweck', fahrt.zweck],
+                ['Kennzeichen', fahrt.kfz_kennz],
+              ] as [string, string | null | undefined][]).filter(([, wert]) => wert).map(([name, wert]) => (
+                <div key={name} className="min-w-0">
+                  <dt className="text-muted-foreground">{name}</dt>
+                  <dd className="break-words font-medium">{wert}</dd>
+                </div>
+              ))}
+            </dl>
 
             {/* Karte */}
             <div className="flex-1 min-h-0 px-6 py-4">
               {geoLoading ? (
                 <div className="flex items-center justify-center h-64 gap-2 text-sm text-muted-foreground">
                   <span className="animate-spin inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full" />
-                  Geocodierung läuft…
+                  Strecke wird geladen
                 </div>
               ) : fromPlace && toPlace ? (
                 <FahrtRouteMap
                   from={fromPlace}
                   to={toPlace}
                   route={route}
-                  className="w-full rounded-xl overflow-hidden border"
+                  art={isDienst ? 'dienst' : 'privat'}
+                  className="w-full rounded-md overflow-hidden border"
                 />
               ) : (
                 <div className="flex items-center justify-center h-64 text-sm text-muted-foreground text-center">
-                  Adressen konnten nicht geocodiert werden.<br />
+                  Diese Adressen wurden auf der Karte nicht gefunden.<br />
                   Bitte prüfe die Schreibweise von „{fahrt.abfahrt}" und „{fahrt.ziel}".
                 </div>
               )}
@@ -828,7 +809,7 @@ function FahrtForm({
           }
         >
           <FormFullRow>
-            <span className="mb-1 block text-[13px] text-muted-foreground">Von</span>
+            <span className="mb-1 block text-sm text-muted-foreground">Von</span>
             <PlaceSearchInput
               value={abfahrt}
               onChange={(v, place) => { setAbfahrt(v); setFromPlace(place ?? null); }}
@@ -836,7 +817,7 @@ function FahrtForm({
             />
           </FormFullRow>
           <FormFullRow>
-            <span className="mb-1 block text-[13px] text-muted-foreground">Nach</span>
+            <span className="mb-1 block text-sm text-muted-foreground">Nach</span>
             <PlaceSearchInput
               value={ziel}
               onChange={(v, place) => { setZiel(v); setToPlace(place ?? null); }}
@@ -861,7 +842,7 @@ function FahrtForm({
           <button
             type="button"
             onClick={() => setKm((route.distance / 1000).toFixed(1))}
-            className="w-full px-4 text-left text-[13px] text-warning"
+            className="w-full px-4 text-left text-sm text-warning"
           >
             Eingetragene {km} km weichen von der Route ab – auf {(route.distance / 1000).toFixed(1)} km setzen
           </button>
@@ -953,7 +934,7 @@ function FahrtForm({
           <Label>Kilometer</Label>
           <Input type="number" step="0.1" value={km} onChange={e => setKm(e.target.value)} placeholder="25.5" />
           {route && (
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Route: {(route.distance / 1000).toFixed(1)} km
               {' · '}
               <button type="button" className="underline" onClick={() => setKm((route.distance / 1000).toFixed(1))}>

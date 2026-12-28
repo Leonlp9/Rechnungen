@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useAppStore } from '@/store';
 import { getAllInvoices, fahrtenbuch } from '@/lib/db';
 import { detectPatterns, forecastCurrentMonth } from '@/lib/patternDetection';
+import { laufendeKosten } from '@/lib/ueberblick';
 import type { Invoice } from '@/types';
 import { berechneEuer, kleinunternehmerStatus, type SteuerProfil } from '@/lib/steuer/gewinn';
 import { berechneAnlagegueter, AFA_METHODE_LABELS } from '@/lib/steuer/anlagen';
@@ -37,18 +38,12 @@ export interface DashboardData {
   /** Stand der Kleinunternehmergrenze: Vorjahr und laufendes Jahr getrennt. */
   kuStatus: import('@/lib/steuer/gewinn').KleinunternehmerStatus;
   recentCount: number;
-  deltaEin: number;
-  deltaAus: number;
-  deltaSaldo: number;
   // Monthly
   isCurrentYear: boolean;
   thisMonthLabel: string;
   monatEin: number;
   monatAus: number;
   monatSaldo: number;
-  deltaMonatEin: number;
-  deltaMonatAus: number;
-  deltaMonatSaldo: number;
   monatSaldoMitPrognose: number;
   forecastEin: number;
   forecastAus: number;
@@ -74,7 +69,7 @@ export interface DashboardData {
   // Neue Metriken
   stilleReserven: number;
   topKunde: { partner: string; betrag: number; anteil: number } | null;
-  mrc: number; // Monthly Recurring Costs (erkannte monatliche ausgaben)
+  mrc: number; // laufende monatliche Ausgaben
   // Fahrtenbuch (Jahr)
   fahrtKmDienst: number;
   fahrtKmPrivat: number;
@@ -189,13 +184,7 @@ export function useDashboardData(): DashboardData {
     .filter((i) => i.type === 'ausgabe' && wirkungVon(i.category) === 'sonderausgabe')
     .reduce((s, i) => s + i.brutto, 0), [yearInvoices]);
 
-  const prevEinnahmen = useMemo(() => prevYearInvoices.filter((i) => i.type === 'einnahme').reduce((s, i) => s + i.brutto, 0), [prevYearInvoices]);
-  const prevAusgaben = useMemo(() => prevYearInvoices.filter((i) => i.type === 'ausgabe').reduce((s, i) => s + i.brutto, 0), [prevYearInvoices]);
 
-  const deltaEin = prevEinnahmen ? ((einnahmen - prevEinnahmen) / prevEinnahmen) * 100 : 0;
-  const deltaAus = prevAusgaben ? ((ausgaben - prevAusgaben) / prevAusgaben) * 100 : 0;
-  const prevSaldo = prevEinnahmen - prevAusgaben;
-  const deltaSaldo = prevSaldo ? ((saldo - prevSaldo) / Math.abs(prevSaldo)) * 100 : 0;
 
   const now = new Date();
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -204,27 +193,15 @@ export function useDashboardData(): DashboardData {
   const thisMonthLabel = format(new Date(selectedYear, selectedMonth - 1, 1), 'MMMM yyyy', { locale: de });
 
   const thisMonth = selectedMonth;
-  const prevMonthNum = thisMonth === 1 ? 12 : thisMonth - 1;
-  const prevMonthYear = thisMonth === 1 ? selectedYear - 1 : selectedYear;
 
   const monthInvoices = useMemo(
     () => yearInvoices.filter((i) => i.month === thisMonth),
     [yearInvoices, thisMonth],
   );
-  const prevMonthInvoices = useMemo(
-    () => invoices.filter((i) => i.year === prevMonthYear && i.month === prevMonthNum),
-    [invoices, prevMonthYear, prevMonthNum],
-  );
 
   const monatEin = useMemo(() => monthInvoices.filter((i) => i.type === 'einnahme').reduce((s, i) => s + i.brutto, 0), [monthInvoices]);
   const monatAus = useMemo(() => monthInvoices.filter((i) => i.type === 'ausgabe').reduce((s, i) => s + i.brutto, 0), [monthInvoices]);
   const monatSaldo = monatEin - monatAus;
-  const prevMonatEin = useMemo(() => prevMonthInvoices.filter((i) => i.type === 'einnahme').reduce((s, i) => s + i.brutto, 0), [prevMonthInvoices]);
-  const prevMonatAus = useMemo(() => prevMonthInvoices.filter((i) => i.type === 'ausgabe').reduce((s, i) => s + i.brutto, 0), [prevMonthInvoices]);
-  const prevMonatSaldo = prevMonatEin - prevMonatAus;
-  const deltaMonatEin = prevMonatEin ? ((monatEin - prevMonatEin) / prevMonatEin) * 100 : 0;
-  const deltaMonatAus = prevMonatAus ? ((monatAus - prevMonatAus) / prevMonatAus) * 100 : 0;
-  const deltaMonatSaldo = prevMonatSaldo ? ((monatSaldo - prevMonatSaldo) / Math.abs(prevMonatSaldo)) * 100 : 0;
 
   const forecastItems = useMemo(
     () => (!loading ? forecastCurrentMonth(detectPatterns(invoices), selectedYear, selectedMonth) : []),
@@ -234,7 +211,10 @@ export function useDashboardData(): DashboardData {
   const forecastAus = forecastItems.filter((f) => f.pattern.type === 'ausgabe').reduce((s, f) => s + f.expectedBrutto, 0);
   const monatSaldoMitPrognose = monatSaldo + forecastEin - forecastAus;
 
-  const lastTen = yearInvoices.slice(0, 10);
+  const lastTen = useMemo(
+    () => [...yearInvoices].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 10),
+    [yearInvoices],
+  );
 
   // ── Wirtschaftsgüter ──────────────────────────────────────────────────────
   // Kommt aus derselben Rechnung wie der Steuerbericht. Vorher hatte das
@@ -357,7 +337,7 @@ export function useDashboardData(): DashboardData {
       if (!yearMap.has(inv.year)) yearMap.set(inv.year, { einnahmen: 0, ausgaben: 0 });
       const entry = yearMap.get(inv.year)!;
       if (inv.type === 'einnahme') entry.einnahmen += inv.brutto;
-      else entry.ausgaben += inv.brutto;
+      else if (inv.type === 'ausgabe') entry.ausgaben += inv.brutto;
     }
     const gesamtByYear = Array.from(yearMap.entries())
       .map(([year, v]) => ({ year, ...v }))
@@ -401,14 +381,11 @@ export function useDashboardData(): DashboardData {
     return { partner, betrag, anteil: (betrag / einnahmen) * 100 };
   }, [yearInvoices, einnahmen]);
 
-  // ── MRC – Monthly Recurring Costs ────────────────────────────────────────
-  const mrc = useMemo(() => {
-    if (loading) return 0;
-    const patterns = detectPatterns(invoices);
-    return patterns
-      .filter((p) => p.type === 'ausgabe' && p.interval === 'monthly')
-      .reduce((s, p) => s + p.avgBrutto, 0);
-  }, [invoices, loading]);
+  // ── Feste Kosten im Monat: nur Abos, die noch laufen ──────────────────────
+  const mrc = useMemo(
+    () => (loading ? 0 : laufendeKosten(detectPatterns(invoices), new Date())),
+    [invoices, loading],
+  );
 
   return {
     loading,
@@ -431,17 +408,11 @@ export function useDashboardData(): DashboardData {
     kuStatus,
     sonderausgabenGesamt,
     recentCount,
-    deltaEin,
-    deltaAus,
-    deltaSaldo,
     isCurrentYear,
     thisMonthLabel,
     monatEin,
     monatAus,
     monatSaldo,
-    deltaMonatEin,
-    deltaMonatAus,
-    deltaMonatSaldo,
     monatSaldoMitPrognose,
     forecastEin,
     forecastAus,

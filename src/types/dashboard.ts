@@ -114,7 +114,9 @@ export function createNode(type: NodeType): DashboardNode {
   if (type === 'grid-pages') {
     return { id, type, pages: [{ id: genId(), label: 'Seite 1', children: [] }] };
   }
-  return { id, type };
+  // Kennzahlen passen in eine Spalte, Listen und Diagramme brauchen zwei.
+  const schmal = type.startsWith('kpi-') && type !== 'kpi-kleinunternehmer';
+  return { id, type, props: { colSpan: schmal ? 1 : 2 } };
 }
 
 export function isGridType(type: NodeType): type is GridType {
@@ -346,241 +348,114 @@ export const DEFAULT_MOBILE_LAYOUT: DashboardNode = {
   ],
 };
 
+/** Jede Seite: oben vier Kennzahlen, darunter wenige Blöcke zu je zwei Spalten. */
 export const DEFAULT_LAYOUT: DashboardNode = {
   id: 'root',
   type: 'grid-pages',
   pages: [
-    // ── Seite 1: Übersicht ──────────────────────────────────────────────────
     {
-      id: 'page1',
-      label: 'Übersicht',
-      children: [
-        {
-          id: 'b1',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            // Zeile 1 – Kernkennzahlen
-            { id: 'e1', type: 'kpi-einnahmen-monat',        props: { colSpan: 1 } },
-            { id: 'e2', type: 'kpi-ausgaben-monat',          props: { colSpan: 1 } },
-            { id: 'e3', type: 'kpi-betriebsergebnis',        props: { colSpan: 1 } },
-            { id: 'e4', type: 'kpi-betriebsergebnis-afa',    props: { colSpan: 1 } },
-            // Zeile 2 – 28-Tage-Chart + Letzte Belege
-            { id: 'e5', type: 'chart-last28days',            props: { colSpan: 2 } },
-            { id: 'e6', type: 'list-recent-invoices',        props: { colSpan: 2 } },
-            // Zeile 3 – Prognose + Abos
-            { id: 'e7', type: 'list-forecast',               props: { colSpan: 2 } },
-            { id: 'e8', type: 'list-recent-emails',          props: { colSpan: 2 } },
-          ],
-        },
-      ],
+      id: 'page1', label: 'Übersicht',
+      children: [{ id: 'b1', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p1e1', type: 'kpi-einnahmen-monat', props: { colSpan: 1 } },
+        { id: 'p1e2', type: 'kpi-ausgaben-monat', props: { colSpan: 1 } },
+        { id: 'p1e3', type: 'kpi-saldo-prognose', props: { colSpan: 1 } },
+        { id: 'p1e4', type: 'kpi-betriebsergebnis-afa', props: { colSpan: 1 } },
+        { id: 'p1e5', type: 'chart-last28days', props: { colSpan: 2 } },
+        { id: 'p1e6', type: 'list-recent-invoices', props: { colSpan: 2 } },
+        { id: 'p1e7', type: 'list-forecast', props: { colSpan: 2 } },
+        { id: 'p1e8', type: 'list-recent-emails', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 2: Monat ──────────────────────────────────────────────────────
     {
-      id: 'page2',
-      label: 'Monat',
-      children: [
-        {
-          id: 'b2',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            { id: 'm1', type: 'kpi-einnahmen-monat',  props: { colSpan: 1 } },
-            { id: 'm2', type: 'kpi-ausgaben-monat',    props: { colSpan: 1 } },
-            { id: 'm3', type: 'kpi-saldo-monat',       props: { colSpan: 1 } },
-            { id: 'm4', type: 'kpi-saldo-prognose',    props: { colSpan: 1 } },
-            { id: 'm5', type: 'chart-month',            props: { colSpan: 3 } },
-            { id: 'm6', type: 'list-forecast',          props: { colSpan: 1 } },
-            { id: 'm7', type: 'chart-last28days',       props: { colSpan: 2 } },
-            { id: 'm8', type: 'list-forecast-28d',      props: { colSpan: 2 } },
-          ],
-        },
-      ],
+      id: 'page2', label: 'Monat',
+      children: [{ id: 'b2', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p2e1', type: 'kpi-einnahmen-monat', props: { colSpan: 1 } },
+        { id: 'p2e2', type: 'kpi-ausgaben-monat', props: { colSpan: 1 } },
+        { id: 'p2e3', type: 'kpi-saldo-monat', props: { colSpan: 1 } },
+        { id: 'p2e4', type: 'kpi-saldo-prognose', props: { colSpan: 1 } },
+        { id: 'p2e5', type: 'chart-month', props: { colSpan: 4 } },
+        { id: 'p2e6', type: 'list-forecast', props: { colSpan: 2 } },
+        { id: 'p2e7', type: 'list-forecast-28d', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 3: Jahr ───────────────────────────────────────────────────────
     {
-      id: 'page3',
-      label: 'Jahr',
-      children: [
-        {
-          id: 'b3',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            // YTD-KPIs
-            { id: 'j1', type: 'kpi-einnahmen-ytd',        props: { colSpan: 1 } },
-            { id: 'j2', type: 'kpi-ausgaben-ytd',          props: { colSpan: 1 } },
-            { id: 'j3', type: 'kpi-saldo-ytd',             props: { colSpan: 1 } },
-            { id: 'j4', type: 'kpi-betriebsergebnis-afa',  props: { colSpan: 1 } },
-            // Umsatz-Chart + Donut
-            { id: 'j5', type: 'chart-revenue',             props: { colSpan: 3 } },
-            { id: 'j6', type: 'chart-category-donut',      props: { colSpan: 1 } },
-            // Cashflow kumuliert + Jahresprognose
-            { id: 'j7', type: 'chart-cashflow',            props: { colSpan: 2 } },
-            { id: 'j8', type: 'chart-jahresprognose',      props: { colSpan: 2 } },
-            // Jahresvergleich + Monatsübersicht
-            { id: 'j9',  type: 'card-jahresvergleich',     props: { colSpan: 2 } },
-            { id: 'j10', type: 'card-monatsuebersicht',    props: { colSpan: 2 } },
-          ],
-        },
-      ],
+      id: 'page3', label: 'Jahr',
+      children: [{ id: 'b3', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p3e1', type: 'kpi-einnahmen-ytd', props: { colSpan: 1 } },
+        { id: 'p3e2', type: 'kpi-ausgaben-ytd', props: { colSpan: 1 } },
+        { id: 'p3e3', type: 'kpi-saldo-ytd', props: { colSpan: 1 } },
+        { id: 'p3e4', type: 'kpi-betriebsergebnis-afa', props: { colSpan: 1 } },
+        { id: 'p3e5', type: 'chart-revenue', props: { colSpan: 2 } },
+        { id: 'p3e6', type: 'chart-category-donut', props: { colSpan: 2 } },
+        { id: 'p3e7', type: 'chart-cashflow', props: { colSpan: 2 } },
+        { id: 'p3e8', type: 'chart-jahresprognose', props: { colSpan: 2 } },
+        { id: 'p3e9', type: 'card-monatsuebersicht', props: { colSpan: 2 } },
+        { id: 'p3e10', type: 'card-jahresvergleich', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 4: Steuer & AfA ───────────────────────────────────────────────
     {
-      id: 'page4',
-      label: 'Steuer & AfA',
-      children: [
-        {
-          id: 'b4',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            // Steuer-KPIs
-            { id: 's1', type: 'kpi-betriebsergebnis-afa',  props: { colSpan: 1 } },
-            { id: 's2', type: 'kpi-steuerruecklage',        props: { colSpan: 1 } },
-            { id: 's3', type: 'kpi-ust-jahr',               props: { colSpan: 1 } },
-            { id: 's4', type: 'kpi-afa-jahres',             props: { colSpan: 1 } },
-            // AfA-Charts
-            { id: 's5', type: 'chart-afa-timeline',          props: { colSpan: 3 } },
-            { id: 's6', type: 'chart-afa-donut',             props: { colSpan: 1 } },
-            // AfA-Übersicht + Sonderausgaben
-            { id: 's7', type: 'card-afa-uebersicht',         props: { colSpan: 3 } },
-            { id: 's8', type: 'card-sonderausgaben',         props: { colSpan: 1 } },
-            // Kleinunternehmergrenze + Marge
-            { id: 's9',  type: 'kpi-kleinunternehmer',       props: { colSpan: 2 } },
-            { id: 's10', type: 'kpi-marge',                   props: { colSpan: 2 } },
-          ],
-        },
-      ],
+      id: 'page4', label: 'Steuer',
+      children: [{ id: 'b4', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p4e1', type: 'kpi-betriebsergebnis-afa', props: { colSpan: 1 } },
+        { id: 'p4e2', type: 'kpi-steuerruecklage', props: { colSpan: 1 } },
+        { id: 'p4e3', type: 'kpi-ust-jahr', props: { colSpan: 1 } },
+        { id: 'p4e4', type: 'kpi-afa-jahres', props: { colSpan: 1 } },
+        { id: 'p4e5', type: 'kpi-kleinunternehmer', props: { colSpan: 2 } },
+        { id: 'p4e6', type: 'card-sonderausgaben', props: { colSpan: 2 } },
+        { id: 'p4e7', type: 'chart-afa-timeline', props: { colSpan: 2 } },
+        { id: 'p4e8', type: 'chart-afa-donut', props: { colSpan: 2 } },
+        { id: 'p4e9', type: 'card-afa-uebersicht', props: { colSpan: 4 } },
+      ] }],
     },
-
-    // ── Seite 5: Cashflow & Prognose ────────────────────────────────────────
     {
-      id: 'page5',
-      label: 'Cashflow',
-      children: [
-        {
-          id: 'b5',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            { id: 'c1', type: 'kpi-saldo-monat',       props: { colSpan: 1 } },
-            { id: 'c2', type: 'kpi-saldo-prognose',    props: { colSpan: 1 } },
-            { id: 'c3', type: 'kpi-betriebsergebnis',  props: { colSpan: 1 } },
-            { id: 'c4', type: 'kpi-steuerruecklage',   props: { colSpan: 1 } },
-            { id: 'c5', type: 'chart-cashflow',         props: { colSpan: 4 } },
-            { id: 'c6', type: 'chart-last28days',       props: { colSpan: 2 } },
-            {
-              id: 'cv1',
-              type: 'grid-vertical',
-              props: { colSpan: 2 },
-              children: [
-                { id: 'c7', type: 'list-forecast' },
-                { id: 'c8', type: 'list-forecast-28d' },
-              ],
-            },
-          ],
-        },
-      ],
+      id: 'page5', label: 'Ausblick',
+      children: [{ id: 'b5', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p5e1', type: 'kpi-saldo-monat', props: { colSpan: 1 } },
+        { id: 'p5e2', type: 'kpi-saldo-prognose', props: { colSpan: 1 } },
+        { id: 'p5e3', type: 'kpi-mrc', props: { colSpan: 1 } },
+        { id: 'p5e4', type: 'kpi-steuerruecklage', props: { colSpan: 1 } },
+        { id: 'p5e5', type: 'chart-cashflow', props: { colSpan: 2 } },
+        { id: 'p5e6', type: 'chart-jahresprognose', props: { colSpan: 2 } },
+        { id: 'p5e7', type: 'list-forecast-28d', props: { colSpan: 2 } },
+        { id: 'p5e8', type: 'list-abos', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 6: Analyse & Top-Listen ───────────────────────────────────────
     {
-      id: 'page6',
-      label: 'Analyse',
-      children: [
-        {
-          id: 'sb1',
-          type: 'grid-sidebar',
-          children: [
-            {
-              id: 'aside',
-              type: 'grid-vertical',
-              children: [
-                { id: 'a1', type: 'kpi-belege-30d' },
-                { id: 'a2', type: 'kpi-avg-einnahmen-monat' },
-                { id: 'a3', type: 'kpi-avg-ausgaben-monat' },
-                { id: 'a4', type: 'kpi-marge' },
-                { id: 'a5', type: 'chart-afa-typ' },
-              ],
-            },
-            {
-              id: 'amain',
-              type: 'grid-vertical',
-              children: [
-                {
-                  id: 'ah1',
-                  type: 'grid-horizontal',
-                  children: [
-                    { id: 'a6', type: 'list-top-einnahmen' },
-                    { id: 'a7', type: 'list-top-ausgaben' },
-                  ],
-                },
-                {
-                  id: 'ah2',
-                  type: 'grid-horizontal',
-                  children: [
-                    { id: 'a8', type: 'list-top-partner' },
-                    { id: 'a9', type: 'card-partner' },
-                  ],
-                },
-                { id: 'a10', type: 'list-abos' },
-              ],
-            },
-          ],
-        },
-      ],
+      id: 'page6', label: 'Analyse',
+      children: [{ id: 'b6', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p6e1', type: 'kpi-avg-einnahmen-monat', props: { colSpan: 1 } },
+        { id: 'p6e2', type: 'kpi-avg-ausgaben-monat', props: { colSpan: 1 } },
+        { id: 'p6e3', type: 'kpi-marge', props: { colSpan: 1 } },
+        { id: 'p6e4', type: 'kpi-kundenkonzentration', props: { colSpan: 1 } },
+        { id: 'p6e5', type: 'list-top-partner', props: { colSpan: 2 } },
+        { id: 'p6e6', type: 'chart-category-donut', props: { colSpan: 2 } },
+        { id: 'p6e7', type: 'list-top-einnahmen', props: { colSpan: 2 } },
+        { id: 'p6e8', type: 'list-top-ausgaben', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 7: Gesamt (alle Jahre) ────────────────────────────────────────
     {
-      id: 'page7',
-      label: 'Gesamt',
-      children: [
-        {
-          id: 'b7',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            { id: 'g1', type: 'kpi-gesamt-einnahmen',              props: { colSpan: 1 } },
-            { id: 'g2', type: 'kpi-gesamt-ausgaben',               props: { colSpan: 1 } },
-            { id: 'g3', type: 'kpi-gesamt-saldo',                  props: { colSpan: 1 } },
-            { id: 'g4', type: 'kpi-gesamt-belege',                 props: { colSpan: 1 } },
-            { id: 'g5', type: 'chart-gesamt-revenue',              props: { colSpan: 3 } },
-            { id: 'g6', type: 'kpi-gesamt-bestes-jahr',            props: { colSpan: 1 } },
-            { id: 'g7', type: 'chart-gesamt-cashflow',             props: { colSpan: 4 } },
-            { id: 'g8', type: 'kpi-gesamt-avg-yearly-einnahmen',   props: { colSpan: 1 } },
-            { id: 'g9', type: 'kpi-gesamt-avg-yearly-ausgaben',    props: { colSpan: 1 } },
-            { id: 'g10', type: 'kpi-gesamt-marge',                 props: { colSpan: 2 } },
-            { id: 'g11', type: 'card-vermoegenscheck',               props: { colSpan: 2 } },
-            { id: 'g12', type: 'card-investitionsspiegel',            props: { colSpan: 2 } },
-          ],
-        },
-      ],
+      id: 'page7', label: 'Alle Jahre',
+      children: [{ id: 'b7', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p7e1', type: 'kpi-gesamt-einnahmen', props: { colSpan: 1 } },
+        { id: 'p7e2', type: 'kpi-gesamt-ausgaben', props: { colSpan: 1 } },
+        { id: 'p7e3', type: 'kpi-gesamt-saldo', props: { colSpan: 1 } },
+        { id: 'p7e4', type: 'kpi-gesamt-bestes-jahr', props: { colSpan: 1 } },
+        { id: 'p7e5', type: 'chart-gesamt-revenue', props: { colSpan: 2 } },
+        { id: 'p7e6', type: 'chart-gesamt-cashflow', props: { colSpan: 2 } },
+        { id: 'p7e7', type: 'card-vermoegenscheck', props: { colSpan: 2 } },
+        { id: 'p7e8', type: 'card-investitionsspiegel', props: { colSpan: 2 } },
+      ] }],
     },
-
-    // ── Seite 8: Fahrtenbuch ─────────────────────────────────────────────────
     {
-      id: 'page8',
-      label: 'Fahrtenbuch',
-      children: [
-        {
-          id: 'b8',
-          type: 'grid-bento',
-          props: { columns: 4 },
-          children: [
-            { id: 'f1', type: 'kpi-fahrt-km',              props: { colSpan: 1 } },
-            { id: 'f2', type: 'kpi-fahrt-absetzbar',       props: { colSpan: 1 } },
-            { id: 'f3', type: 'kpi-fahrt-km-monat',        props: { colSpan: 1 } },
-            { id: 'f4', type: 'kpi-fahrt-absetzbar-monat', props: { colSpan: 1 } },
-            { id: 'f5', type: 'chart-fahrt-map',           props: { colSpan: 3 } },
-            { id: 'f6', type: 'card-fahrtenbuch',          props: { colSpan: 1 } },
-          ],
-        },
-      ],
+      id: 'page8', label: 'Fahrtenbuch',
+      children: [{ id: 'b8', type: 'grid-bento', props: { columns: 4 }, children: [
+        { id: 'p8e1', type: 'kpi-fahrt-km', props: { colSpan: 1 } },
+        { id: 'p8e2', type: 'kpi-fahrt-absetzbar', props: { colSpan: 1 } },
+        { id: 'p8e3', type: 'kpi-fahrt-km-monat', props: { colSpan: 1 } },
+        { id: 'p8e4', type: 'kpi-fahrt-absetzbar-monat', props: { colSpan: 1 } },
+        { id: 'p8e5', type: 'chart-fahrt-map', props: { colSpan: 3 } },
+        { id: 'p8e6', type: 'card-fahrtenbuch', props: { colSpan: 1 } },
+      ] }],
     },
   ],
 };

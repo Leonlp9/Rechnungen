@@ -202,7 +202,7 @@ export function SyncTab() {
               {driveConnected ? <CheckCircle2 className="mr-2 h-4 w-4" /> : <Cloud className="mr-2 h-4 w-4" />}
               {driveConnected ? 'Google Drive neu verbinden' : 'Mit Google Drive verbinden'}
             </Button>
-            <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+            <p className="px-4 text-sm leading-snug text-muted-foreground">
               Die App sieht ausschließlich ihre eigenen Sync-Dateien (Ordner „KlevrSync") – keine anderen Drive-Inhalte.
             </p>
           </div>
@@ -282,7 +282,7 @@ export function SyncTab() {
         </div>
 
         {status.lastError && (
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-[13px] text-destructive">
+          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             {status.lastError}
           </div>

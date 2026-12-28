@@ -484,7 +484,7 @@ export default function KrankenkassePage() {
                           <div className="flex items-center gap-2">
                             <span>{m.monthName}</span>
                             {m.istPrognose && (
-                              <Badge variant="outline" className="text-[11px] py-0 px-1.5 h-4 font-normal">
+                              <Badge variant="outline" className="font-normal">
                                 Prognose
                               </Badge>
                             )}

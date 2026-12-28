@@ -507,7 +507,7 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
                 </div>
                 <div className="space-y-1">
                   <p className="text-[17px] font-semibold">Beleg als PDF hinzufügen</p>
-                  <p className="text-[13px] leading-snug text-muted-foreground">
+                  <p className="text-sm leading-snug text-muted-foreground">
                     Mehrere Dateien landen als Entwürfe in der Liste.
                   </p>
                 </div>
@@ -779,19 +779,19 @@ export function NewInvoiceDialog({ open: isOpen, onClose, initialPdfPath, initia
                         <div className="space-y-1.5">
                           <Label>Datum</Label>
                           <Input type="date" {...form.register('date')} />
-                          {form.formState.errors.date && <p className="text-[13px] text-destructive">{form.formState.errors.date.message}</p>}
+                          {form.formState.errors.date && <p className="text-sm text-destructive">{form.formState.errors.date.message}</p>}
                         </div>
                         <div className="space-y-1.5">
                           <Label>Von oder an</Label>
                           <Input {...form.register('partner')} placeholder="Firma oder Person" />
-                          {form.formState.errors.partner && <p className="text-[13px] text-destructive">{form.formState.errors.partner.message}</p>}
+                          {form.formState.errors.partner && <p className="text-sm text-destructive">{form.formState.errors.partner.message}</p>}
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
                         <Label>Wofür</Label>
                         <Input {...form.register('description')} placeholder="z. B. Monitor, Hosting März, Honorar Projekt X" />
-                        {form.formState.errors.description && <p className="text-[13px] text-destructive">{form.formState.errors.description.message}</p>}
+                        {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">

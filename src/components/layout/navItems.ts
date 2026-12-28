@@ -20,6 +20,7 @@ import {
   HeartPulse,
   Camera,
   Wallet,
+  ScanSearch,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ListTint } from '@/components/ui/list-group';
@@ -61,6 +62,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/projects', tint: 'yellow', label: 'Projekte', icon: FolderKanban, tutorialId: 'nav-projects', group: 'Rechnungen', hint: 'Belege einem Vorhaben zuordnen', fuer: 'selbststaendig' },
 
   { to: '/steuerbericht', tint: 'green', label: 'Steuer', icon: Receipt, tutorialId: 'nav-steuerbericht', group: 'Auswertung', hint: 'Gewinn, Abschreibungen, Export' },
+  { to: '/pruefung', tint: 'purple', label: 'KI-Prüfung', icon: ScanSearch, group: 'Belege', hint: 'Findet Doppeltes, Fehlendes und Falsches' },
   { to: '/gehalt', tint: 'green', label: 'Gehalt', icon: Wallet, group: 'Auswertung', hint: 'Gehalt, Erhöhungen, Sonderzahlungen', fuer: 'angestellt' },
   { to: '/bank-import', tint: 'indigo', label: 'Bank', icon: Landmark, tutorialId: 'nav-bank-import', group: 'Auswertung', hint: 'Kontoumsätze mit Belegen abgleichen' },
   { to: '/fahrtenbuch', tint: 'blue', label: 'Fahrtenbuch', icon: Car, tutorialId: 'nav-fahrtenbuch', group: 'Auswertung', hint: 'Fahrten und Kilometerpauschale' },
@@ -93,3 +95,37 @@ export const DESKTOP_NAV_ITEMS = NAV_ITEMS.filter((i) => !i.mobileOnly);
 
 /** Nav-Einträge für das Handy (ohne Desktop-only-Features). */
 export const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((i) => !i.desktopOnly);
+
+// ─── Seitenleiste am Desktop ─────────────────────────────────────────────────
+//
+// Jede Seite steht sichtbar in der Leiste, geordnet in Gruppen. Nichts liegt
+// hinter einem zweiten Klick.
+
+export interface NavGruppe {
+  titel?: string;
+  seiten: string[];
+  /** Am unteren Rand der Leiste */
+  unten?: boolean;
+}
+
+export const NAV_GRUPPEN: NavGruppe[] = [
+  { seiten: ['/', '/pruefung'] },
+  { titel: 'Belege', seiten: ['/invoices', '/bank-import', '/projects'] },
+  { titel: 'Rechnungen', seiten: ['/write-invoice', '/customers', '/invoice-designer'] },
+  { titel: 'Steuer', seiten: ['/steuerbericht', '/gehalt', '/fahrtenbuch', '/krankenkasse'] },
+  { titel: 'Büro', seiten: ['/gmail', '/calendar', '/lists'] },
+  { seiten: ['/settings', '/help'], unten: true },
+];
+
+/** Namen, die unter ihrer Gruppenüberschrift eindeutig sein müssen. */
+const DESKTOP_NAMEN: Record<string, string> = {
+  '/invoices': 'Alle Belege',
+  '/steuerbericht': 'Auswertung',
+};
+
+export const desktopName = (item: { to: string; label: string }) => DESKTOP_NAMEN[item.to] ?? item.label;
+
+/** Gehört die Adresse zu dieser Seite? `/` nur genau, sonst auch Unterseiten. */
+export function istSeite(pathname: string, to: string): boolean {
+  return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/');
+}

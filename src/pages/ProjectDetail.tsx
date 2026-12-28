@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import {
-  FolderKanban,
+
   ArrowLeft,
   Pencil,
   Check,
@@ -21,9 +21,11 @@ import {
   Trash2,
   ExternalLink,
   PlayCircle,
-  Receipt,
+
   Link2,
 } from 'lucide-react';
+import { usePageCrumb } from '@/components/layout/Topbar';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { fmtCurrency } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { format } from 'date-fns';
@@ -254,6 +256,9 @@ export default function ProjectDetailPage() {
     cancelAdd();
   };
 
+  usePageCrumb(project?.title);
+  const isMobile = useIsMobile();
+
   if (isLoading) {
     return <div className="text-sm text-muted-foreground">Lade…</div>;
   }
@@ -284,22 +289,21 @@ export default function ProjectDetailPage() {
   const hasLinksOrMedia = project.links.length > 0 || !!project.youtube_url;
 
   return (
-      <div className="max-w-4xl space-y-6">
+      <div className="space-y-6">
         {/* ── Header ── */}
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/projects')}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-            <FolderKanban className="h-5 w-5 text-primary" />
-          </div>
+          {isMobile && (
+            <Button variant="ghost" size="icon" onClick={() => navigate('/projects')} aria-label="Zurück">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          )}
           {editingTitle ? (
               <div className="flex items-center gap-2 flex-1">
                 <Input
                     autoFocus
                     value={titleDraft}
                     onChange={(e) => setTitleDraft(e.target.value)}
-                    className="h-9 max-w-xs text-xl font-semibold"
+                    className="max-w-xs"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         save({ title: titleDraft.trim() || project.title });
@@ -470,7 +474,7 @@ export default function ProjectDetailPage() {
         {/* ── Hinzufügen-Bereich ── */}
         {addMode === 'link' ? (
             <div className="rounded-xl border bg-card p-5 space-y-3">
-              <h2 className="font-semibold text-sm flex items-center gap-1.5">
+              <h2 className="text-[15px] font-semibold flex items-center gap-1.5">
                 <Link2 className="h-4 w-4" />
                 Web-Link hinzufügen
               </h2>
@@ -576,10 +580,9 @@ export default function ProjectDetailPage() {
         )}
 
         {/* ── Rechnungen ── */}
-        <div className="rounded-xl border bg-card p-5 space-y-3">
+        <div className="space-y-3">
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
-            <Receipt className="h-4 w-4" />
-            Rechnungen ({projectInvoices.length})
+            Belege ({projectInvoices.length})
           </h2>
           {projectInvoices.length === 0 ? (
               <p className="text-sm text-muted-foreground italic">
@@ -587,7 +590,7 @@ export default function ProjectDetailPage() {
                 Rechnung dieses Projekt zu.
               </p>
           ) : (
-              <div className="divide-y rounded-lg border border-border bg-card overflow-hidden">
+              <div className="divide-y rounded-xl border border-border bg-card overflow-hidden">
                 {projectInvoices.map((inv) => (
                     <Link
                         key={inv.id}
@@ -598,7 +601,7 @@ export default function ProjectDetailPage() {
                         <div className="flex items-center gap-2">
                           <Badge
                               variant={inv.type === 'einnahme' ? 'default' : 'secondary'}
-                              className="text-[11px] px-1.5 py-0"
+                              className="text-xs px-1.5 py-0"
                           >
                             {TYPE_LABELS[inv.type]}
                           </Badge>

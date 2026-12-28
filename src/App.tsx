@@ -26,6 +26,7 @@ const ProjectsPage = lazy(() => import("@/pages/Projects"));
 const ProjectDetailPage = lazy(() => import("@/pages/ProjectDetail"));
 const RevisionsprotokollPage = lazy(() => import("@/pages/Revisionsprotokoll"));
 const KrankenkassePage = lazy(() => import("@/pages/Krankenkasse"));
+const PruefungPage = lazy(() => import("@/pages/Pruefung"));
 const MobileScanPage = lazy(() => import("@/pages/MobileScan"));
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
       { path: "/projects/:id", element: <ProjectDetailPage /> },
       { path: "/revisionsprotokoll", element: <RevisionsprotokollPage /> },
       { path: "/krankenkasse", element: <KrankenkassePage /> },
+      { path: "/pruefung", element: <PruefungPage /> },
       { path: "/scan", element: <MobileScanPage /> },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/help", element: <HelpPage /> },

@@ -38,11 +38,11 @@ export function FormGroup({
 }) {
   return (
     <section className={cn('space-y-1.5', className)}>
-      {title && <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">{title}</h2>}
+      {title && <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">{title}</h2>}
       <div data-list-group className="overflow-hidden rounded-xl bg-card [&>*:last-child]:border-b-0">
         {children}
       </div>
-      {footer && <p className="px-4 text-[13px] leading-snug text-muted-foreground">{footer}</p>}
+      {footer && <p className="px-4 text-sm leading-snug text-muted-foreground">{footer}</p>}
     </section>
   );
 }
@@ -71,7 +71,7 @@ export function FormRow({
           {label}
         </span>
         {hint && (
-          <span className="block pb-1 pr-2 text-[13px] leading-snug text-muted-foreground">{hint}</span>
+          <span className="block pb-1 pr-2 text-sm leading-snug text-muted-foreground">{hint}</span>
         )}
       </span>
       <div className={cn('flex min-w-0 items-center justify-end', hint ? 'shrink-0' : 'flex-1')}>

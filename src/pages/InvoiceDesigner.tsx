@@ -44,6 +44,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
 import { FormFullRow, FormGroup } from '@/components/ui/form-list';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PageActions } from '@/components/layout/Topbar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Blattvorschau } from '@/components/rechnung/Blattvorschau';
 import { useKneifzoom } from '@/components/rechnung/useKneifzoom';
@@ -537,7 +538,7 @@ export default function InvoiceDesigner() {
         <Bausteinliste bausteine={vorlage.bausteine} spalteId={null} aktionen={listenAktionen} />
       </DndContext>
 
-      <p className={cn('px-1 leading-snug text-muted-foreground', isMobile ? 'text-[13px]' : 'text-[11px]')}>
+      <p className={cn('px-1 leading-snug text-muted-foreground', isMobile ? 'text-sm' : 'text-xs')}>
         Am Griff links ziehst du einen Baustein an eine andere Stelle. Über das Menü rechts wandert er in
         eine Spalte – oder wieder heraus.
       </p>
@@ -840,7 +841,7 @@ export default function InvoiceDesigner() {
         <div className="space-y-5">
           {TYP_GRUPPEN.map((gruppe) => (
             <div key={gruppe.titel} className="space-y-1.5">
-              <h3 className="px-1 text-[13px] font-medium text-muted-foreground">{gruppe.titel}</h3>
+              <h3 className="px-1 text-sm font-medium text-muted-foreground">{gruppe.titel}</h3>
               {gruppe.typen.map((typ) => {
                 const belegt = NUR_EINMAL.includes(typ) && vorhandeneTypen.has(typ);
                 const zuBreit = auswahlZiel !== null && NICHT_IN_SPALTEN.includes(typ);
@@ -857,7 +858,7 @@ export default function InvoiceDesigner() {
                     )}
                   >
                     <span className="block text-[15px] font-medium">{BAUSTEIN_LABELS[typ]}</span>
-                    <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
+                    <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
                       {zuBreit
                         ? 'Braucht die volle Seitenbreite und passt nicht in eine Spalte.'
                         : belegt
@@ -881,7 +882,7 @@ export default function InvoiceDesigner() {
         <div className="space-y-4">
           <FormGroup>
             <FormFullRow>
-              <span className="mb-1 block text-[13px] text-muted-foreground">Name</span>
+              <span className="mb-1 block text-sm text-muted-foreground">Name</span>
               <input
                 autoFocus
                 value={neuName}
@@ -993,7 +994,7 @@ export default function InvoiceDesigner() {
             {/* Beim Blick auf das Blatt ändert man nichts – dort ist der Hinweis
                 nur eine Zeile, die dem Blatt Platz wegnimmt. */}
             {vorlage.mitgeliefert && reiter !== 'vorschau' && (
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="text-sm leading-snug text-muted-foreground">
                 Mitgelieferte Vorlage – die erste Änderung legt automatisch eine eigene Kopie an.
               </p>
             )}
@@ -1035,16 +1036,14 @@ export default function InvoiceDesigner() {
   return (
     <HandyKontext.Provider value={false}>
       <div className="flex h-full flex-col overflow-hidden">
-        {/* Kopfleiste: welche Vorlage, was man mit ihr tun kann, und der Weg
-            zur Rechnung. Vorher standen hier vier Symbolknöpfe ohne Worte in
-            der Seitenspalte. */}
-        <div data-tutorial="designer-template-list" className="flex h-14 shrink-0 items-center gap-2 border-b border-border pr-4 pl-5">
-          <h1 className="mr-1 shrink-0 text-[17px] font-semibold whitespace-nowrap">Vorlagen</h1>
+        <h1 className="sr-only">Vorlagen</h1>
+        <PageActions>
+          <span data-tutorial="designer-template-list" className="contents" />
           <Select
             value={vorlage.id}
             onValueChange={(v) => { setOffeneVorlage(v); setGewaehlterBaustein(null); }}
           >
-            <SelectTrigger className="h-8 w-[200px] shrink-0 text-[13px]" aria-label="Vorlage wählen">
+            <SelectTrigger className="h-8 w-40 shrink-0 text-sm" aria-label="Vorlage wählen">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1070,15 +1069,13 @@ export default function InvoiceDesigner() {
               <Trash2 /><span className="hidden xl:inline">Löschen</span>
             </Button>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Button variant="outline" onClick={() => setNeuOffen(true)}>
               <Plus />Neue Vorlage
             </Button>
             <Button onClick={rechnungSchreiben}>
               <FilePlus2 />Rechnung damit schreiben
             </Button>
-          </div>
-        </div>
+        </PageActions>
 
       <div ref={rahmen} className="flex min-h-0 flex-1 overflow-hidden">
         <aside
@@ -1090,12 +1087,12 @@ export default function InvoiceDesigner() {
           )}
         >
           {vorlage.mitgeliefert && (
-            <p className="shrink-0 border-b border-border px-4 py-2.5 text-[13px] leading-snug text-muted-foreground">
+            <p className="shrink-0 border-b border-border px-6 py-2.5 text-sm leading-snug text-muted-foreground">
               Mitgelieferte Vorlage. Sobald du etwas änderst, arbeitest du an deiner eigenen Kopie.
             </p>
           )}
 
-          <div className="shrink-0 px-3 pt-3">
+          <div className="shrink-0 px-6 pt-4">
             <Segmented
               value={reiter}
               onChange={setReiter}
@@ -1111,7 +1108,7 @@ export default function InvoiceDesigner() {
             />
           </div>
 
-          <div data-tutorial="designer-toolbar" className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div data-tutorial="designer-toolbar" className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
             {reiter === 'aussehen' ? aussehen : aufbau}
           </div>
         </aside>

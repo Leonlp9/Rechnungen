@@ -562,7 +562,7 @@ export default function SteuerbrichtPage() {
           />
         </ListGroup>
 
-        <p className="px-4 text-[13px] leading-snug text-muted-foreground">
+        <p className="px-4 text-sm leading-snug text-muted-foreground">
           Diese Auswertung dient der Orientierung und ersetzt keine Steuerberatung. Die Abschreibung beruht
           auf automatisch erkannten Wirtschaftsgut-Typen und typischen Nutzungsdauern. Die EÜR ist eine
           Anlage zur Einkommensteuererklärung und muss elektronisch übermittelt werden.
@@ -640,7 +640,7 @@ export default function SteuerbrichtPage() {
       </StatStrip>
 
       {!tarifIstGepflegt(selectedYear) && (
-        <p className="text-[13px] text-warning">
+        <p className="text-sm text-warning">
           Für {selectedYear} liegt noch kein amtlicher Steuertarif vor – gerechnet ist mit dem letzten bekannten.
         </p>
       )}
@@ -672,7 +672,7 @@ export default function SteuerbrichtPage() {
         <Section title="So entsteht der Gewinn">
           <Panel>
             <DefList>
-              <div className="bg-muted/50 px-4 py-2 text-[13px] font-medium text-muted-foreground">Einnahmen</div>
+              <div className="bg-muted/50 px-4 py-2 text-sm font-medium text-muted-foreground">Einnahmen</div>
               {einnahmenByKat.map((k) => (
                 <DefRow
                   key={k.category}
@@ -684,7 +684,7 @@ export default function SteuerbrichtPage() {
               {einnahmenByKat.length === 0 && <DefRow label="Keine Einnahmen" value="—" />}
               <DefRow strong label="Summe Einnahmen" value={geld(einnahmen)} />
 
-              <div className="bg-muted/50 px-4 py-2 text-[13px] font-medium text-muted-foreground">Ausgaben</div>
+              <div className="bg-muted/50 px-4 py-2 text-sm font-medium text-muted-foreground">Ausgaben</div>
               {ausgabenByKat.map((k) => {
                 const ueberAfa = regelFuer(k.category).ueberAfa === true;
                 const mindertGewinn = k.wirkung === 'betriebsausgabe';
@@ -744,7 +744,7 @@ export default function SteuerbrichtPage() {
               <label className="flex items-center gap-3 px-4 py-2.5">
                 <span className="min-w-0 flex-1 text-sm">
                   Ganze Tage
-                  <span className="block text-[13px] text-muted-foreground">24 Stunden unterwegs, je {jahreswerte.verpflegungVollerTag} €</span>
+                  <span className="block text-sm text-muted-foreground">24 Stunden unterwegs, je {jahreswerte.verpflegungVollerTag} €</span>
                 </span>
                 <Input
                   type="number"
@@ -758,7 +758,7 @@ export default function SteuerbrichtPage() {
               <label className="flex items-center gap-3 px-4 py-2.5">
                 <span className="min-w-0 flex-1 text-sm">
                   An- und Abreisetage
-                  <span className="block text-[13px] text-muted-foreground">oder über 8 Stunden, je {jahreswerte.verpflegungTeilTag} €</span>
+                  <span className="block text-sm text-muted-foreground">oder über 8 Stunden, je {jahreswerte.verpflegungTeilTag} €</span>
                 </span>
                 <Input
                   type="number"
@@ -851,23 +851,23 @@ export default function SteuerbrichtPage() {
                   <TableRow key={a.invoice.id}>
                     <TableCell className="max-w-[360px] whitespace-normal">
                       <div className="truncate font-medium">{a.invoice.description || '—'}</div>
-                      <div className="truncate text-[13px] text-muted-foreground">
+                      <div className="truncate text-sm text-muted-foreground">
                         {a.invoice.partner} · {new Date(a.invoice.date).toLocaleDateString('de-DE')}
                       </div>
-                      {a.hinweis && <div className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{a.hinweis}</div>}
+                      {a.hinweis && <div className="mt-0.5 text-sm leading-snug text-muted-foreground">{a.hinweis}</div>}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{a.assetLabel}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {AFA_METHODE_LABELS[a.methode]}
                       {a.methode === 'degressiv' && a.linearImJahr > 0 && (
-                        <div className="text-[13px]">linear wären {geld(a.linearImJahr)}</div>
+                        <div className="text-sm">linear wären {geld(a.linearImJahr)}</div>
                       )}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">{a.nutzungsdauer}</TableCell>
                     <TableCell className="text-right">
                       {geld(a.bemessung)}
                       {Math.abs(a.bemessung - a.pruefBetrag) > 0.005 && (
-                        <div className="text-[13px] text-muted-foreground">netto {geld(a.pruefBetrag)}</div>
+                        <div className="text-sm text-muted-foreground">netto {geld(a.pruefBetrag)}</div>
                       )}
                     </TableCell>
                     <TableCell className="text-right font-medium">
@@ -879,7 +879,7 @@ export default function SteuerbrichtPage() {
               </TableBody>
             </Table>
           </Panel>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Art und Nutzungsdauer werden aus der Beschreibung des Belegs erkannt. Stimmt eine Zeile nicht, ändere die Beschreibung im Beleg.
           </p>
         </Section>
@@ -916,7 +916,7 @@ export default function SteuerbrichtPage() {
         </Panel>
       </Section>
 
-      <p className="max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Diese Auswertung hilft dir beim Überblick und bei der Vorbereitung. Sie ersetzt keine Steuerberatung.
         Die Anlage EÜR wird elektronisch über ELSTER abgegeben.
       </p>

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
+import { Topbar } from './Topbar';
 import { NewInvoiceDialog } from '@/components/invoices/NewInvoiceDialog';
 import { ExportDialog } from '@/components/invoices/ExportDialog';
 import { DraftsPanel } from '@/components/invoices/DraftsPanel';
@@ -24,7 +25,7 @@ import { MobileCreateSheet } from './MobileCreateSheet';
 import { useShellStore } from '@/store/shellStore';
 
 /** Seiten, die ihre Höhe selbst verwalten (eigenes Scrolling im Inneren). */
-const FULL_HEIGHT_ROUTES = ['/invoice-designer', '/write-invoice', '/lists', '/gmail', '/calendar', '/settings'];
+const FULL_HEIGHT_ROUTES = ['/invoice-designer', '/write-invoice', '/lists', '/gmail', '/calendar', '/settings', '/help', '/invoices/', '/revisionsprotokoll'];
 
 /** Dasselbe für das Handy – hier scrollt sonst Seite UND Inhalt gleichzeitig. */
 const MOBILE_FULL_HEIGHT_ROUTES = ['/settings', '/lists', '/write-invoice', '/invoice-designer', '/invoices/'];
@@ -105,7 +106,7 @@ export function AppLayout() {
         className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
         style={isMobile ? { paddingTop: 'env(safe-area-inset-top, 0px)' } : undefined}
       >
-        {isMobile && <MobileSyncBar />}
+        {isMobile ? <MobileSyncBar /> : <Topbar />}
         <main
           data-app-main
           className={

@@ -1,24 +1,13 @@
+// Woraus sich der Gewinn zusammensetzt – als eine Rechnung von oben nach unten.
+
 import { useMemo } from 'react';
 import { useDashboardContext } from './DashboardContext';
 import { fmtCurrency } from '@/lib/utils';
-import { CATEGORY_LABELS, SONDERAUSGABEN_CATEGORIES, PRIVAT_CATEGORIES } from '@/types';
-import type { Category } from '@/types';
-import { istBetriebsausgabe, istBetriebseinnahme, laeuftUeberAfa } from '@/lib/steuer/kategorien';
-import { euerBetrag } from '@/lib/steuer/gewinn';
-import { useAppStore } from '@/store';
-import { Calculator, TrendingUp, TrendingDown, Info } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { CATEGORY_LABELS } from '@/types';
+import type { Category, Invoice } from '@/types';
+import { istBetriebsausgabe, laeuftUeberAfa } from '@/lib/steuer/kategorien';
+import { DefList, DefRow } from '@/components/ui/page';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Props {
   open: boolean;
@@ -26,321 +15,87 @@ interface Props {
   variant: 'cash' | 'afa';
 }
 
+function jeKategorie(belege: Invoice[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const i of belege) m.set(i.category, (m.get(i.category) ?? 0) + i.brutto);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
 export function BetriebsergebnisDialog({ open, onOpenChange, variant }: Props) {
-  const { privacyMode, yearInvoices, selectedYear, afaItems, afaJahresAbschreibung, fahrtAbsetzbar, fahrtKmDienst, euer } = useDashboardContext();
-  const steuerregelung = useAppStore((s) => s.steuerregelung);
-
-  const data = useMemo(() => {
-    // Cash zeigt jeden Geldeingang, die EÜR nur echte Betriebseinnahmen:
-    // Eine Privateinlage ist eigenes Geld und kein Gewinn, eine
-    // Umsatzsteuererstattung in der Nettorechnung ebenfalls nicht.
-    const alleEinnahmen = yearInvoices.filter((i) => i.type === 'einnahme');
-    const einnahmenInvoices = variant === 'cash'
-      ? alleEinnahmen
-      : alleEinnahmen.filter((i) => istBetriebseinnahme(i.category));
-    const einnahmenGesamt = einnahmenInvoices.reduce((s, i) => s + i.brutto, 0);
-    // Für die EÜR der Betrag, mit dem der Beleg in den Gewinn eingeht.
-    const einnahmenNettoGesamt = einnahmenInvoices.reduce(
-      (s, i) => s + euerBetrag(i, steuerregelung), 0,
-    );
-
-    const einnahmenByCategory = new Map<Category, number>();
-    for (const inv of einnahmenInvoices) {
-      einnahmenByCategory.set(inv.category, (einnahmenByCategory.get(inv.category) ?? 0) + inv.brutto);
-    }
-
-    // Betriebsausgaben nach Kategorie. Die Frage „mindert das den Gewinn?"
-    // beantwortet allein das Steuer-Modul: Sonderausgaben, außergewöhnliche
-    // Belastungen (§ 33) und haushaltsnahe Leistungen (§ 35a) wirken erst
-    // hinter dem Gewinn und fallen hier heraus.
-    const betriebsausgabenInvoices = yearInvoices.filter(
-      (i) => i.type === 'ausgabe' && istBetriebsausgabe(i.category),
-    );
-    const betriebsausgabenGesamt = betriebsausgabenInvoices.reduce((s, i) => s + i.brutto, 0);
-
-    const ausgabenByCategory = new Map<Category, number>();
-    for (const inv of betriebsausgabenInvoices) {
-      ausgabenByCategory.set(inv.category, (ausgabenByCategory.get(inv.category) ?? 0) + inv.brutto);
-    }
-
-    // AfA-Korrektur: Voller Kaufpreis vs. zeitanteilige Abschreibung
-    // Im Betriebsergebnis (cash-flow) zählt der volle Kaufpreis.
-    // Steuerlich relevant (EÜR mit AfA) ist nur die Jahres-AfA.
-    const afaVollkaufpreis = yearInvoices
-      .filter((i) => i.type === 'ausgabe' && i.category === 'anlagevermoegen_afa')
-      .reduce((s, i) => s + i.brutto, 0);
-    const gwgVollkaufpreis = yearInvoices
-      .filter((i) => i.type === 'ausgabe' && i.category === 'gwg')
-      .reduce((s, i) => s + i.brutto, 0);
-
-    // Sonderausgaben
-    const sonderausgaben = yearInvoices
-      .filter((i) => i.type === 'ausgabe' && SONDERAUSGABEN_CATEGORIES.includes(i.category))
-      .reduce((s, i) => s + i.brutto, 0);
-
-    const privatAusgaben = yearInvoices
-      .filter((i) => i.type === 'ausgabe' && PRIVAT_CATEGORIES.includes(i.category))
-      .reduce((s, i) => s + i.brutto, 0);
-
-    const betriebsergebnisCashflow = einnahmenGesamt - betriebsausgabenGesamt;
-
-    // ── Steuerlicher Gewinn (EÜR) – netto-basiert ─────────────────────────────
-    // Der steuerliche Gewinn wird hier NICHT mehr selbst gerechnet. Diese
-    // Stelle hatte fünf Abweichungen von der EÜR: netto auch beim
-    // Kleinunternehmer, Privateinlagen in den Einnahmen, keine
-    // Bewirtungskürzung, keine Zahlungsgebühren und eine Kilometerpauschale,
-    // die das Fahrzeug im Betriebsvermögen nicht kannte.
-    const ausgabenOhneAnlageNetto = betriebsausgabenInvoices
-      .filter((i) => !laeuftUeberAfa(i.category))
-      .reduce((s, i) => s + euerBetrag(i, steuerregelung), 0);
-    const afaOnlyAbschreibung = euer.afaJahresbetrag;
-    const betriebsergebnisNachAfa = euer.gewinn;
-
-    // Für Anzeige: brutto-basierte ausgaben ohne AfA/GWG (Cash-Dialog)
-    const ausgabenOhneAfaGwg = betriebsausgabenGesamt - afaVollkaufpreis - gwgVollkaufpreis;
-
-    return {
-      einnahmenGesamt,
-      einnahmenNettoGesamt,
-      einnahmenByCategory,
-      betriebsausgabenGesamt,
-      ausgabenByCategory,
-      betriebsergebnisCashflow,
-      sonderausgaben,
-      privatAusgaben,
-      afaVollkaufpreis,
-      gwgVollkaufpreis,
-      ausgabenOhneAfaGwg,
-      ausgabenOhneAnlageNetto,
-      afaOnlyAbschreibung,
-      betriebsergebnisNachAfa,
-    };
-  }, [yearInvoices, afaItems, afaJahresAbschreibung, fahrtAbsetzbar, variant, steuerregelung, euer]);
-
+  const { privacyMode, yearInvoices, selectedYear, euer, betriebsergebnis, saldo } = useDashboardContext();
+  const steuer = variant === 'afa';
   const fmt = (v: number) => fmtCurrency(v, privacyMode);
+
+  const { ein, aus, ohneAbzug, privat } = useMemo(() => {
+    const privatSumme = yearInvoices.filter((i) => i.type === 'ausgabe' && !istBetriebsausgabe(i.category)).reduce((s, i) => s + i.brutto, 0);
+    if (!steuer) {
+      return {
+        ein: jeKategorie(yearInvoices.filter((i) => i.type === 'einnahme')),
+        aus: jeKategorie(yearInvoices.filter((i) => i.type === 'ausgabe' && istBetriebsausgabe(i.category))),
+        ohneAbzug: 0, privat: privatSumme,
+      };
+    }
+    // Die Beträge kommen aus dem Steuermodul: Dort ist schon berücksichtigt,
+    // was nur zum Teil zählt (Bewirtung, privat Genutztes).
+    const zaehlt = (liste: typeof euer.ausgabenNachKategorie) => liste
+      .filter((k) => k.steuerlich !== 0 && !laeuftUeberAfa(k.category))
+      .map((k): [string, number] => [k.category, k.steuerlich])
+      .sort((a, b) => b[1] - a[1]);
+    // Kilometerpauschale und echte Fahrzeugkosten schließen sich aus.
+    const auto = euer.ausgabenNachKategorie.find((k) => k.category === 'fahrzeugkosten');
+    return {
+      ein: zaehlt(euer.einnahmenNachKategorie), aus: zaehlt(euer.ausgabenNachKategorie),
+      ohneAbzug: auto && auto.steuerlich === 0 ? auto.betrag : 0, privat: privatSumme,
+    };
+  }, [yearInvoices, steuer, euer]);
+
+  const name = (c: string) => CATEGORY_LABELS[c as Category] ?? c;
+  const minus = (n: number) => `−${fmt(n)}`;
+  const block = 'overflow-hidden rounded-lg border border-border';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-primary" />
-            {variant === 'cash' ? 'Cash-Gewinn' : 'Steuerlicher Gewinn (EÜR)'} – {selectedYear}
-          </DialogTitle>
-        </DialogHeader>
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+        <DialogHeader><DialogTitle>{steuer ? 'Gewinn' : 'Betrieblich übrig'} {selectedYear}</DialogTitle></DialogHeader>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {steuer
+            ? 'So rechnet das Finanzamt: Anschaffungen zählen nur mit der Abschreibung dieses Jahres.'
+            : 'So viel Geld blieb aus dem Betrieb übrig. Anschaffungen zählen mit dem vollen Kaufpreis.'}
+        </p>
 
-        <div className="space-y-5 text-sm">
-          {/* ── Drei Gewinne im Vergleich ─── */}
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="bg-muted/50 px-4 py-2 flex items-center gap-1.5 border-b">
-              <span className="text-xs font-semibold">Die drei Gewinne im Vergleich</span>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs text-xs">
-                    Die drei Werte unterscheiden sich in der Behandlung von Privatausgaben und Abschreibungen (AfA).
-                    Der Saldo zeigt Cash-Positionen; der steuerliche Gewinn ist die Basis fürs Finanzamt.
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            <div className="grid grid-cols-3 divide-x text-center">
-              {[
-                {
-                  label: 'Saldo YTD',
-                  value: data.einnahmenGesamt - data.betriebsausgabenGesamt - data.sonderausgaben - data.privatAusgaben,
-                  color: 'text-primary',
-                  formula: 'Einnahmen − alle Ausgaben inkl. Privat/Sonder',
-                  detail: 'Wie viel Geld ist wirklich geflossen?',
-                },
-                {
-                  label: 'Cash-Gewinn',
-                  value: data.betriebsergebnisCashflow,
-                  color: 'text-primary',
-                  formula: 'Einnahmen − Betriebsausgaben (voller Kaufpreis)',
-                  detail: 'Ohne Privat & Sonderausgaben, mit vollem Investitionsabzug',
-                },
-                {
-                  label: 'Steuerlicher Gewinn',
-                  value: data.betriebsergebnisNachAfa,
-                  color: 'text-warning',
-                  formula: 'Netto-Einnahmen − Netto-BA − zeitanteilige AfA',
-                  detail: 'Basis für Einkommensteuer (EÜR)',
-                },
-              ].map(({ label, value, color, formula, detail }) => (
-                <div key={label} className="px-3 py-3">
-                  <div className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">{label}</div>
-                  <div className={`text-base font-bold ${color}`}>{fmt(value)}</div>
-                  <div className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed">{formula}</div>
-                  <div className="text-[11px] italic text-muted-foreground/70 mt-0.5">{detail}</div>
-                </div>
-              ))}
-            </div>
-            {data.privatAusgaben > 0 && (
-              <div className="px-4 py-2 bg-muted/30 border-t text-[11px] text-muted-foreground">
-                <strong>Warum ist Saldo kleiner als Cash-Gewinn?</strong>&nbsp;
-                Weil {fmt(data.privatAusgaben)} an Privat-/Sonderausgaben den Saldo senken, aber <em>nicht</em> den betrieblichen Gewinn mindern.
-              </div>
-            )}
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Einnahmen</h3>
+          <div className={block}><DefList>{ein.length ? ein.map(([c, v]) => <DefRow key={c} label={name(c)} value={fmt(v)} />) : <DefRow label="Keine" value={fmt(0)} />}</DefList></div>
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Betriebsausgaben</h3>
+          <div className={block}>
+            <DefList>
+              {aus.map(([c, v]) => <DefRow key={c} label={name(c)} value={minus(v)} />)}
+              {steuer && euer.afaJahresbetrag > 0 && <DefRow label="Abschreibung der Anschaffungen" value={minus(euer.afaJahresbetrag)} />}
+              {steuer && euer.kmPauschaleBetrag > 0 && <DefRow label="Kilometerpauschale" value={minus(euer.kmPauschaleBetrag)} />}
+              {steuer && euer.verpflegungsmehraufwand > 0 && <DefRow label="Verpflegung auf Reisen" value={minus(euer.verpflegungsmehraufwand)} />}
+              {steuer && euer.zahlungsgebuehren > 0 && <DefRow label="Zahlungsgebühren" value={minus(euer.zahlungsgebuehren)} />}
+              {ohneAbzug > 0 && <DefRow label={`${name('fahrzeugkosten')} über ${fmt(ohneAbzug)}`} hint="nicht abgezogen, das Fahrzeug ist privat, dafür gilt die Kilometerpauschale" value={fmt(0)} />}
+            </DefList>
           </div>
+        </section>
 
-          {/* Erklärung */}
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-2">
-            <p className="font-semibold text-primary">
-              {variant === 'cash' ? 'Was ist der Cash-Gewinn?' : 'Was ist der steuerliche Gewinn?'}
-            </p>
-            {variant === 'cash' ? (
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                Der Cash-Gewinn zeigt, wie viel <strong>echtes Geld</strong> durch deine Geschäftstätigkeit übrig geblieben ist:
-                Einnahmen minus alle Betriebsausgaben mit vollem Kaufpreis. Ideal um zu sehen, was wirklich auf dem Konto passiert ist.
-              </p>
-            ) : (
-              <>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  Der steuerliche Gewinn ist der Betrag, den das <strong>Finanzamt als Gewinn</strong> ansetzt.
-                  Bei Wirtschaftsgütern &gt; 800 € netto wird nicht der volle Kaufpreis, sondern nur die
-                  <strong> zeitanteilige Abschreibung (AfA)</strong> als Betriebsausgabe anerkannt.
-                </p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  Nutze diesen Wert als Basis für deine <strong>Steuerrücklage</strong>!
-                </p>
-              </>
-            )}
+        <div className={block}><DefRow strong label={steuer ? 'Gewinn' : 'Betrieblich übrig'} value={fmt(steuer ? euer.gewinn : betriebsergebnis)} /></div>
+
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Zum Vergleich</h3>
+          <div className={block}>
+            <DefList>
+              {steuer
+                ? <DefRow label="Betrieblich übrig" hint="Anschaffungen mit dem vollen Kaufpreis" value={fmt(betriebsergebnis)} />
+                : <DefRow label="Gewinn für die Steuer" hint="Anschaffungen nur mit der Abschreibung" value={fmt(euer.gewinn)} />}
+              <DefRow label="Übrig nach allem" hint={privat > 0 ? `auch nach ${fmt(privat)} für Privates und Vorsorge` : 'Einnahmen minus alle Ausgaben'} value={fmt(saldo)} />
+            </DefList>
           </div>
-
-          {/* ── Einnahmen ─── */}
-          <div className="rounded-lg border p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-positive" />
-              <span className="font-semibold text-positive">Einnahmen</span>
-              <span className="ml-auto font-bold text-positive">{fmt(data.einnahmenGesamt)}</span>
-            </div>
-            <div className="divide-y">
-              {Array.from(data.einnahmenByCategory.entries())
-                .sort(([, a], [, b]) => b - a)
-                .map(([cat, val]) => (
-                  <div key={cat} className="flex justify-between py-1.5 text-xs">
-                    <span className="text-muted-foreground">{CATEGORY_LABELS[cat] ?? cat}</span>
-                    <span className="font-medium">{fmt(val)}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-
-          {/* ── Betriebsausgaben ─── */}
-          <div className="rounded-lg border p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <TrendingDown className="h-4 w-4 text-destructive" />
-              <span className="font-semibold text-destructive">Betriebsausgaben</span>
-              <span className="ml-auto font-bold text-destructive">− {fmt(data.betriebsausgabenGesamt)}</span>
-            </div>
-            <div className="divide-y">
-              {Array.from(data.ausgabenByCategory.entries())
-                .sort(([, a], [, b]) => b - a)
-                .map(([cat, val]) => (
-                  <div key={cat} className="flex justify-between py-1.5 text-xs">
-                    <span className="text-muted-foreground">{CATEGORY_LABELS[cat] ?? cat}</span>
-                    <span className="font-medium">− {fmt(val)}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-
-          {/* ── Ergebnis (Cashflow-Basis) – nur bei Cash-Variante ─── */}
-          {variant === 'cash' && (
-            <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">Cash-Gewinn</span>
-                <span className="text-lg font-bold text-primary">{fmt(data.betriebsergebnisCashflow)}</span>
-              </div>
-              <div className="text-[11px] text-muted-foreground space-y-1">
-                <div className="flex justify-between">
-                  <span>Einnahmen</span>
-                  <span>{fmt(data.einnahmenGesamt)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>− Betriebsausgaben (inkl. voller Kaufpreis AfA/GWG)</span>
-                  <span>− {fmt(data.betriebsausgabenGesamt)}</span>
-                </div>
-                <div className="border-t pt-1 flex justify-between font-semibold">
-                  <span>= Cash-Gewinn</span>
-                  <span>{fmt(data.betriebsergebnisCashflow)}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── Steuerlicher Gewinn (AfA-korrigiert) – nur bei AfA-Variante ─── */}
-          {variant === 'afa' && (
-            <div className="rounded-lg border border-warning/40 bg-warning/5 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">Steuerlicher Gewinn (EÜR)</span>
-                <span className="text-lg font-bold text-warning">{fmt(data.betriebsergebnisNachAfa)}</span>
-              </div>
-              <div className="text-[11px] space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Betriebseinnahmen (Netto)</span>
-                  <span className="font-medium">{fmt(data.einnahmenNettoGesamt)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">− Betriebsausgaben Netto (ohne Anlagevermögen &gt; 800 €)</span>
-                  <span className="font-medium">− {fmt(data.ausgabenOhneAnlageNetto)}</span>
-                </div>
-                <div className="flex justify-between text-primary">
-                  <span>− Zeitanteilige AfA Anlagevermögen ({selectedYear})</span>
-                  <span>− {fmt(data.afaOnlyAbschreibung)}</span>
-                </div>
-                {fahrtAbsetzbar > 0 && (
-                  <div className="flex justify-between text-primary">
-                    <span>− km-Pauschale Fahrtenbuch ({fahrtKmDienst.toFixed(0)} km)</span>
-                    <span>− {fmt(fahrtAbsetzbar)}</span>
-                  </div>
-                )}
-                {data.afaVollkaufpreis > 0 && (
-                  <div className="flex justify-between text-[11px] text-muted-foreground pl-4">
-                    <span>davon AfA-Anlagen (Kaufpreis: {fmt(data.afaVollkaufpreis)}, nur zeitanteilig absetzbar)</span>
-                  </div>
-                )}
-                <div className="border-t pt-1 flex justify-between font-bold">
-                  <span>= Steuerlicher Gewinn</span>
-                  <span className="text-warning">{fmt(data.betriebsergebnisNachAfa)}</span>
-                </div>
-              </div>
-              {data.betriebsergebnisNachAfa !== data.betriebsergebnisCashflow && (
-                <div className="rounded bg-muted/50 p-2 text-[11px] text-muted-foreground">
-                  <strong>Vergleich zum Cash-Gewinn:</strong> Der Cash-Gewinn beträgt {fmt(data.betriebsergebnisCashflow)}.
-                  Die Differenz entsteht durch netto-Basis (EÜR) sowie AfA-Korrektur (voller Kaufpreis vs. zeitanteilige Abschreibung).
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Nicht berücksichtigt ─── */}
-          {(data.sonderausgaben > 0 || data.privatAusgaben > 0) && (
-            <div className="rounded-lg bg-muted/50 border p-3 space-y-1.5">
-              <p className="text-[11px] font-medium">ℹ️ Nicht im Betriebsergebnis enthalten:</p>
-              {data.sonderausgaben > 0 && (
-                <div className="flex justify-between text-[11px] text-muted-foreground">
-                  <span>Sonderausgaben (Krankenversicherung, Spenden etc.)</span>
-                  <span>{fmt(data.sonderausgaben)}</span>
-                </div>
-              )}
-              {data.privatAusgaben > 0 && (
-                <div className="flex justify-between text-[11px] text-muted-foreground">
-                  <span>Private Ausgaben / Entnahmen</span>
-                  <span>{fmt(data.privatAusgaben)}</span>
-                </div>
-              )}
-              <p className="text-[11px] text-muted-foreground italic">
-                Diese Beträge fließen erst in die Einkommensteuererklärung ein, nicht ins Betriebsergebnis.
-              </p>
-            </div>
-          )}
-        </div>
+        </section>
       </DialogContent>
     </Dialog>
   );
 }
-

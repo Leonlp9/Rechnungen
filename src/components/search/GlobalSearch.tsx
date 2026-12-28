@@ -172,7 +172,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             if (!providerResults || providerResults.length === 0) return null;
             return (
               <div key={provider.id}>
-                <h2 className="px-4 pt-5 pb-1 text-[13px] font-medium text-muted-foreground">
+                <h2 className="px-4 pt-5 pb-1 text-sm font-medium text-muted-foreground">
                   {provider.label}
                 </h2>
                 <div data-list-group className="overflow-hidden bg-card">
@@ -196,7 +196,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[17px] leading-tight">{result.title}</span>
                             {result.subtitle && (
-                              <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                              <span className="mt-0.5 block truncate text-sm text-muted-foreground">
                                 {result.subtitle}
                               </span>
                             )}
@@ -216,7 +216,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           {query && (
             <button
               onClick={() => setPdfEnabled((v) => !v)}
-              className="mt-4 flex w-full items-center gap-2 px-4 py-3 text-[13px] text-muted-foreground"
+              className="mt-4 flex w-full items-center gap-2 px-4 py-3 text-sm text-muted-foreground"
             >
               <FileSearch className="h-4 w-4 shrink-0" />
               <span className="flex-1 text-left">Auch in PDF-Inhalten suchen</span>
@@ -254,7 +254,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 <X className="h-4 w-4" />
               </button>
             )}
-            <kbd className="hidden sm:flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 text-[11px] text-muted-foreground ml-2">
+            <kbd className="hidden sm:flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 text-xs text-muted-foreground ml-2">
               Esc
             </kbd>
           </div>
@@ -273,7 +273,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 PDF-Volltextsuche
               </label>
               {query && (
-                <span className="ml-auto text-[11px] text-muted-foreground">
+                <span className="ml-auto text-xs text-muted-foreground">
                   {loading ? 'Suche läuft…' : `${totalResults} Treffer`}
                 </span>
               )}
@@ -315,7 +315,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                   {idx > 0 && <CommandSeparator className="my-1" />}
                   <CommandGroup
                     heading={
-                      <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground px-2 py-1">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground px-2 py-1">
                         {provider.label}
                       </span>
                     }
@@ -341,7 +341,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                             )}
                           </div>
                           {result.categoryColor && (
-                            <span className={`shrink-0 text-[11px] rounded px-1.5 py-0.5 font-medium ${result.categoryColor}`}>
+                            <span className={`shrink-0 text-xs rounded px-1.5 py-0.5 font-medium ${result.categoryColor}`}>
                               {result.category}
                             </span>
                           )}
@@ -355,7 +355,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           </CommandList>
 
           {/* Footer */}
-          <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">↑↓</kbd> Navigieren</span>
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">↵</kbd> Auswählen</span>
             <span className="flex items-center gap-1"><kbd className="rounded border border-border bg-muted px-1">Esc</kbd> Schließen</span>

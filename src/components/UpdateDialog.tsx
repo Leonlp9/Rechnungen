@@ -89,7 +89,7 @@ export function UpdateDialog({
           </p>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-[13px] text-destructive">
+            <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>Letzter Versuch: {error}</span>
             </div>
@@ -97,17 +97,17 @@ export function UpdateDialog({
 
           {releaseNotes && (
             <div className="max-h-40 overflow-y-auto rounded-xl bg-muted/50 p-3">
-              <p className="mb-1 text-[13px] font-semibold text-foreground">Was ist neu?</p>
+              <p className="mb-1 text-sm font-semibold text-foreground">Was ist neu?</p>
               {/* Changelogs enthalten lange Links – die müssen umbrechen,
                   sonst schiebt sich der Kasten seitwärts auf. */}
-              <p className="text-[13px] break-words whitespace-pre-wrap text-muted-foreground">
+              <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
                 {releaseNotes}
               </p>
             </div>
           )}
 
           {mobile && !cached && (
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="text-sm leading-snug text-muted-foreground">
               Android fragt am Ende selbst nach, ob installiert werden darf – das ist normal.
             </p>
           )}
@@ -134,7 +134,7 @@ export function UpdateDialog({
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-right text-[13px] text-muted-foreground tabular-nums">{progress}%</p>
+            <p className="text-right text-sm text-muted-foreground tabular-nums">{progress}%</p>
           </div>
         </div>
       )}
@@ -150,7 +150,7 @@ export function UpdateDialog({
                   bleiben dabei erhalten.
                 </span>
               </div>
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="text-sm leading-snug text-muted-foreground">
                 Nichts passiert? Dann hat Android die Installation aus dieser Quelle noch nicht
                 erlaubt. Die Datei bleibt gespeichert und wird nicht erneut geladen.
               </p>

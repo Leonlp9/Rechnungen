@@ -54,53 +54,62 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: var(--r-sm);
+    --radius-md: var(--r-md);
+    --radius-lg: var(--r-lg);
+    --radius-xl: var(--r-xl);
+    --radius-2xl: var(--r-2xl);
+    --radius-3xl: var(--r-3xl);
+    --radius-4xl: var(--r-4xl);
 }
 
 :root {
     /* Akzent – in den Einstellungen wählbar (siehe lib/akzent.ts). */
-    --brand: #2F66DE;
+    --brand: #2448C7;
     --brand-foreground: #FFFFFF;
 
-    --background: #F4F4F6;
-    --foreground: #18181B;
+    --background: #FFFFFF;
+    --foreground: #16191F;
     --card: #FFFFFF;
-    --card-foreground: #18181B;
+    --card-foreground: #16191F;
     --popover: #FFFFFF;
-    --popover-foreground: #18181B;
+    --popover-foreground: #16191F;
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
-    --secondary: #E9E9ED;
-    --secondary-foreground: #18181B;
-    --muted: #EBEBEF;
-    --muted-foreground: #62626B;
-    --accent: #E9E9ED;
-    --accent-foreground: #18181B;
-    --destructive: #D0342C;
-    --positive: #0B7A45;
-    --warning: #9A5B00;
-    --border: #E4E4E8;
-    --input: #D2D2D8;
+    --secondary: #F1F3F6;
+    --secondary-foreground: #16191F;
+    --muted: #F1F3F6;
+    --muted-foreground: #5D6470;
+    --accent: #E6E9EF;
+    --accent-foreground: #16191F;
+    --destructive: #B9271F;
+    --positive: #17713F;
+    --warning: #8A5A00;
+    --border: #DCDFE5;
+    --input: #C6CAD2;
     --ring: color-mix(in oklab, var(--brand) 55%, transparent);
     --chart-1: var(--brand);
-    --chart-2: #0B7A45;
+    --chart-2: #17713F;
     --chart-3: #C77700;
     --chart-4: #7A5AE0;
     --chart-5: #8A909B;
     --radius: 0.5rem;
-    --sidebar: #F4F4F6;
-    --sidebar-foreground: #18181B;
+    /* Genau drei Ecken: 4 px für Kleines, 6 px für alles, was man bedient,
+       8 px für Flächen. Alle rounded-*-Klassen landen auf einem dieser Werte. */
+    --r-sm: 4px;
+    --r-md: 6px;
+    --r-lg: 6px;
+    --r-xl: 8px;
+    --r-2xl: 8px;
+    --r-3xl: 8px;
+    --r-4xl: 8px;
+    --sidebar: #F6F7F9;
+    --sidebar-foreground: #16191F;
     --sidebar-primary: var(--brand);
     --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: #E6E6EA;
-    --sidebar-accent-foreground: #18181B;
-    --sidebar-border: #DFDFE4;
+    --sidebar-accent: #E6E9EF;
+    --sidebar-accent-foreground: #16191F;
+    --sidebar-border: #DCDFE5;
     --sidebar-ring: var(--ring);
 
     /* Bewegung: kurz und ohne Nachfedern. */
@@ -110,41 +119,42 @@
 }
 
 .dark {
-    --brand: #3570E6;
-    --brand-foreground: #FFFFFF;
+    --brand: #93AAFF;
+    --brand-foreground: #10183A;
+    color-scheme: dark;
 
-    --background: #121214;
-    --foreground: #F2F2F4;
-    --card: #1B1B1E;
-    --card-foreground: #F2F2F4;
-    --popover: #222226;
-    --popover-foreground: #F2F2F4;
+    --background: #0F1114;
+    --foreground: #ECEEF2;
+    --card: #0F1114;
+    --card-foreground: #ECEEF2;
+    --popover: #1A1D22;
+    --popover-foreground: #ECEEF2;
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
-    --secondary: #2A2A2E;
-    --secondary-foreground: #F2F2F4;
-    --muted: #252528;
-    --muted-foreground: #97979F;
-    --accent: #29292D;
-    --accent-foreground: #F2F2F4;
+    --secondary: #1D2026;
+    --secondary-foreground: #ECEEF2;
+    --muted: #1D2026;
+    --muted-foreground: #9AA1AD;
+    --accent: #252A32;
+    --accent-foreground: #ECEEF2;
     --destructive: #F0635A;
     --positive: #4CC38A;
     --warning: #E0A23B;
-    --border: rgb(255 255 255 / 7%);
-    --input: rgb(255 255 255 / 14%);
+    --border: #282C34;
+    --input: #474D58;
     --ring: color-mix(in oklab, var(--brand) 70%, transparent);
     --chart-1: #6C8FF5;
     --chart-2: #4CC38A;
     --chart-3: #E0A23B;
     --chart-4: #A48BF0;
     --chart-5: #7C838E;
-    --sidebar: #121214;
-    --sidebar-foreground: #F2F2F4;
+    --sidebar: #14171B;
+    --sidebar-foreground: #ECEEF2;
     --sidebar-primary: var(--brand);
     --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: #252528;
-    --sidebar-accent-foreground: #F2F2F4;
-    --sidebar-border: rgb(255 255 255 / 9%);
+    --sidebar-accent: #252A32;
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: #282C34;
     --sidebar-ring: var(--ring);
 }
 
@@ -199,85 +209,78 @@
 
 /* In der Seitenleiste liegt der Ring innen – außen stieße er an die Kante
    der Leiste und sähe aus wie ein Rahmen um den aktiven Eintrag. */
-aside :where(a, button):focus-visible {
+aside :where(a, button):focus-visible,
+[data-reiter]:focus-visible,
+[data-segmented] > button:focus-visible {
   outline-offset: -2px;
 }
 
 /* ══════════════════════════════════════════
-   Klevr-Design
+   Am Rechner: ein Maß für alles
    ══════════════════════════════════════════
-   Eine durchgehende Fläche: Seitenleiste und Inhalt haben denselben Grund,
-   Karten heben sich nur durch ihre Helligkeit ab, nicht durch Rahmen. Blau
-   bleibt Knöpfen und Schaltern vorbehalten; Häkchen sind weiß auf dunkel
-   (bzw. dunkel auf hell). Gilt nicht für Apple, One UI und Windows. */
-html:not(.apple26):not(.oneui):not(.windows11) :where([data-panel], [data-stat-strip], [data-settings-group], .border.border-border.bg-card):not([role="dialog"] *) {
-  border-color: transparent;
+   Jedes Bedienelement ist 32 px hoch, jede Fläche hat eine feine Linie. Die
+   Werte stehen außerhalb der Ebenen und gewinnen damit gegen einzelne Klassen
+   auf den Seiten – so kann keine Seite mehr eigene Höhen einführen. Die
+   übrigen Designs (Apple, One UI, Windows) bringen am Rechner nur noch ihre
+   Farben mit; ihre Formen gelten auf dem Handy. */
+@media (max-width: 767px) {
+  .apple26, .oneui, .windows11 {
+    --r-sm: calc(var(--radius) * 0.6);
+    --r-md: calc(var(--radius) * 0.8);
+    --r-lg: var(--radius);
+    --r-xl: calc(var(--radius) * 1.4);
+    --r-2xl: calc(var(--radius) * 1.8);
+    --r-3xl: calc(var(--radius) * 2.2);
+    --r-4xl: calc(var(--radius) * 2.6);
+  }
 }
-/* Einstellungen: Zeilen trennt der Abstand, keine Linie. */
-html:not(.apple26):not(.oneui):not(.windows11) [data-settings-group] > * {
-  border-color: transparent;
-}
+@media (min-width: 768px) {
+  :root {
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.45;
+  }
+  body { font-size: 0.8125rem; line-height: 1.45; }
 
-/* Seitenleiste: ruhige Einträge, der gewählte hell unterlegt. Zwischen den
-   Gruppen steht eine Linie; der Name bleibt für Vorleseprogramme erhalten. */
-html:not(.apple26):not(.oneui):not(.windows11) :where([data-sidebar], [data-settings-nav]) {
-  border-right-color: transparent;
-}
-html:not(.apple26):not(.oneui):not(.windows11) [data-sidebar] nav a:not([aria-current="page"]):not(:hover),
-html:not(.apple26):not(.oneui):not(.windows11) [data-settings-nav] button:not([aria-current="page"]):not(:hover) {
-  color: var(--muted-foreground);
-}
-html:not(.apple26):not(.oneui):not(.windows11) [data-settings-nav] button[aria-current="page"] {
-  background: var(--sidebar-accent);
-}
-html:not(.apple26):not(.oneui):not(.windows11) [data-nav-group] {
-  height: 1px;
-  margin: 0.625rem;
-  padding: 0;
-  overflow: hidden;
-  font-size: 0;
-  background: var(--sidebar-border);
-}
+  input[data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-search-field],
+  [data-segmented],
+  [data-slot="button"]:not(.h-auto):not([data-size="xs"]):not([data-size="icon-xs"]):not([data-size="icon-sm"]) {
+    height: 2rem;
+    min-height: 0;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+  }
+  [data-slot="button"]:not(.h-auto)[data-size^="icon"]:not([data-size="icon-xs"]):not([data-size="icon-sm"]) { width: 2rem; }
+  [data-slot="button"] > svg { margin-inline: 0; }
+  textarea[data-slot="input"] { border-radius: 6px; font-size: 0.8125rem; }
 
-/* Felder und Auswahllisten sind gefüllt. */
-html:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], [data-slot="select-trigger"], textarea) {
-  background-color: #FFFFFF;
-}
-html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], [data-slot="select-trigger"], textarea) {
-  background-color: #28282C;
-  border-color: rgb(255 255 255 / 10%);
-}
-html.dark:not(.apple26):not(.oneui):not(.windows11) [data-slot="select-trigger"]:hover {
-  background-color: #2E2E33;
-}
-html.dark:not(.apple26):not(.oneui):not(.windows11) :where([data-slot="input"], textarea)::placeholder {
-  color: #85858D;
-}
+  /* Felder und Knöpfe nebeneinander: gleiche Linie, gleiche (keine) Füllung */
+  input[data-slot="input"], textarea, [data-slot="select-trigger"], [data-slot="checkbox"]:not([data-state="checked"]) { background-color: transparent; }
 
-/* Schalter: weißer Knopf, ausgeschaltet grau. */
-html:not(.apple26):not(.oneui):not(.windows11) [data-slot="switch-thumb"] {
-  background-color: #FFFFFF;
-}
-html.dark:not(.apple26):not(.oneui):not(.windows11) [data-slot="switch"][data-state="unchecked"] {
-  background-color: #47474D;
-}
+  /* Suchfeld: dieselbe Hülle wie jedes andere Feld */
+  [data-search-field] { border: 1px solid var(--input); background: transparent; padding-block: 0; padding-inline: 0.625rem; }
+  [data-search-field]:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  [data-search-field] input { font-size: 0.8125rem; }
 
-/* Häkchen in der Schriftfarbe statt in der Akzentfarbe. */
-html:not(.apple26):not(.oneui):not(.windows11) [data-slot="checkbox"][data-state="checked"] {
-  border-color: var(--foreground);
-  background-color: var(--foreground);
-  color: var(--background);
-}
-html:not(.apple26):not(.oneui):not(.windows11) input[type="checkbox"] {
-  accent-color: var(--foreground);
-}
+  /* Reiter: Unterstrich */
+  [data-slot="tabs-list"] { height: 2rem; padding: 0; gap: 0.25rem; border-radius: 0; background: transparent; border-bottom: 1px solid var(--border); }
+  [data-slot="tabs-trigger"] { height: 100%; flex: none; padding-inline: 0.75rem; border: 0; border-radius: 0; background: transparent !important; box-shadow: none !important; }
+  [data-slot="tabs-trigger"][data-state="active"] { box-shadow: inset 0 -2px var(--primary) !important; }
 
-/* Umschalter: das gewählte Feld liegt heller auf der Spur. */
-html:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-selected] {
-  background-color: #FFFFFF;
-}
-html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-selected] {
-  background-color: #3D3D43;
+  /* Tabellen: gleiche Zeilen, gleicher Rand */
+  [data-slot="table-head"] { height: 2rem; font-size: 0.8125rem; }
+  [data-slot="table-cell"] { height: 2.375rem; padding-block: 0.1875rem; }
+  [data-slot="table-head"]:first-child, [data-slot="table-cell"]:first-child { padding-left: 1rem; }
+  [data-slot="table-head"]:last-child, [data-slot="table-cell"]:last-child { padding-right: 1rem; }
+  [data-slot="table-row"][data-selected="true"] { background: color-mix(in oklab, var(--primary) 9%, transparent); }
+
+  .dark [data-slot="switch"][data-state="unchecked"] { background: var(--input); }
+  /* Schalter 36 × 20 */
+  [data-slot="switch"] { width: 2.25rem; height: 1.25rem; }
+  [data-slot="switch-thumb"] { width: 1rem; height: 1rem; background: #FFFFFF; }
+  .dark [data-slot="switch-thumb"][data-state="checked"] { background: var(--primary-foreground); }
+  [data-slot="switch-thumb"][data-state="checked"] { transform: translateX(1.0625rem); translate: none; }
 }
 
 /* ── Rechnung schreiben: Positionen ──
@@ -443,6 +446,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 
 /* Mica im Dunkeln: eine entsättigte Aufhellung, keine Farbe. Der blaugrüne
    Schleier der hellen Fassung legte sich sonst wie Schmutz über das Grau. */
+@media (max-width: 767px){
 .windows11.dark body {
   background-image:
     radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.035) 0%, transparent 55%),
@@ -645,15 +649,10 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    So sieht Windows 11 aus: links die Navigationsspalte auf der Fensterfarbe,
    rechts der Inhalt auf einer helleren Fläche mit abgerundeter oberer Ecke.
    Nur am Rechner – auf dem Handy gibt es keine Spalte daneben. */
-@media (min-width: 768px) {
-  .windows11 main {
-    background: var(--w11-layer);
-    border-top-left-radius: var(--w11-overlay-radius);
-    box-shadow: inset 1px 1px 0 0 var(--w11-card-stroke);
-  }
 }
 
 /* ── Reiter als Pivot: Unterstrich statt Pille ── */
+@media (max-width: 767px){
 .windows11 [data-segmented] {
   background: transparent;
   border-radius: 0;
@@ -810,6 +809,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    Apples HIG: Liquid Glass gehört auf die Navigationsebene, die über dem
    Inhalt schwebt. Inhaltskarten bleiben deckend und damit lesbar.
    ══════════════════════════════════════════ */
+}
 
 .apple26 {
   /* systemGroupedBackground / secondarySystemGroupedBackground */
@@ -910,6 +910,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* ── Typografie: SF Pro, wo vorhanden ── */
+@media (max-width: 767px){
 .apple26 body,
 .apple26 button,
 .apple26 input,
@@ -1243,6 +1244,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   font-weight: 700;
   letter-spacing: -0.018em;
 }
+}
 @media (max-width: 767px) {
   .apple26 main h1 {
     font-size: 2.125rem;
@@ -1250,6 +1252,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
     letter-spacing: -0.024em;
   }
 }
+@media (max-width: 767px){
 .apple26 main h1 {
   /* In dieser Größe passt manches lange Wort in keine Handy-Zeile mehr –
      dann lieber umbrechen als rechts aus dem Bild laufen. */
@@ -1263,11 +1266,13 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* Mehr Seitenrand auf dem Handy – iOS setzt 16 pt statt 12 */
+}
 .apple26 {
   --app-main-px: 1rem;
 }
 
 /* ── Buttons: gefüllte Kapsel, getönte Kapsel, blauer Klartext ── */
+@media (max-width: 767px){
 .apple26 [data-slot="button"] {
   border-radius: 9999px;
   font-weight: 600;
@@ -1404,6 +1409,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    Hintergrund bekommt Farbe, damit es hinter dem Glas etwas zu sehen gibt.
    Alle Regeln stehen NACH dem Apple-Block, damit sie ihn bei gleicher
    Spezifität überschreiben. */
+}
 
 .liquid-glass {
   --lg-tint: rgba(255, 255, 255, 0.55);
@@ -1476,6 +1482,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* Farbiger Grund – ohne ihn wäre die Unschärfe unsichtbar */
+@media (max-width: 767px){
 .liquid-glass body {
   background:
     radial-gradient(ellipse 80% 60% at 15% 0%, oklch(0.86 0.09 265 / 55%) 0%, transparent 60%),
@@ -1669,6 +1676,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   -webkit-backdrop-filter: none;
   box-shadow: none;
 }
+}
 
 @media (max-width: 767px) {
   /* Der Knopf schwebt ÜBER dem Inhalt, statt eine eigene Zeile zu belegen.
@@ -1692,6 +1700,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* Gefüllte Eingabefelder werden zu Glasflächen */
+@media (max-width: 767px){
 .liquid-glass [data-slot="input"],
 .liquid-glass input:not([type="checkbox"]):not([type="radio"]),
 .liquid-glass textarea,
@@ -1817,6 +1826,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 /* Die Kopfleiste klebt oben im Scrollbereich. Sobald Inhalt darunter
    durchläuft, braucht sie eine Fläche – sonst schiebt sich Text hindurch.
    Themes mit eigener Behandlung (One UI) überschreiben das. */
+}
 [data-back-link] {
   background: color-mix(in oklab, var(--background) 92%, transparent);
   backdrop-filter: blur(12px);
@@ -1970,6 +1980,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* One UI Sans liegt auf Samsung-Geräten vor; sonst greift die Kette. */
+@media (max-width: 767px){
 .oneui body,
 .oneui button,
 .oneui input,
@@ -1991,6 +2002,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow-wrap: break-word;
+}
 }
 @media (max-width: 767px) {
   .oneui [data-page-header] {
@@ -2052,6 +2064,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    also hinter dem Symbol. Genau das ergibt sich hier von selbst, weil die
    Trennlinie am Zeilenkörper hängt, der nach der Symbolkachel anfängt.
    Flächenfarben ebenfalls am Gerät abgenommen: Karte #171619 auf #010101. */
+@media (max-width: 767px){
 .oneui [data-list-group],
 .oneui [data-slot="card"],
 .oneui [data-slot="table-container"] {
@@ -2336,9 +2349,12 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 /* Damit auch die große Überschrift im Inhalt den Fortschritt kennt, wird er
    nach oben durchgereicht: Die Leiste setzt ihn, <main> liest ihn über den
    gemeinsamen Vorfahren. */
+}
 .oneui [data-app-main] {
   --bar-progress: 1;
 }
+
+@media (max-width: 767px){
 
 .oneui [data-back-link],
 .oneui [data-back-link]:not([data-has-back]) {
@@ -2520,6 +2536,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 /* Auswahl- und Bestätigungsdialoge sitzen in One UI am UNTEREN Rand und
    nehmen fast die volle Breite ein – nicht mittig wie bei Material/iOS.
    Nur auf dem Handy: am Desktop bleibt der Dialog mittig. */
+}
 @media (max-width: 767px) {
   .oneui [data-slot="dialog-content"],
   .oneui [data-slot="alert-dialog-content"] {
@@ -2537,6 +2554,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* Griff des Blattes: One UI misst 36 x 4 dp (Material: 32 x 4) */
+@media (max-width: 767px){
 .oneui [data-sheet-grabber] > div {
   height: 4px;
   width: 36px;
@@ -2703,6 +2721,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 
 /* ── Bewegung: One UI fährt eine eigene Kurve ──
    cubic-bezier(0.22, 0.25, 0.00, 1.00) über 100–500 ms. */
+}
 .animations-enabled.oneui {
   --anim-duration-fast:   0.15s;
   --anim-duration-base:   0.30s;
@@ -2716,6 +2735,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   --anim-fadeup-y:        14px;
   --anim-fadeup-dur:      0.30s;
 }
+@media (max-width: 767px){
 .animations-enabled.oneui [data-slot="button"]:not(:disabled):active,
 .animations-enabled.oneui [data-mobile-nav] a:active,
 .animations-enabled.oneui [data-mobile-nav] button:active,
@@ -2732,6 +2752,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    haarfeine Kante trennt sie, ohne wie ein Rahmen zu wirken.
    Themes mit eigener Formensprache (Apple stapelt Flächen statt sie zu
    umranden) überschreiben das mit höherer Spezifität. */
+}
 [data-list-group] {
   /* Innen gezeichnet: Eine nach außen gezeichnete Kante wird von jedem
      Scrollbereich abgeschnitten, an dessen Rand die Gruppe bündig endet –
@@ -2985,6 +3006,8 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   --anim-fadeup-dur:      0.28s;
 }
 
+@media (max-width: 767px){
+
 .animations-enabled.apple26 [data-slot="button"]:not(:disabled):active,
 .animations-enabled.apple26 [data-mobile-nav] a:active,
 .animations-enabled.apple26 [data-mobile-nav] button:active {
@@ -2998,6 +3021,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
 }
 
 /* ── Windows 11 – Fluent Motion ── */
+}
 .animations-enabled.windows11 {
   --anim-duration-fast:   0.10s;
   --anim-duration-base:   0.18s;
@@ -3108,6 +3132,7 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
    Eingabe DARIN – beim Antippen saß dann eine zweite, hellere Pille im Feld.
    Steht am Dateiende und je Theme, weil die Fokus-Regeln dort vier Klassen
    bzw. Attribute tief sind; weniger reicht nicht. */
+@media (max-width: 767px){
 .apple26 [data-search-field] input:not([hidden]):focus-visible,
 .apple26 [data-list-group] input:not([hidden]):focus-visible,
 .apple26 [data-list-group] textarea:not([hidden]):focus-visible,
@@ -3125,4 +3150,37 @@ html.dark:not(.apple26):not(.oneui):not(.windows11) [data-segmented] > [data-sel
   box-shadow: none;
   outline: none;
 }
+}
 
+/* ─── Karten ──────────────────────────────────────────────────────────────────
+   Die Kartenbilder von OpenStreetMap gibt es nur hell und bunt. Der Filter
+   nimmt die Farbe heraus und dreht sie im dunklen Design um. Strecken und
+   Knöpfe liegen in eigenen Ebenen und bleiben davon unberührt. */
+:root { --karte-dienst: #2563EB; --karte-privat: #6B7280; }
+.dark { --karte-dienst: #5B9BFF; --karte-privat: #C3C8D0; }
+
+html .leaflet-container { background: var(--muted); font: inherit; }
+.leaflet-tile-pane { filter: grayscale(1) contrast(0.85) brightness(1.08); }
+.dark .leaflet-tile-pane { filter: grayscale(1) invert(1) contrast(0.8) brightness(0.75); }
+
+html .leaflet-container path.karte-rand { stroke: var(--card); stroke-opacity: 0.9; }
+html .leaflet-container path.karte-dienst { stroke: var(--karte-dienst); stroke-opacity: 1; }
+html .leaflet-container path.karte-privat { stroke: var(--karte-privat); stroke-opacity: 1; }
+html .leaflet-container path.karte-start { stroke: var(--foreground); fill: var(--card); }
+html .leaflet-container path.karte-ziel { stroke: var(--card); fill: var(--foreground); }
+
+html .leaflet-container .leaflet-bar { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; box-shadow: none; }
+html .leaflet-container .leaflet-bar a { width: 32px; height: 32px; line-height: 30px; font-size: 18px; font-weight: 400; background: var(--card); color: var(--foreground); border-bottom-color: var(--border); }
+html .leaflet-container .leaflet-bar a:hover { background: var(--muted); }
+html .leaflet-container .leaflet-bar a.leaflet-disabled { background: var(--card); color: var(--muted-foreground); opacity: 0.6; }
+
+html .leaflet-container .leaflet-control-attribution { background: color-mix(in oklab, var(--card) 80%, transparent); color: var(--muted-foreground); padding: 2px 6px; font-size: 11px; border-top-left-radius: 6px; }
+html .leaflet-container .leaflet-control-attribution a { color: inherit; }
+
+html .leaflet-container .leaflet-popup-content-wrapper,
+html .leaflet-container .leaflet-popup-tip { background: var(--popover); color: var(--popover-foreground); box-shadow: 0 0 0 1px var(--border); }
+html .leaflet-container .leaflet-popup-content-wrapper { border-radius: 8px; }
+html .leaflet-container .leaflet-popup-content { margin: 10px 28px 10px 14px; font-size: 13px; line-height: 1.45; }
+html .leaflet-container .leaflet-popup-content b { display: block; font-weight: 600; }
+html .leaflet-container .leaflet-popup-content span { display: block; color: var(--muted-foreground); }
+html .leaflet-container a.leaflet-popup-close-button { color: var(--muted-foreground); }

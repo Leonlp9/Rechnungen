@@ -190,7 +190,7 @@ export default function CustomersPage() {
                   <TableRow key={c.id} className="group cursor-pointer" onClick={() => { setEditing(c); setShowForm(true); }}>
                     <TableCell>
                       <div className="font-medium">{c.name}</div>
-                      {c.customer_number && <div className="text-[13px] text-muted-foreground">{c.customer_number}</div>}
+                      {c.customer_number && <div className="text-sm text-muted-foreground">{c.customer_number}</div>}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{[c.zip, c.city].filter(Boolean).join(' ') || '—'}</TableCell>
                     <TableCell className="text-muted-foreground">{c.email || c.phone || '—'}</TableCell>

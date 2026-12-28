@@ -1,10 +1,10 @@
 // Zeigt beim Erfassen/Bearbeitung eines Fremdwährungsbelegs, mit welchem Kurs
 // und zu welchem Euro-Betrag gebucht wird – bevor gespeichert wird.
 
-import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
-import { getRate, fmtOriginal, normalizeCurrency } from '@/lib/currency';
+import { fmtOriginal, normalizeCurrency } from '@/lib/currency';
 import { fmtCurrency } from '@/lib/utils';
+import { useStichtagskurs } from '@/hooks/useStichtagskurs';
 
 interface Props {
   /** Bruttobetrag in der Belegwährung */
@@ -14,30 +14,9 @@ interface Props {
   date: string;
 }
 
-type State =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'ok'; rate: number; rateDate: string }
-  | { kind: 'error'; message: string };
-
 export function CurrencyConversionHint({ brutto, currency, date }: Props) {
   const code = normalizeCurrency(currency);
-  const [state, setState] = useState<State>({ kind: 'idle' });
-
-  useEffect(() => {
-    if (code === 'EUR' || !date) {
-      setState({ kind: 'idle' });
-      return;
-    }
-    let cancelled = false;
-    setState({ kind: 'loading' });
-    getRate(code, date)
-      .then((r) => { if (!cancelled) setState({ kind: 'ok', rate: r.rate, rateDate: r.rateDate }); })
-      .catch((e) => {
-        if (!cancelled) setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
-      });
-    return () => { cancelled = true; };
-  }, [code, date]);
+  const state = useStichtagskurs(code, date);
 
   if (state.kind === 'idle') return null;
 

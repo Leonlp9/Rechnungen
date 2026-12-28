@@ -24,7 +24,7 @@ export function SettingsSection({
     <section className={cn('space-y-2', className)} {...rest}>
       <div>
         <h2 className="text-[15px] font-semibold">{title}</h2>
-        {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
       <div data-settings-group className="divide-y divide-border rounded-xl border border-border bg-card">{children}</div>
     </section>
@@ -50,7 +50,7 @@ export function SettingsRow({
     <div className={cn('px-4 py-3', stacked ? 'space-y-3' : 'flex min-h-[52px] items-center gap-6')}>
       <div className="min-w-0 flex-1">
         <label htmlFor={htmlFor} className="block text-sm font-medium">{label}</label>
-        {hint && <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{hint}</p>}
+        {hint && <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{hint}</p>}
       </div>
       {children && <div className={cn(!stacked && 'shrink-0')}>{children}</div>}
     </div>

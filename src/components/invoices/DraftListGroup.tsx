@@ -40,7 +40,7 @@ export function DraftListGroup({ drafts, onOpen, onDelete, title, footer }: Prop
             </span>
             <span data-row-body className="ml-3 flex min-h-[44px] min-w-0 flex-1 flex-col justify-center border-b border-border py-2 pr-3">
               <span className="truncate text-[17px] leading-tight">{draft.fileName}</span>
-              <span className="mt-0.5 truncate text-[13px] text-muted-foreground">
+              <span className="mt-0.5 truncate text-sm text-muted-foreground">
                 {format(new Date(draft.addedAt), 'dd.MM.yyyy, HH:mm', { locale: de })}
               </span>
             </span>

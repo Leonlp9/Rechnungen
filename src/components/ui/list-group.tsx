@@ -39,7 +39,7 @@ export function ListGroup({ title, footer, children, className }: ListGroupProps
   return (
     <section className={cn('space-y-1.5', className)}>
       {title && (
-        <h2 data-list-title className="px-4 text-[13px] font-medium text-muted-foreground">{title}</h2>
+        <h2 data-list-title className="px-4 text-sm font-medium text-muted-foreground">{title}</h2>
       )}
       {/* Trennlinie der letzten Zeile entfällt – dafür der :last-child-Griff */}
       <div
@@ -48,7 +48,7 @@ export function ListGroup({ title, footer, children, className }: ListGroupProps
       >
         {children}
       </div>
-      {footer && <p className="px-4 text-[13px] leading-snug text-muted-foreground">{footer}</p>}
+      {footer && <p className="px-4 text-sm leading-snug text-muted-foreground">{footer}</p>}
     </section>
   );
 }
@@ -109,7 +109,7 @@ function RowInner({
           >
             {label}
           </span>
-          {hint && <span data-row-hint className="mt-0.5 block truncate text-[13px] text-muted-foreground">{hint}</span>}
+          {hint && <span data-row-hint className="mt-0.5 block truncate text-sm text-muted-foreground">{hint}</span>}
         </span>
         {value && <span data-row-value className="shrink-0 text-[17px] text-muted-foreground">{value}</span>}
         {trailing}

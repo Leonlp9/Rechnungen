@@ -149,7 +149,7 @@ function Zeile({
         <span
           className={cn(
             'mt-0.5 block truncate text-muted-foreground',
-            gross ? 'text-[13px]' : 'text-[11px] leading-snug',
+            gross ? 'text-sm' : 'text-xs leading-snug',
           )}
         >
           {BAUSTEIN_BESCHREIBUNG[baustein.typ]}
@@ -218,7 +218,7 @@ function Spaltenbereich({ b, aktionen }: { b: SpaltenBaustein; aktionen: ListenA
           <div key={spalte.id} className="space-y-2 rounded-lg border border-dashed border-border bg-background/60 p-2">
             <div className="flex items-center gap-2">
               <span className={cn('font-medium', handy ? 'text-[15px]' : 'text-xs')}>Spalte {i + 1}</span>
-              <span className={cn('tabular-nums text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+              <span className={cn('tabular-nums text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
                 {prozent} %
               </span>
               <input
@@ -249,7 +249,7 @@ function Spaltenbereich({ b, aktionen }: { b: SpaltenBaustein; aktionen: ListenA
             <Bausteinliste bausteine={spalte.bausteine} spalteId={spalte.id} aktionen={aktionen} />
 
             {spalte.bausteine.length === 0 && (
-              <p className={cn('px-1 text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+              <p className={cn('px-1 text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
                 Noch leer. Ein Baustein aus der Hauptliste kommt über sein Menü hierher.
               </p>
             )}

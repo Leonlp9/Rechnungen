@@ -17,6 +17,7 @@ import { KanbanBoard } from '@/components/lists/KanbanBoard';
 import { Pinboard } from '@/components/lists/Pinboard';
 import { Button } from '@/components/ui/button';
 import { Plus, Trash2, CheckSquare, Kanban, StickyNote, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageActions } from '@/components/layout/Topbar';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { ListGroup, ListRow } from '@/components/ui/list-group';
@@ -39,7 +40,6 @@ export default function ListsPage() {
   const { lists, addList, updateList, deleteList, renameList } = useListsStore();
   const [selectedId, setSelectedId] = useState<string | null>(lists[0]?.id ?? null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
   const [loeschen, setLoeschen] = useState<AppList | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -131,7 +131,7 @@ export default function ListsPage() {
                     <span data-row-body className="ml-3 flex min-h-[44px] min-w-0 flex-1 items-center gap-2 border-b border-border py-2 pr-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[17px] leading-tight">{l.name}</span>
-                        <span className="mt-0.5 block text-[13px] text-muted-foreground">{TYPE_LABEL[l.type]}</span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">{TYPE_LABEL[l.type]}</span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
                     </span>
@@ -183,46 +183,20 @@ export default function ListsPage() {
 
   return (
     <div className="flex h-full overflow-hidden">
+      <PageActions><Button onClick={() => setDialogOpen(true)}><Plus />Neue Liste</Button></PageActions>
       {/* ── Linke Spalte: alle Listen ── */}
       <div
-        className={cn(
-          'flex shrink-0 flex-col overflow-hidden border-r border-border',
-          panelOpen ? 'w-60' : 'w-11',
-        )}
+        className="flex w-56 shrink-0 flex-col overflow-hidden border-r border-border"
       >
-        <div className={cn('flex h-14 shrink-0 items-center border-b border-border', panelOpen ? 'gap-1 pr-2 pl-4' : 'justify-center')}>
-          {panelOpen && <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">Listen</h1>}
-          {panelOpen && (
-            <button
-              type="button"
-              onClick={() => setDialogOpen(true)}
-              title="Neue Liste"
-              aria-label="Neue Liste"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          )}
-          <button
-            type="button"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            title={panelOpen ? 'Spalte einklappen' : 'Spalte ausklappen'}
-            aria-label={panelOpen ? 'Spalte einklappen' : 'Spalte ausklappen'}
-            onClick={() => setPanelOpen((o) => !o)}
-          >
-            {panelOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </button>
-        </div>
-
-        <div className={cn('flex-1 space-y-0.5 overflow-y-auto p-2', !panelOpen && 'hidden')}>
+        <div className="flex-1 space-y-0.5 overflow-y-auto px-3.5 py-3">
           {lists.length === 0 && (
-            <p className="px-2 pt-3 text-[13px] text-muted-foreground">Noch keine Liste.</p>
+            <p className="px-2 pt-3 text-sm text-muted-foreground">Noch keine Liste.</p>
           )}
           {lists.map((l) => (
             <div
               key={l.id}
               className={cn(
-                'group flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
+                'group flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
                 selectedId === l.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               onClick={() => setSelectedId(l.id)}

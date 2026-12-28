@@ -149,8 +149,8 @@ export function DraftsPanel({ open, onClose }: Props) {
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.5rem)' }}
             >
               <div className="flex items-baseline justify-between px-1">
-                <h2 className="text-[22px] font-bold tracking-tight">Entwürfe</h2>
-                <span className="text-[13px] text-muted-foreground">
+                <h2 className="text-2xl font-bold tracking-tight">Entwürfe</h2>
+                <span className="text-sm text-muted-foreground">
                   {drafts.length === 0 ? 'keine' : `${drafts.length} offen`}
                 </span>
               </div>
@@ -159,7 +159,7 @@ export function DraftsPanel({ open, onClose }: Props) {
                 <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
                   <FileText className="h-10 w-10 text-muted-foreground/30" />
                   <p className="text-[15px] text-muted-foreground">Keine Entwürfe vorhanden</p>
-                  <p className="text-[13px] leading-snug text-muted-foreground/70">{EMPTY_HINT}</p>
+                  <p className="text-sm leading-snug text-muted-foreground/70">{EMPTY_HINT}</p>
                 </div>
               ) : (
                 <>

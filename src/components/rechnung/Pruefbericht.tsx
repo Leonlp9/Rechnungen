@@ -106,14 +106,14 @@ export function Pruefbericht({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-[15px] font-semibold leading-snug">{f.titel}</span>
                     {f.quelle === 'ki' && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                         <Sparkles className="h-3 w-3" /> KI
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[14px] leading-snug text-muted-foreground">{f.text}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">{f.text}</p>
                   {f.fundstelle && (
-                    <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground/70">{f.fundstelle}</p>
+                    <p className="mt-1.5 text-xs leading-snug text-muted-foreground/70">{f.fundstelle}</p>
                   )}
                 </div>
               </div>
@@ -122,14 +122,14 @@ export function Pruefbericht({
         })}
 
         {kiLaeuft && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-border bg-muted/30 px-4 py-3 text-[14px] text-muted-foreground">
+          <div className="flex items-center gap-2.5 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             Die KI liest die Rechnung gegen – Beschreibung, Widersprüche, Unklarheiten.
           </div>
         )}
 
         {kiFehler && (
-          <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-[13px] leading-snug text-muted-foreground">
+          <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm leading-snug text-muted-foreground">
             Die KI-Prüfung lief nicht durch: {kiFehler} Die Prüfung der Pflichtangaben oben ist davon
             unberührt – die läuft ohne Netz.
           </p>
@@ -143,7 +143,7 @@ export function Pruefbericht({
         )}
 
         {!kiMoeglich && (
-          <p className="px-1 text-[13px] leading-snug text-muted-foreground">
+          <p className="px-1 text-sm leading-snug text-muted-foreground">
             Für das zusätzliche Gegenlesen durch die KI fehlt der Gemini-Schlüssel. Du trägst ihn
             unter Einstellungen ein. Die Prüfung der Pflichtangaben oben braucht ihn nicht.
           </p>

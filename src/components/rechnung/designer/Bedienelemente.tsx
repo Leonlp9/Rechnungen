@@ -43,12 +43,12 @@ export function Feldgruppe({
   return (
     <section className="space-y-1.5">
       {titel && (
-        <h3 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{titel}</h3>
+        <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{titel}</h3>
       )}
       <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {children}
       </div>
-      {fuss && <p className="px-1 text-[11px] leading-snug text-muted-foreground">{fuss}</p>}
+      {fuss && <p className="px-1 text-xs leading-snug text-muted-foreground">{fuss}</p>}
     </section>
   );
 }
@@ -62,7 +62,7 @@ export function Feldzeile({
     <div className="flex min-h-9 items-center gap-3 px-2.5 py-1.5">
       <span className="min-w-0 flex-1">
         <span className="block text-xs">{label}</span>
-        {hinweis && <span className="block text-[11px] leading-snug text-muted-foreground">{hinweis}</span>}
+        {hinweis && <span className="block text-xs leading-snug text-muted-foreground">{hinweis}</span>}
       </span>
       <div className="flex shrink-0 items-center justify-end">{children}</div>
     </div>
@@ -79,7 +79,7 @@ export function Vollzeile({ children }: { children: React.ReactNode }) {
 export function Feldtitel({ children }: { children: React.ReactNode }) {
   const handy = useHandy();
   return (
-    <span className={cn('mb-1.5 block text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+    <span className={cn('mb-1.5 block text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
       {children}
     </span>
   );
@@ -112,7 +112,7 @@ export function Aufklapper({
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{titel}</span>
           {hinweis && (
-            <span className={cn('block leading-snug text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+            <span className={cn('block leading-snug text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
               {hinweis}
             </span>
           )}
@@ -165,7 +165,7 @@ export function Reglerzeile({
           <span className="text-[17px]">{label}</span>
           <span className="shrink-0 text-[15px] tabular-nums text-muted-foreground">{anzeige}</span>
         </div>
-        {hinweis && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{hinweis}</span>}
+        {hinweis && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{hinweis}</span>}
         {spur}
       </FormFullRow>
     );
@@ -229,7 +229,7 @@ export function Zahlzeile({
             handy ? 'h-9 w-28 px-2 text-[15px]' : 'h-8 w-24 px-1.5 text-xs',
           )}
         />
-        <span className={cn('w-6 shrink-0 text-muted-foreground', handy ? 'text-[15px]' : 'text-[11px]')}>
+        <span className={cn('w-6 shrink-0 text-muted-foreground', handy ? 'text-[15px]' : 'text-xs')}>
           {einheit}
         </span>
       </div>
@@ -318,7 +318,7 @@ export function Wahlzeile({
     return (
       <FormFullRow>
         <span className="mb-2 block text-[17px]">{label}</span>
-        {hinweis && <span className="-mt-1.5 mb-2 block text-[13px] leading-snug text-muted-foreground">{hinweis}</span>}
+        {hinweis && <span className="-mt-1.5 mb-2 block text-sm leading-snug text-muted-foreground">{hinweis}</span>}
         {auswahl}
       </FormFullRow>
     );
@@ -362,7 +362,7 @@ export function Farbzeile({
             onClick={() => setzen('')}
             className={cn(
               'shrink-0',
-              handy ? 'text-[15px]' : 'text-[11px]',
+              handy ? 'text-[15px]' : 'text-xs',
               gesetzt ? 'text-primary' : 'cursor-default text-muted-foreground/60',
             )}
           >
@@ -371,7 +371,7 @@ export function Farbzeile({
         )}
       </div>
       {hinweis && (
-        <span className={cn('mt-0.5 block leading-snug text-muted-foreground', handy ? 'text-[13px]' : 'text-[11px]')}>
+        <span className={cn('mt-0.5 block leading-snug text-muted-foreground', handy ? 'text-sm' : 'text-xs')}>
           {hinweis}
         </span>
       )}
