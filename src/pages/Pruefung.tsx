@@ -8,8 +8,9 @@ import { ChevronDown, CircleCheck, ExternalLink, Loader2, RotateCcw, ScanSearch,
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { useDashboardData } from '@/hooks/useDashboardData';
-import { getAllBankTransactions, getSetting, setSetting, type BankTransactionRow } from '@/lib/db';
+import { getAllBankTransactions, getSetting, setSetting, updateInvoice, type BankTransactionRow } from '@/lib/db';
 import { pruefeBestand, sortiere, verschiedeneKaeufe, type Art, type Befund, type PruefDaten } from '@/lib/pruefung/regeln';
+import type { AutoWahl } from '@/lib/pruefung/autobelege';
 import { pruefeMitKi } from '@/lib/pruefung/ki';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState, Page, Panel, Section } from '@/components/ui/page';
@@ -33,6 +34,8 @@ const STUFE = {
 };
 const ERLEDIGT = 'pruefung.erledigt';
 const KI = 'pruefung.ki';
+const AUTO = 'pruefung.autobelege';
+const AUTO_NAMEN = { pauschale: 'In der Pauschale enthalten', erstattet: 'Vom Kunden erstattet', privat: 'Privat, nicht fürs Geschäft' };
 const ZEILEN = 5;
 
 interface KiStand { am: string; stand: string; befunde: Befund[] }
@@ -48,13 +51,14 @@ export default function PruefungPage() {
   const [bank, setBank] = useState<BankTransactionRow[] | null>(null);
   const [erledigt, setErledigt] = useState<string[]>([]);
   const [ki, setKi] = useState<Record<string, KiStand>>({});
+  const [autoWahl, setAutoWahl] = useState<Record<string, AutoWahl>>({});
   const [laeuft, setLaeuft] = useState(false);
   const [zeigeErledigt, setZeigeErledigt] = useState(false);
 
   useEffect(() => {
     let aktuell = true;
-    Promise.all([getAllBankTransactions().catch(() => []), lese<string[]>(ERLEDIGT, []), lese<Record<string, KiStand>>(KI, {})])
-      .then(([b, e, k]) => { if (aktuell) { setBank(b); setErledigt(e); setKi(k); } });
+    Promise.all([getAllBankTransactions().catch(() => []), lese<string[]>(ERLEDIGT, []), lese<Record<string, KiStand>>(KI, {}), lese<Record<string, AutoWahl>>(AUTO, {})])
+      .then(([b, e, k, a]) => { if (aktuell) { setBank(b); setErledigt(e); setKi(k); setAutoWahl(a); } });
     return () => { aktuell = false; };
   }, [s.dataVersion]);
 
@@ -62,8 +66,8 @@ export default function PruefungPage() {
   const daten = useMemo<PruefDaten>(() => ({
     invoices, fahrten: fahrtFahrten, bank: bank ?? [], jahr, heute: new Date(), angestellt,
     profil: { steuerregelung: s.steuerregelung, kmPauschale: s.kmPauschale, fahrzeugImBetriebsvermoegen: s.fahrzeugImBetriebsvermoegen },
-    gruendungsjahr: s.gruendungsjahr, reiseTage: s.reiseTageVoll + s.reiseTageTeil, entwuerfe: s.drafts?.length ?? 0,
-  }), [invoices, fahrtFahrten, bank, jahr, angestellt, s.steuerregelung, s.kmPauschale, s.fahrzeugImBetriebsvermoegen, s.gruendungsjahr, s.reiseTageVoll, s.reiseTageTeil, s.drafts]);
+    gruendungsjahr: s.gruendungsjahr, reiseTage: s.reiseTageVoll + s.reiseTageTeil, entwuerfe: s.drafts?.length ?? 0, autoWahl,
+  }), [invoices, fahrtFahrten, bank, jahr, angestellt, s.steuerregelung, s.kmPauschale, s.fahrzeugImBetriebsvermoegen, s.gruendungsjahr, s.reiseTageVoll, s.reiseTageTeil, s.drafts, autoWahl]);
 
   const bereit = !loading && bank !== null;
   const regeln = useMemo(() => (bereit ? pruefeBestand(daten) : []), [bereit, daten]);
@@ -91,6 +95,27 @@ export default function PruefungPage() {
     try { await setSetting(ERLEDIGT, JSON.stringify(neu)); } catch {
       setErledigt(vorher);
       toast.error('Das ließ sich nicht speichern.');
+    }
+  };
+
+  const waehleAuto = async (inv: Invoice, w: AutoWahl | 'privat') => {
+    try {
+      if (w === 'privat') {
+        await updateInvoice({ ...inv, category: 'privat' });
+        s.bumpDataVersion();
+        toast.success(`${inv.partner} ist jetzt privat.`, {
+          action: {
+            label: 'Rückgängig',
+            onClick: () => updateInvoice(inv).then(s.bumpDataVersion).catch(() => toast.error('Das ließ sich nicht zurücknehmen.')),
+          },
+        });
+        return;
+      }
+      const neu = { ...autoWahl, [inv.id]: w };
+      await setSetting(AUTO, JSON.stringify(neu));
+      setAutoWahl(neu);
+    } catch (e) {
+      toast.error('Das ließ sich nicht speichern.', { description: e instanceof Error ? e.message : undefined });
     }
   };
 
@@ -159,7 +184,7 @@ export default function PruefungPage() {
         return (
           <Section key={g.art} title={`${g.titel} (${liste.length})`} description={g.text}>
             <Panel className="divide-y divide-border">
-              {liste.map((b) => <BefundZeile key={b.id} befund={b} nachId={nachId} privat={privacyMode} onFertig={() => merke(b.id, true)} />)}
+              {liste.map((b) => <BefundZeile key={b.id} befund={b} nachId={nachId} privat={privacyMode} onAuto={waehleAuto} onFertig={() => merke(b.id, true)} />)}
             </Panel>
           </Section>
         );
@@ -188,8 +213,9 @@ export default function PruefungPage() {
   );
 }
 
-function BefundZeile({ befund: b, nachId, privat, onFertig }: {
+function BefundZeile({ befund: b, nachId, privat, onAuto, onFertig }: {
   befund: Befund; nachId: Map<string, Invoice>; privat: boolean; onFertig: () => void;
+  onAuto: (inv: Invoice, w: AutoWahl | 'privat') => void;
 }) {
   const navigate = useNavigate();
   const geld = useGeld();
@@ -220,7 +246,19 @@ function BefundZeile({ befund: b, nachId, privat, onFertig }: {
           {gesamt > 0 && (
             <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
               {(mehr ? belege : belege.slice(0, ZEILEN)).map((i) => (
-                <BelegZeile key={i.id} inv={i} privacyMode={privat} onClick={() => navigate(`/invoices/${i.id}`)} />
+                <div key={i.id} className={cn(b.autoWahl && 'md:flex md:items-center')}>
+                  <div className="min-w-0 flex-1"><BelegZeile inv={i} privacyMode={privat} onClick={() => navigate(`/invoices/${i.id}`)} /></div>
+                  {b.autoWahl && (
+                    <div className="px-4 pb-3 md:py-2 md:pl-0">
+                      <Select value={b.autoWahl[i.id]} onValueChange={(w) => onAuto(i, w as AutoWahl | 'privat')}>
+                        <SelectTrigger className="w-full md:w-64" aria-label={`Zuordnung für ${i.partner}`}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(AUTO_NAMEN).map(([w, name]) => <SelectItem key={w} value={w}>{name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
               ))}
               {(mehr ? zeilen : zeilen.slice(0, ZEILEN)).map((z, n) => <p key={n} className="px-4 py-2.5 text-sm break-words">{verdeckt(z)}</p>)}
               {!mehr && Math.max(belege.length, zeilen.length) > ZEILEN && (

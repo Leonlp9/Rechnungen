@@ -10,6 +10,7 @@
 import { ensureGeminiConsent, GEMINI_ADRESSE, geminiKopf, getGeminiApiKey } from '@/lib/gemini';
 import { CATEGORY_LABELS } from '@/types';
 import type { EuerErgebnis } from '@/lib/steuer/gewinn';
+import { erstattungsRechnung } from './autobelege';
 import { sortiere, type Art, type Befund, type PruefDaten, type Schwere } from './regeln';
 
 const ANWEISUNG = `Du bist ein erfahrener deutscher Steuerberater und siehst dir die Buchhaltung eines Jahres im Ganzen an.
@@ -50,6 +51,7 @@ export function baueAnfrage(d: PruefDaten, euer: EuerErgebnis | null, gefunden: 
       kennungen.set(k, i.id);
       const zusatz = [
         i.storno_of && 'Storno',
+        (d.autoWahl?.[i.id] === 'erstattet' || (!d.autoWahl?.[i.id] && erstattungsRechnung(i, d.invoices))) && 'Betrag steht als Auslage auf einer eigenen Rechnung',
         i.reverse_charge && 'Ausland § 13b',
         i.private_share ? `${i.private_share} % privat` : '',
       ].filter(Boolean).join(', ');

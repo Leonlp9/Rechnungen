@@ -7,6 +7,7 @@ import type { BankTransactionRow, Fahrt } from '@/lib/db';
 import { detectIssues } from '@/hooks/useDataIssues';
 import { istBetriebsausgabe, laeuftUeberAfa, zaehltZumUmsatz } from '@/lib/steuer/kategorien';
 import { kleinunternehmerStatus, type SteuerProfil } from '@/lib/steuer/gewinn';
+import { erstattungsRechnung, type AutoWahl } from './autobelege';
 import { laufnummer, vergleiche } from './belegnummer';
 
 export type Art = 'doppelt' | 'fehlt' | 'falsch' | 'tipp';
@@ -22,6 +23,8 @@ export interface Befund {
   belege: string[];
   /** Zeilen ohne eigenen Beleg: Fahrten, Kontoumsätze */
   zeilen?: string[];
+  /** Belege fürs Auto: was je Beleg eingestellt ist */
+  autoWahl?: Record<string, AutoWahl>;
   /** Um wie viel Geld es geht */
   betrag?: number;
   /** Seite, auf der man es behebt */
@@ -40,6 +43,8 @@ export interface PruefDaten {
   gruendungsjahr: number;
   reiseTage: number;
   entwuerfe: number;
+  /** Von Hand eingestellt, je Beleg */
+  autoWahl?: Record<string, AutoWahl>;
 }
 
 const TAG = 86_400_000;
@@ -123,11 +128,22 @@ function fahrzeugUndPauschale(belege: Invoice[], dienst: Fahrt[], d: PruefDaten)
   }
   if (!d.profil.fahrzeugImBetriebsvermoegen && gebucht.length > 0) {
     const pauschale = round2(km * d.profil.kmPauschale);
+    const wahl: Record<string, AutoWahl> = {};
+    const rechnungen = new Map<string, string>();
+    for (const i of gebucht) {
+      const r = erstattungsRechnung(i, d.invoices);
+      wahl[i.id] = d.autoWahl?.[i.id] ?? (r ? 'erstattet' : 'pauschale');
+      if (r && wahl[i.id] === 'erstattet') rechnungen.set(r.id, r.description || r.partner);
+    }
+    const erstattet = gebucht.filter((i) => wahl[i.id] === 'erstattet');
     befunde.push(km > 0 ? {
       id: kennung('auto-pauschale', gebucht.map((i) => i.id)), art: 'doppelt', schwere: 'hinweis',
       titel: 'Autokosten und Kilometerpauschale',
-      text: `Beides zusammen wäre doppelt. Klevr zieht deshalb nur die Pauschale von ${euro(pauschale)} ab, diese ${anzahl(gebucht.length, 'Beleg zählt', 'Belege zählen')} nicht. Trag sie auch in der Steuererklärung nicht zusätzlich ein.`,
-      belege: gebucht.map((i) => i.id), betrag: summe(gebucht), quelle: 'regel',
+      text: `Deine Dienstfahrten zählen voll mit ${euro(pauschale)} Pauschale. Darin stecken Tanken, TÜV und Werkstatt schon, deshalb zieht Klevr diese Belege nicht noch einmal ab.${
+        erstattet.length > 0
+          ? ` Erstattet bekommen hast du ${euro(summe(erstattet))}${rechnungen.size > 0 ? ` über ${[...rechnungen.values()].join(', ')}` : ''}. ${rechnungen.size > 0 ? 'Das Geld zählt dort als Einnahme' : 'Das Geld muss als Einnahme gebucht sein'}, die Fahrten bleiben trotzdem drin.`
+          : ''} Stell bei jedem Beleg ein, was zutrifft.`,
+      belege: gebucht.map((i) => i.id), autoWahl: wahl, betrag: summe(gebucht), quelle: 'regel',
     } : {
       id: kennung('auto-ohne-fahrt', gebucht.map((i) => i.id)), art: 'fehlt', schwere: 'pruefen',
       titel: 'Autokosten, aber keine Dienstfahrt',
